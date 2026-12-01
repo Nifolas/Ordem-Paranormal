@@ -86,7 +86,7 @@ export function AttributePentagram({
             cy="156"
             r="106"
             fill="none"
-            stroke="rgba(255,255,255,0.16)"
+            stroke="var(--diagram-line-strong)"
             strokeWidth="1.5"
           />
           <circle
@@ -94,20 +94,20 @@ export function AttributePentagram({
             cy="156"
             r="96"
             fill="none"
-            stroke="rgba(255,255,255,0.08)"
+            stroke="var(--diagram-line)"
             strokeWidth="1"
             strokeDasharray="3 4"
           />
           <polygon
             points={outerPolygon}
             fill="none"
-            stroke="rgba(255,255,255,0.22)"
+            stroke="var(--diagram-line-strong)"
             strokeWidth="1.25"
           />
           <polygon
             points={starPoints}
             fill="none"
-            stroke="rgba(255,255,255,0.20)"
+            stroke="var(--diagram-line-strong)"
             strokeWidth="1.25"
             strokeLinejoin="round"
           />
@@ -117,7 +117,7 @@ export function AttributePentagram({
             cx="160"
             cy="156"
             r="34"
-            fill="#09090B"
+            fill="var(--bg-elevated)"
             stroke="rgba(255,255,255,0.18)"
             strokeWidth="1.2"
           />
@@ -183,7 +183,7 @@ export function AttributePentagram({
                   title={`Clique para rolar ${node.label} (${
                     val > 0 ? `${val}d20 maior` : `${2 + Math.abs(val)}d20 menor`
                   })`}
-                  className="group flex h-[78px] w-[78px] flex-col items-center justify-center rounded-full border-2 border-zinc-300/85 bg-[#09090B] shadow-[0_4px_16px_rgba(0,0,0,0.75)] transition-all duration-150 hover:border-white hover:bg-[#121218] hover:shadow-[0_0_20px_rgba(255,255,255,0.22)] hover:scale-105 focus:outline-none focus:ring-2 focus:ring-white/60"
+                  className="group flex h-[78px] w-[78px] flex-col items-center justify-center rounded-full border-2 border-slate-300/85 bg-[#1F2433] shadow-[0_4px_16px_rgba(0,0,0,0.35)] transition-all duration-150 hover:border-indigo-300 hover:bg-[#212636] hover:shadow-[0_0_20px_rgba(129,140,248,0.28)] hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-300/70"
                 >
                   {/* Número grande em destaque */}
                   <span className="font-mono text-2xl sm:text-3xl font-extrabold leading-none text-white tabular-nums tracking-tight">

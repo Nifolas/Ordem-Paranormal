@@ -39,6 +39,7 @@ import { cn, ELEMENT_STYLES } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { AbilitiesCatalogModal } from "./AbilitiesCatalogModal";
 import { Badge, Button, Input, Textarea } from "@/components/ui/primitives";
+import { GeneralSymbol } from "@/components/ui/ElementSymbol";
 
 type SubFilter =
   | "todas"
@@ -128,6 +129,7 @@ export function AbilitiesTab({
   const { homebrew, pushRoll } = useAppStore();
   const vitals = getAgentEffectiveVitals(agent);
   const resUnit = vitals.usingPd ? "PD" : "PE";
+  const nexPowerQuota = getNexMilestones(agent.classId, agent.nex, agent.stage).classPowersCount;
 
   const [search, setSearch] = useState("");
   const [subFilter, setSubFilter] = useState<SubFilter>("todas");
@@ -215,6 +217,7 @@ export function AbilitiesTab({
     () => agent.abilities.filter((a) => a.source === "Paranormal"),
     [agent.abilities]
   );
+  const nexPowersChosen = chosenClassPowers.length + generalPowers.length + paranormalPowers.length;
 
   const trailMilestones = useMemo(() => {
     if (!trailDef) return [];
@@ -540,12 +543,13 @@ export function AbilitiesTab({
                 {isParanormal && (
                   <div
                     className={cn(
-                      "rounded-sm border p-3.5 space-y-2 transition-colors",
+                      "relative overflow-hidden rounded-sm border p-3.5 space-y-2 transition-colors",
                       affinityActive
                         ? "border-amber-500/40 bg-amber-500/5"
                         : "border-[#22222A] bg-[#0C0C10]"
                     )}
                   >
+                    <GeneralSymbol name="transcendencia" className="pointer-events-none absolute right-3 top-3 h-12 w-12 opacity-[0.12]" />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         className={cn(
@@ -640,7 +644,8 @@ export function AbilitiesTab({
             />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+            <Badge variant="outline" className="inline-flex font-mono text-[10px]">Poderes de NEX: {nexPowersChosen} / {nexPowerQuota}</Badge>
             <Button
               size="sm"
               variant="outline"
@@ -688,6 +693,7 @@ export function AbilitiesTab({
                     : "border-[#22222A] bg-[#0C0C10] text-[#8E8E9E] hover:text-[#D4D4D8] hover:border-[#32323E]"
                 )}
               >
+                {f.id === "paranormais" && <GeneralSymbol name="transcendencia" className="h-4 w-4 opacity-80" />}
                 <span>{f.label}</span>
                 <span
                   className={cn(

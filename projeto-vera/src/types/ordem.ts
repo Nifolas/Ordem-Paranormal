@@ -677,6 +677,8 @@ export interface Agent {
   optionalRules?: OptionalRuleId[];
   attributes: Record<AttributeKey, number>;
   status: {
+    /** IDs das condições gerais ativas, além dos estados legados abaixo. */
+    conditions?: string[];
     pv: StatPool;
     san: StatPool;
     pe: StatPool;

@@ -33,7 +33,7 @@ export function SourceBadge({
     <span
       title={`${meta.label}${meta.author ? ` — ${meta.author}` : ""} (não oficial)`}
       className={cn(
-        "inline-flex items-center rounded-sm border px-1 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider",
+        "inline-flex items-center rounded-full border px-2 py-1 font-mono text-[10px] font-semibold tracking-normal",
         SOURCE_BADGE_STYLES[source],
         className
       )}

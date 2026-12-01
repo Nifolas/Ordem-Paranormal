@@ -42,6 +42,9 @@ import {
 } from "@/data/supplements";
 import { filterByEnabledSources } from "@/lib/sources";
 import { SourceBadge } from "@/components/SourceToggles";
+import { GeneralSymbol } from "@/components/ui/ElementSymbol";
+import { ElementSymbol } from "@/components/ui/ElementSymbol";
+import { getCreatureImage } from "@/lib/asset-map";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import type {
   Agent,
@@ -377,7 +380,8 @@ export default function EscudoDoMestrePage({
       {/* MEMBRANE STATE & CAMPAIGN RULES BAR */}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Estado da Membrana */}
-        <Card className="p-4 space-y-2.5">
+        <Card className="relative overflow-hidden p-4 space-y-2.5">
+          <GeneralSymbol name="outro-lado" className="pointer-events-none absolute right-3 top-3 h-14 w-14 opacity-[0.12]" />
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-300">
               <Sparkles className="h-3.5 w-3.5 text-purple-400" />
@@ -934,6 +938,15 @@ export default function EscudoDoMestrePage({
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {isActive && (
                                 <span className="h-2 w-2 rounded-full bg-[#F4F4F5]" />
+                              )}
+                              {entry.type === "threat" && (
+                                <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#0D0D14]">
+                                  {getCreatureImage({ id: entry.refId, name: entry.name }) ? (
+                                    <img src={getCreatureImage({ id: entry.refId, name: entry.name })!} alt="" className="h-full w-full object-contain" />
+                                  ) : (
+                                    <ElementSymbol element={entry.element ?? "Realidade"} className="h-full w-full p-1" iconClassName="text-zinc-300" />
+                                  )}
+                                </span>
                               )}
                               <span className="text-sm font-semibold text-zinc-100 truncate">
                                 {entry.name}

@@ -361,15 +361,14 @@ export function RollOverlay() {
 
               {/* Baralho Infinito (2d12 — Grimório do Cataclisma) */}
               <div className="rounded-md border border-[#22222A] bg-[#101014] p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8E9E]">
                     Baralho Infinito · Grimório do Cataclisma
                   </span>
                   <Button
-                    size="xs"
                     variant="primary"
                     onClick={handleDrawBaralhoInfinito}
-                    className="font-mono"
+                    className="min-h-10 h-auto shrink-0 whitespace-nowrap px-4 py-2 inline-flex items-center justify-center gap-2 font-mono"
                   >
                     <Sparkles className="h-3 w-3" /> Baralho Infinito (2d12)
                   </Button>

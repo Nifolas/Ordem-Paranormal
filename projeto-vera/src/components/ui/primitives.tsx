@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ButtonProps
@@ -18,13 +18,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
       default:
-        "bg-[#16161C] hover:bg-[#1E1E26] text-[#F4F4F5] border border-[#22222A] hover:border-[#32323E]",
+        "bg-slate-700/60 hover:bg-slate-600/70 text-[#F4F4F5] border border-slate-500/50 hover:border-slate-400/70 shadow-sm",
       primary:
-        "bg-[#F4F4F5] hover:bg-white text-[#09090B] border border-[#F4F4F5] font-semibold",
+        "bg-indigo-500 hover:bg-indigo-400 text-white border border-indigo-400 font-semibold shadow-md shadow-indigo-950/30",
       secondary:
-        "bg-[#101014] hover:bg-[#16161C] text-[#D4D4D8] border border-[#22222A] hover:border-[#32323E]",
+        "bg-slate-700/55 hover:bg-slate-600/70 text-[#F4F4F5] border border-slate-500/50 hover:border-slate-400/70",
       outline:
-        "bg-transparent hover:bg-[#16161C] text-[#D4D4D8] hover:text-[#F4F4F5] border border-[#22222A] hover:border-[#32323E]",
+        "bg-transparent hover:bg-slate-700/40 text-[#D4D4D8] hover:text-[#F4F4F5] border border-slate-500/45 hover:border-slate-400/70",
       ghost:
         "bg-transparent hover:bg-[#16161C] text-[#8E8E9E] hover:text-[#F4F4F5] border border-transparent",
       danger:
@@ -44,7 +44,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex items-center justify-center font-medium transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-zinc-400 disabled:opacity-40 disabled:pointer-events-none select-none",
+          "inline-flex items-center justify-center rounded-lg font-medium transition-all duration-150 hover:-translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 disabled:opacity-40 disabled:pointer-events-none select-none",
           variants[variant],
           sizes[size],
           className
@@ -63,7 +63,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-lg bg-zinc-950/80 backdrop-blur-sm border border-white/10 text-[#F4F4F5] shadow-sm",
+        "rounded-xl bg-zinc-950/80 backdrop-blur-sm border border-slate-500/35 text-[#F4F4F5] shadow-lg shadow-black/20",
         className
       )}
       {...props}
@@ -79,7 +79,7 @@ export function Badge({
   variant?: "default" | "outline" | "danger" | "warning" | "success" | "purple";
 }) {
   const styles = {
-    default: "bg-[#16161C] text-[#D4D4D8] border-[#22222A]",
+    default: "bg-slate-500/10 text-[#D4D4D8] border-slate-400/30",
     outline: "bg-transparent text-[#8E8E9E] border-[#22222A]",
     danger: "bg-red-600/10 text-red-400 border-red-600/30",
     warning: "bg-amber-500/10 text-amber-300 border-amber-500/30",
@@ -89,7 +89,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-medium tracking-wide",
+        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium tracking-normal",
         styles[variant],
         className
       )}
@@ -240,18 +240,52 @@ Textarea.displayName = "Textarea";
 export const Select = React.forwardRef<
   HTMLSelectElement,
   React.SelectHTMLAttributes<HTMLSelectElement>
->(({ className, children, ...props }, ref) => (
-  <select
-    ref={ref}
-    className={cn(
-      "h-9 w-full rounded-sm bg-[#09090B] border border-[#22222A] px-2.5 text-sm text-[#F4F4F5] focus:outline-none focus:border-[#525266] transition-colors",
-      className
-    )}
-    {...props}
-  >
-    {children}
-  </select>
-));
+>(({ className, children, value, defaultValue, onChange, onClick, disabled, name, id, ...props }, _ref) => {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 0, width: 240, maxHeight: 256 });
+  const options = React.Children.toArray(children).filter(React.isValidElement).map((child) => child as React.ReactElement<{value?: string | number; children?: React.ReactNode; disabled?: boolean}>);
+  const triggerProps = props as unknown as React.ButtonHTMLAttributes<HTMLButtonElement>;
+  const selectedValue = String(value ?? defaultValue ?? "");
+  const selected = options.find((option) => String(option.props.value ?? "") === selectedValue) ?? options[0];
+  const openMenu = () => {
+    if (!triggerRef.current || disabled) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const maxHeight = Math.max(120, Math.min(256, window.innerHeight - 24));
+    const top = rect.bottom + 6 + maxHeight > window.innerHeight ? Math.max(8, rect.top - maxHeight - 6) : rect.bottom + 6;
+    setPosition({ top, left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)), width: rect.width, maxHeight });
+    setOpen((current) => !current);
+  };
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!triggerRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("pointerdown", onPointerDown); document.removeEventListener("keydown", onKeyDown); };
+  }, [open]);
+  const choose = (option: React.ReactElement<{value?: string | number; children?: React.ReactNode}>) => {
+    const nextValue = String(option.props.value ?? "");
+    onChange?.({ target: { value: nextValue, name: name ?? "" } } as React.ChangeEvent<HTMLSelectElement>);
+    setOpen(false);
+  };
+  return <>
+    <button ref={triggerRef} id={id} type="button" role="combobox" aria-expanded={open} aria-haspopup="listbox" disabled={disabled} onClick={(event) => { openMenu(); onClick?.(event as unknown as React.MouseEvent<HTMLSelectElement>); }} className={cn("flex h-10 w-full items-center justify-between gap-3 rounded-lg border border-slate-600/60 bg-[#1B202E] px-3 text-left text-sm text-[#F4F4F5] shadow-sm transition-colors hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50", className)} {...triggerProps}>
+      <span className="min-w-0 truncate">{selected?.props.children ?? "Selecione"}</span><ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+    </button>
+    {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="listbox" style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }} className="fixed z-[100] overflow-y-auto rounded-lg border border-slate-600/70 bg-[#1B202E] p-1.5 text-[#F4F4F5] shadow-2xl">
+      {options.map((option, index) => {
+        const optionValue = String(option.props.value ?? "");
+        const isSelected = optionValue === selectedValue;
+        return <button key={`${optionValue}-${index}`} type="button" role="option" aria-selected={isSelected} disabled={option.props.disabled} onClick={() => choose(option)} className={cn("flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-white/10 disabled:opacity-40", isSelected && "bg-indigo-500/15 text-indigo-100")}><span>{option.props.children}</span>{isSelected && <Check className="h-4 w-4 shrink-0 text-indigo-300" />}</button>;
+      })}
+    </div>, document.body)}
+  </>;
+});
 Select.displayName = "Select";
 
 export function Modal({

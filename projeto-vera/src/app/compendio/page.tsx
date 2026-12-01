@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   ArrowLeft,
   ArrowUpRight,
   Backpack,
@@ -84,10 +85,12 @@ import {
   ITEM_CATEGORY_VISUALS,
 } from "@/lib/ui-icons";
 import { TermTooltip } from "@/components/ui/TermTooltip";
+import { ElementSymbol, GeneralSymbol, ThemedRitualSymbol } from "@/components/ui/ElementSymbol";
 import { BeginnerGuideContent } from "@/components/guide/BeginnerGuideModal";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { Badge, Button, Card, Input, Modal } from "@/components/ui/primitives";
+import { getCreatureImage } from "@/lib/asset-map";
 
 type HubSectionId =
   | "hub"
@@ -118,6 +121,16 @@ export default function CompendioHubPage() {
   const { threats, homebrew, pushRoll } = useAppStore();
 
   const [section, setSection] = useState<HubSectionId>("hub");
+  useEffect(() => {
+    const sections: HubSectionId[] = ["guia", "origens", "classes", "poderes", "rituais", "equipamentos", "bestiario"];
+    const syncHash = () => {
+      const target = window.location.hash.slice(1) as HubSectionId;
+      if (sections.includes(target)) setSection(target);
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
   const [search, setSearch] = useState("");
   const [enabledSources, setEnabledSources] = useState<ContentSource[]>([
     ...DEFAULT_ENABLED_SOURCES,
@@ -160,6 +173,7 @@ export default function CompendioHubPage() {
   );
   const [detailCurse, setDetailCurse] = useState<CurseDefinition | null>(null);
   const [detailThreat, setDetailThreat] = useState<Threat | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [fateCubeRoll, setFateCubeRoll] = useState<{ side: number; d20: number } | null>(null);
 
   // Aggregated catalogs filtered by enabled sources
@@ -513,16 +527,18 @@ export default function CompendioHubPage() {
                   onClick={() => navigateToSection(card.id)}
                   className="group text-left"
                 >
-                  <Card className="h-full p-5 flex flex-col justify-between gap-4 transition-all duration-150 hover:border-white/30 hover:bg-[#14141C] hover:-translate-y-0.5">
+                  <Card className="relative h-full overflow-hidden p-5 flex flex-col justify-between gap-4 transition-all duration-150 hover:border-white/30 hover:bg-[#14141C] hover:-translate-y-0.5">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <div
                           className={cn(
-                            "flex h-12 w-12 items-center justify-center rounded-xl border transition-transform group-hover:scale-105",
+                            "relative flex h-12 w-12 items-center justify-center rounded-xl border transition-transform group-hover:scale-105",
                             card.iconBoxCls
                           )}
                         >
                           <Icon className="h-6 w-6" />
+                          {card.id === "guia" && <GeneralSymbol name="outro-lado" className="absolute -right-1 -top-1 h-7 w-7 opacity-50" />}
+                          {card.id === "poderes" && <GeneralSymbol name="transcendencia" className="absolute -right-1 -top-1 h-7 w-7 opacity-50" />}
                         </div>
                         <ArrowUpRight className="h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
                       </div>
@@ -942,11 +958,12 @@ export default function CompendioHubPage() {
                 >
                   <div
                     className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+                      "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
                       sub.box
                     )}
                   >
-                    <Icon className="h-4 w-4" />
+                    {sub.id === "paranormal" && <GeneralSymbol name="transcendencia" className="pointer-events-none absolute h-8 w-8 opacity-35" />}
+                    <Icon className="relative h-4 w-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-zinc-100 truncate">
@@ -1224,6 +1241,11 @@ export default function CompendioHubPage() {
                         vis.cardBorderCls
                       )}
                     >
+                      <div className="relative -mx-4 -mt-4 h-40 overflow-hidden bg-[#181C27]">
+                        <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-transparent" />
+                        <ThemedRitualSymbol ritual={ritual} className="relative z-10 mx-auto h-full w-full p-5" />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#181C27] to-transparent" />
+                      </div>
                       <div className="flex items-start gap-3">
                         <div
                           className={cn(
@@ -1723,6 +1745,14 @@ export default function CompendioHubPage() {
                 const vis =
                   ELEMENT_VISUALS[threat.element] ?? ELEMENT_VISUALS.Sangue;
                 const Icon = vis.icon;
+                const elementAccent: Record<string, string> = {
+                  Sangue: "#ef4444",
+                  Morte: "#94a3b8",
+                  Conhecimento: "#eab308",
+                  Energia: "#a78bfa",
+                  Medo: "#e2e8f0",
+                };
+                const accent = elementAccent[threat.element] ?? "#818cf8";
 
                 return (
                   <button
@@ -1733,10 +1763,25 @@ export default function CompendioHubPage() {
                   >
                     <Card
                       className={cn(
-                        "h-full p-4 space-y-3 transition-all hover:border-white/30 hover:bg-[#14141C]",
+                        "vera-clickable-card relative h-full overflow-hidden rounded-xl border-t-2 p-4 space-y-3 transition-all hover:border-white/30 hover:bg-[#14141C]",
                         vis.cardBorderCls
                       )}
+                      style={{ borderTopColor: accent, backgroundImage: `linear-gradient(180deg, ${accent}14 0%, transparent 52%)` }}
                     >
+                      <div className="relative -mx-4 -mt-4 h-44 overflow-hidden bg-[#181C27]">
+                        <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${accent}35, transparent 72%)` }} />
+                        {getCreatureImage(threat) ? (
+                          <img src={getCreatureImage(threat)!} alt={threat.name} className="relative z-10 h-full w-full object-contain object-center p-2" />
+                        ) : (
+                          <ElementSymbol element={threat.element} className="relative z-10 mx-auto h-full w-36 opacity-70" iconClassName="text-white" />
+                        )}
+                        <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5">
+                          {threat.vd >= 300 && <span title="Criatura de Calamidade" className="flex items-center gap-1 rounded-full border border-amber-300/30 bg-black/65 px-1.5 py-0.5 text-[9px] text-amber-100"><GeneralSymbol name="calamidade" className="h-4 w-4" /> CALAMIDADE</span>}
+                          <Badge variant="default" className="rounded-full bg-black/60 font-mono"><Skull className="h-3 w-3 text-rose-300" /> VD {threat.vd}</Badge>
+                        </div>
+                        <div className="absolute left-3 top-3 z-20"><ElementSymbol element={threat.element} className="h-8 w-8 rounded-full bg-black/40 p-1" iconClassName="text-white" /></div>
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#181C27] to-transparent" />
+                      </div>
                       <div className="flex items-start gap-3">
                         <div
                           className={cn(
@@ -1751,8 +1796,8 @@ export default function CompendioHubPage() {
                             <h3 className="font-display text-sm font-bold text-zinc-100 truncate group-hover:text-white">
                               {threat.name}
                             </h3>
-                            <Badge variant="default" className="font-mono">
-                              VD {threat.vd}
+                            <Badge variant="default" className="rounded-full font-mono">
+                              <Skull className="h-3 w-3 text-rose-300" /> VD {threat.vd}
                             </Badge>
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -1764,9 +1809,10 @@ export default function CompendioHubPage() {
                             >
                               {threat.element}
                             </span>
-                            <span className="font-mono text-[10px] text-zinc-400">
-                              PV {threat.pv} · DEF {threat.defense}
-                            </span>
+                          </div>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            <Badge variant="outline" className="rounded-full text-xs"><Heart className="h-3 w-3 text-rose-300" /> PV {threat.pv}</Badge>
+                            <Badge variant="outline" className="rounded-full text-xs"><Shield className="h-3 w-3 text-sky-300" /> Defesa {threat.defense}</Badge>
                           </div>
                         </div>
                       </div>
@@ -1774,6 +1820,9 @@ export default function CompendioHubPage() {
                         {threat.description ||
                           `${threat.type} (${threat.size}) · ${threat.attacks.length} ataque(s) e ${threat.abilities.length} habilidade(s).`}
                       </p>
+                      <div className="flex items-center justify-between border-t border-white/10 pt-2 text-xs font-semibold text-indigo-300">
+                        <span>Ver ficha completa</span><ArrowRight className="h-4 w-4" />
+                      </div>
                     </Card>
                   </button>
                 );
@@ -1983,6 +2032,9 @@ export default function CompendioHubPage() {
       >
         {detailRitual && (
           <div className="space-y-4 text-xs">
+            <div className="relative flex h-56 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0D0D14]">
+              <ThemedRitualSymbol ritual={detailRitual} className="h-full w-full p-5" />
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
               <div className="rounded border border-white/10 bg-[#0C0C10] p-2.5">
                 <span className="text-[10px] text-zinc-400 block">
@@ -2163,6 +2215,11 @@ export default function CompendioHubPage() {
       >
         {detailThreat && (
           <div className="space-y-4 text-xs">
+            {getCreatureImage(detailThreat) ? (
+              <button type="button" onClick={() => setLightboxImage(getCreatureImage(detailThreat))} className="block h-64 w-full overflow-hidden rounded-lg border border-white/10 bg-[#0D0D14]" aria-label={`Ampliar arte de ${detailThreat.name}`}>
+                <img src={getCreatureImage(detailThreat)!} alt={detailThreat.name} className="h-full w-full object-contain p-2" />
+              </button>
+            ) : <div className="flex h-40 items-center justify-center rounded-lg border border-white/10 bg-[#0D0D14]"><ElementSymbol element={detailThreat.element} className="h-32 w-32 opacity-70" iconClassName="text-white" /></div>}
             <div className="grid grid-cols-3 gap-2.5 font-mono">
               <div className="rounded-md border border-white/10 bg-[#0D0D14] p-3">
                 <span className="text-[10px] text-rose-400 flex items-center gap-1">
@@ -2384,6 +2441,10 @@ export default function CompendioHubPage() {
             )}
           </div>
         )}
+      </Modal>
+
+      <Modal open={Boolean(lightboxImage)} onClose={() => setLightboxImage(null)} title="Arte da criatura" maxWidth="max-w-5xl">
+        {lightboxImage && <img src={lightboxImage} alt="Arte ampliada da criatura" className="max-h-[80vh] w-full object-contain" />}
       </Modal>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -19,6 +19,9 @@ import {
   Plus,
   Search,
   Skull,
+  UserRound,
+  Footprints,
+  Shield,
   Sparkles,
   Upload,
   Zap,
@@ -46,7 +49,6 @@ import {
   getProgressionLevel,
   NEX_STEPS,
   SURVIVOR_STAGES,
-  validateInitialAttributes,
 } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { CLASS_VISUALS, RESOURCE_ICONS } from "@/lib/ui-icons";
@@ -70,11 +72,11 @@ import {
 } from "@/components/ui/primitives";
 
 const STEPS = [
-  { id: 1, title: "Modo & Conceito" },
-  { id: 2, title: "Atributos" },
-  { id: 3, title: "Origem" },
-  { id: 4, title: "Classe & Trilha" },
-  { id: 5, title: "Perícias, Poderes & Rituais" },
+  { id: 1, title: "Identidade", icon: UserRound },
+  { id: 2, title: "Origem", icon: Compass },
+  { id: 3, title: "Classe", icon: Shield },
+  { id: 4, title: "Atributos", icon: Sparkles },
+  { id: 5, title: "Revisão", icon: Check },
 ];
 
 const ATTRIBUTES_META: { key: AttributeKey; label: string; desc: string }[] = [
@@ -185,6 +187,7 @@ export default function NovoAgenteWizardPage() {
   const [expandedOriginIds, setExpandedOriginIds] = useState<
     Record<string, boolean>
   >({});
+  const [expandedTrailIds, setExpandedTrailIds] = useState<Record<string, boolean>>({});
   const [trailBookTab, setTrailBookTab] = useState<
     | "todas"
     | "livro_basico"
@@ -229,9 +232,28 @@ export default function NovoAgenteWizardPage() {
   };
 
   const attrValidation = useMemo(
-    () => validateInitialAttributes(attributes, effectiveClassId),
-    [attributes, effectiveClassId]
+    () => {
+      const survivor = mode === "sobrevivente";
+      const bonus = survivor ? (stage >= 3 ? 1 : 0) : nex >= 95 ? 4 : nex >= 80 ? 3 : nex >= 50 ? 2 : nex >= 20 ? 1 : 0;
+      const basePoints = (survivor ? 3 : 4) + bonus;
+      const maxAttribute = survivor ? 3 : nex >= 50 ? 5 : nex >= 20 ? 4 : 3;
+      const zeroCount = Object.values(attributes).filter((value) => value === 0).length;
+      const pointsRemaining = 5 + basePoints + zeroCount - Object.values(attributes).reduce((sum, value) => sum + (Number(value) || 0), 0);
+      const errors: string[] = [];
+      if (Object.values(attributes).some((value) => value > maxAttribute)) errors.push(`O limite atual é ${maxAttribute} por atributo.`);
+      if (zeroCount > 1) errors.push("Você pode reduzir no máximo 1 atributo para 0.");
+      if (pointsRemaining > 0) errors.push(`Faltam ${pointsRemaining} ponto(s) para distribuir.`);
+      if (pointsRemaining < 0) errors.push(`Você excedeu ${Math.abs(pointsRemaining)} ponto(s). Reduza atributos para continuar.`);
+      return { valid: errors.length === 0, pointsRemaining, zeroCount, errors, basePoints, maxAttribute, bonus };
+    },
+    [attributes, mode, nex, stage]
   );
+
+  useEffect(() => {
+    if (attrValidation.pointsRemaining < 0 || Object.values(attributes).some((value) => value > attrValidation.maxAttribute)) {
+      setAttributes({ AGI: 1, FOR: 1, INT: 1, PRE: 1, VIG: 1 });
+    }
+  }, [attrValidation.pointsRemaining, attrValidation.maxAttribute, attributes]);
 
   const milestones = useMemo(
     () =>
@@ -352,7 +374,7 @@ export default function NovoAgenteWizardPage() {
   const adjustAttribute = (key: AttributeKey, delta: number) => {
     setAttributes((prev) => {
       const next = prev[key] + delta;
-      if (next < 0 || next > 3) return prev;
+      if (next < 0 || next > attrValidation.maxAttribute) return prev;
       return { ...prev, [key]: next };
     });
   };
@@ -574,7 +596,7 @@ export default function NovoAgenteWizardPage() {
   const canAdvance =
     step === 1
       ? name.trim().length > 0
-      : step === 2
+      : step === 4
       ? attrValidation.valid
       : true;
 
@@ -640,10 +662,14 @@ export default function NovoAgenteWizardPage() {
       </div>
 
       {/* 5-Step Progress Indicator */}
+      <div className="h-1.5 overflow-hidden rounded-full bg-slate-700/60" aria-label={`Etapa ${step} de 5`}>
+        <div className="h-full rounded-full bg-indigo-400 transition-all" style={{ width: `${step * 20}%` }} />
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         {STEPS.map((s) => {
           const active = step === s.id;
           const done = step > s.id;
+          const StepIcon = s.icon;
           return (
             <button
               key={s.id}
@@ -652,25 +678,25 @@ export default function NovoAgenteWizardPage() {
                 if (s.id < step) setStep(s.id);
               }}
               className={cn(
-                "flex items-center gap-2 rounded-sm border px-3 py-2.5 text-left transition-colors",
+                "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all",
                 active
-                  ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
+                  ? "border-indigo-300/60 bg-indigo-400/10 text-[#F4F4F5] shadow-sm"
                   : done
-                  ? "border-emerald-500/40 bg-emerald-600/10 text-emerald-200"
-                  : "border-[#22222A] bg-[#101014] text-[#6E6E7E]"
+                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+                  : "border-[#22222A] bg-[#101014] text-zinc-300"
               )}
             >
               <span
                 className={cn(
-                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-sm font-mono text-[11px] font-bold border",
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border",
                   active
-                    ? "border-[#F4F4F5] bg-[#F4F4F5] text-[#09090B]"
+                  ? "border-indigo-300/50 bg-indigo-400/15 text-indigo-200"
                     : done
-                    ? "border-emerald-500/50 bg-emerald-600 text-white"
-                    : "border-[#22222A] bg-[#0D0D11] text-[#6E6E7E]"
+                  ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                  : "border-[#22222A] bg-[#0D0D11] text-zinc-300"
                 )}
               >
-                {done ? <Check className="h-3 w-3" /> : s.id}
+              {done ? <Check className="h-4 w-4" /> : <StepIcon className="h-4 w-4" />}
               </span>
               <span className="text-xs font-semibold leading-tight">{s.title}</span>
             </button>
@@ -686,19 +712,21 @@ export default function NovoAgenteWizardPage() {
               type="button"
               onClick={() => handleModeChange("agente")}
               className={cn(
-                "rounded-md border p-4 text-left transition-colors",
+                "min-h-36 rounded-2xl border p-5 text-left transition-all",
                 mode === "agente"
-                  ? "border-[#F4F4F5] bg-[#16161C]"
-                  : "border-[#22222A] bg-[#0D0D11] hover:border-[#32323E]"
+                  ? "border-sky-300/60 bg-sky-400/10 shadow-md shadow-sky-950/20"
+                  : "border-[#22222A] bg-[#0D0D11] hover:border-sky-300/40"
               )}
             >
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-[#F4F4F5]">
-                  Agente da Ordem (NEX 5%–99%)
-                </h2>
-                <Badge variant="outline">LIVRO BÁSICO</Badge>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-300/30 bg-sky-400/10 text-sky-300"><Shield className="h-5 w-5" /></span>
+                <div className="flex-1">
+                  <h2 className="font-display text-base font-bold text-[#F4F4F5]">Agente da Ordem</h2>
+                  <p className="text-xs text-zinc-300">NEX 5%–99% · Livro Básico</p>
+                </div>
+                <Badge variant="success" className="rounded-full">Recomendado para iniciantes</Badge>
               </div>
-              <p className="mt-1.5 text-xs text-[#8E8E9E] leading-relaxed">
+              <p className="mt-3 text-sm text-[#8E8E9E] leading-relaxed">
                 +4 pontos de atributo, escolha entre Combatente, Especialista ou Ocultista, Trilhas em NEX 10% e Limite de PE escalável.
               </p>
             </button>
@@ -707,47 +735,46 @@ export default function NovoAgenteWizardPage() {
               type="button"
               onClick={() => handleModeChange("sobrevivente")}
               className={cn(
-                "rounded-md border p-4 text-left transition-colors",
+                "min-h-36 rounded-2xl border p-5 text-left transition-all",
                 mode === "sobrevivente"
-                  ? "border-red-500/70 bg-red-600/10"
-                  : "border-[#22222A] bg-[#0D0D11] hover:border-[#32323E]"
+                  ? "border-rose-300/60 bg-rose-400/10 shadow-md shadow-rose-950/20"
+                  : "border-[#22222A] bg-[#0D0D11] hover:border-rose-300/40"
               )}
             >
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-[#F4F4F5]">
-                  Sobrevivente (NEX 0% · Estágios 1–5)
-                </h2>
-                <Badge variant="danger">SAH</Badge>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-300/30 bg-rose-400/10 text-rose-300"><Footprints className="h-5 w-5" /></span>
+                <div className="flex-1">
+                  <h2 className="font-display text-base font-bold text-[#F4F4F5]">Sobrevivente</h2>
+                  <p className="text-xs text-zinc-300">NEX 0% · Estágios 1–5</p>
+                </div>
+                <Badge variant="danger" className="rounded-full">SaH</Badge>
               </div>
-              <p className="mt-1.5 text-xs text-[#8E8E9E] leading-relaxed">
+              <p className="mt-3 text-sm text-[#8E8E9E] leading-relaxed">
                 +3 pontos de atributo, Limite de PE fixo em 1, Trilhas Durão / Esperto / Esotérico nos Estágios 2 e 4.
               </p>
             </button>
           </div>
 
-          {/* Active Books Filter */}
-          <div className="rounded-md border border-[#22222A] bg-[#0D0D11] p-4 space-y-2.5">
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#A1A1AA]">
-              <BookOpen className="h-3.5 w-3.5 text-[#8E8E9E]" />
-              Livros e Suplementos Ativos na Ficha
-            </div>
-            <SourceToggleGroup
-              enabled={enabledSources}
-              onToggle={toggleSource}
-              onSetCommunity={(on) =>
-                setEnabledSources((prev) => setCommunityList(prev, on))
-              }
-            />
-            <label className="mt-2 inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                checked={usePdRule}
-                onChange={(e) => setUsePdRule(e.target.checked)}
-                className="rounded border-[#2C2C3E] bg-[#12121A] text-purple-600 focus:ring-purple-500"
+          <details className="rounded-2xl border border-[#22222A] bg-[#0D0D11] p-4">
+            <summary className="cursor-pointer list-none text-sm font-semibold text-zinc-200 marker:hidden">
+              <span className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2"><BookOpen className="h-4 w-4 text-indigo-300" /> Personalizar livros e regras opcionais</span>
+                <span className="rounded-full bg-indigo-400/10 px-2.5 py-1 text-xs text-indigo-200">{enabledSources.length} fontes ativas</span>
+              </span>
+              <span className="mt-1 block pl-6 text-xs font-normal text-zinc-400">Os livros oficiais já estão selecionados. Abra para ajustar suplementos e regras avançadas.</span>
+            </summary>
+            <div className="mt-4 space-y-4 border-t border-white/10 pt-4">
+              <SourceToggleGroup
+                enabled={enabledSources}
+                onToggle={toggleSource}
+                onSetCommunity={(on) => setEnabledSources((prev) => setCommunityList(prev, on))}
               />
-              Usar regra opcional <strong>Pontos de Determinação (PD)</strong> — substitui PE e SAN por barra unificada (SaH)
-            </label>
-          </div>
+              <label className="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
+                <input type="checkbox" checked={usePdRule} onChange={(e) => setUsePdRule(e.target.checked)} className="rounded border-[#2C2C3E] bg-[#12121A] text-purple-600 focus:ring-purple-500" />
+                Usar Pontos de Determinação (PD), que substitui PE e SAN por uma barra unificada (SaH)
+              </label>
+            </div>
+          </details>
 
           {/* Identity Fields */}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -870,16 +897,16 @@ export default function NovoAgenteWizardPage() {
         </Card>
       )}
 
-      {/* ================= STEP 2: ATRIBUTOS ================= */}
-      {step === 2 && (
+      {/* ================= STEP 4: ATRIBUTOS ================= */}
+      {step === 4 && (
         <Card className="p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-base font-bold text-[#F4F4F5]">
-                Distribuição de Atributos ({mode === "sobrevivente" ? "+3 pontos" : "+4 pontos"})
+                Distribuição de Atributos (+{attrValidation.basePoints} pontos)
               </h2>
               <p className="text-xs text-[#8E8E9E] mt-0.5">
-                Todos os atributos começam em <strong className="text-[#F4F4F5]">1</strong>. Máximo <strong className="text-[#F4F4F5]">3</strong> na criação inicial; reduza até 1 atributo para <strong className="text-[#F4F4F5]">0</strong> para ganhar +1 ponto extra.
+                Todos começam em <strong className="text-[#F4F4F5]">1</strong>. {mode === "sobrevivente" ? `${stage >= 3 ? "3 iniciais + 1 pelo Estágio 3" : "3 pontos iniciais"}` : `${mode === "agente" ? `${nex < 20 ? "4 iniciais" : `${4} iniciais + ${attrValidation.bonus} por NEX ${nex}%`}` : ""}`}. Máximo {attrValidation.maxAttribute} por atributo; reduzir um para 0 concede +1 ponto.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -908,7 +935,7 @@ export default function NovoAgenteWizardPage() {
               const val = attributes[meta.key];
               const canDecrease =
                 val > 0 && !(val === 1 && attrValidation.zeroCount >= 1);
-              const canIncrease = val < 3 && attrValidation.pointsRemaining > 0;
+              const canIncrease = val < attrValidation.maxAttribute && attrValidation.pointsRemaining > 0;
               return (
                 <div
                   key={meta.key}
@@ -965,8 +992,8 @@ export default function NovoAgenteWizardPage() {
         </Card>
       )}
 
-      {/* ================= STEP 3: ORIGEM ================= */}
-      {step === 3 && (() => {
+      {/* ================= STEP 2: ORIGEM ================= */}
+      {step === 2 && (() => {
         const getBookGroup = (
           src?: ContentSource
         ):
@@ -1082,7 +1109,7 @@ export default function NovoAgenteWizardPage() {
 
         const renderOriginCard = (origin: (typeof filteredOrigins)[number]) => {
           const selected = selectedOrigin.id === origin.id;
-          const isExpanded = Boolean(expandedOriginIds[origin.id] || selected);
+          const isExpanded = Boolean(expandedOriginIds[origin.id]);
           const isLongPower = origin.powerDescription.length > 155;
 
           return (
@@ -1124,6 +1151,7 @@ export default function NovoAgenteWizardPage() {
                     {origin.name}
                   </h3>
                   <SourceBadge source={origin.source} />
+                  <button type="button" aria-label={`${isExpanded ? "Recolher" : "Expandir"} ${origin.name}`} onClick={(e) => { e.stopPropagation(); setExpandedOriginIds((prev) => ({ ...prev, [origin.id]: !isExpanded })); }} className="rounded p-1 text-zinc-400 hover:bg-white/10"><ChevronDown className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-180")} /></button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1150,14 +1178,14 @@ export default function NovoAgenteWizardPage() {
                 </div>
               </div>
 
-              {origin.prerequisites && (
+              {isExpanded && origin.prerequisites && (
                 <p className="font-mono text-[11px] text-amber-300">
                   Pré-requisito: {origin.prerequisites}
                 </p>
               )}
 
               {/* Power Name + Short Summary with Expandable Full Text */}
-              <div className="rounded-md border border-[#1E1E26] bg-[#0A0A0E] px-3.5 py-2.5 space-y-1">
+              {isExpanded && <div className="rounded-md border border-[#1E1E26] bg-[#0A0A0E] px-3.5 py-2.5 space-y-1">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-purple-300">
@@ -1203,7 +1231,7 @@ export default function NovoAgenteWizardPage() {
                 >
                   {origin.powerDescription}
                 </p>
-              </div>
+              </div>}
             </div>
           );
         };
@@ -1236,7 +1264,7 @@ export default function NovoAgenteWizardPage() {
             </div>
 
             {/* Book / Category Tabs with Icons, Counters & "Recomendado" Badge */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-start gap-2.5">
               {originGroupMeta.map((g) => {
                 const count = countsByGroup[g.id];
                 if (count === 0 && g.id === "homebrew") return null;
@@ -1248,22 +1276,16 @@ export default function NovoAgenteWizardPage() {
                     type="button"
                     onClick={() => setOriginBookTab(g.id)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                      "flex min-w-24 flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium transition-all",
                       active
                         ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
                         : "border-[#22222A] bg-[#0D0D11] text-[#8E8E9E] hover:border-[#32323E] hover:text-[#D4D4D8]"
                     )}
                   >
-                    <Icon className={cn("h-3.5 w-3.5", g.iconCls)} />
-                    <span>{g.label}</span>
-                    {g.recommended && (
-                      <span className="rounded bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.2 font-mono text-[9px] font-bold uppercase text-emerald-300">
-                        Recomendado
-                      </span>
-                    )}
-                    <span className="font-mono text-[10px] opacity-75">
-                      ({count})
-                    </span>
+                    <span className="flex aspect-[3/2] w-full items-center justify-center rounded-md border border-white/10 bg-gradient-to-br from-indigo-500/25 via-slate-800 to-rose-900/20"><Icon className={cn("h-6 w-6", g.iconCls)} /></span>
+                    <span className="text-center leading-tight">{g.label}</span>
+                    <span className="font-mono text-[10px] opacity-75">{count} origens</span>
+                    {g.recommended && <span className="text-[9px] font-semibold uppercase text-emerald-300">Recomendado</span>}
                   </button>
                 );
               })}
@@ -1341,8 +1363,8 @@ export default function NovoAgenteWizardPage() {
         );
       })()}
 
-      {/* ================= STEP 4: CLASSE & TRILHA ================= */}
-      {step === 4 && (
+      {/* ================= STEP 3: CLASSE & TRILHA ================= */}
+      {step === 3 && (
         <Card className="p-6 space-y-6">
           <div className="border-b border-[#22222A] pb-3">
             <h2 className="font-display text-base font-bold text-[#F4F4F5]">
@@ -1576,20 +1598,21 @@ export default function NovoAgenteWizardPage() {
 
               return (
                 <div className="space-y-4">
-                  {/* Book Filter Pills for Trails */}
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  {/* Book cards for filtering trails */}
+                  <div className="flex flex-wrap items-start gap-2.5">
                     <button
                       type="button"
                       onClick={() => setTrailBookTab("todas")}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                        "flex min-w-24 flex-col items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
                         trailBookTab === "todas"
                           ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
                           : "border-[#22222A] bg-[#0D0D11] text-[#8E8E9E] hover:border-[#32323E] hover:text-[#D4D4D8]"
                       )}
                     >
-                      <Layers className="h-3.5 w-3.5 text-zinc-400" />
-                      <span>Todas ({trailCounts.todas})</span>
+                      <span className="flex aspect-[3/2] w-full items-center justify-center rounded-md border border-white/10 bg-gradient-to-br from-slate-500/20 to-indigo-900/30"><Layers className="h-6 w-6 text-zinc-300" /></span>
+                      <span>Todas</span>
+                      <span className="font-mono text-[10px] opacity-75">{trailCounts.todas} trilhas</span>
                     </button>
                     {trailSourceMeta.map((g) => {
                       const count = trailCounts[g.id];
@@ -1602,17 +1625,16 @@ export default function NovoAgenteWizardPage() {
                           type="button"
                           onClick={() => setTrailBookTab(g.id)}
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                            "flex min-w-24 flex-col items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
                             active
                               ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
                               : "border-[#22222A] bg-[#0D0D11] text-[#8E8E9E] hover:border-[#32323E] hover:text-[#D4D4D8]"
                           )}
                         >
-                          <Icon className={cn("h-3.5 w-3.5", g.iconCls)} />
+                          <span className="flex aspect-[3/2] w-full items-center justify-center rounded-md border border-white/10 bg-gradient-to-br from-indigo-500/20 via-slate-800 to-rose-900/20"><Icon className={cn("h-6 w-6", g.iconCls)} /></span>
                           <span>{g.label}</span>
-                          <span className="font-mono text-[10px] opacity-75">
-                            ({count})
-                          </span>
+                          <span className="font-mono text-[10px] opacity-75">{count} trilhas</span>
+                          {g.recommended && <span className="text-[9px] font-semibold uppercase text-emerald-300">Recomendado</span>}
                         </button>
                       );
                     })}
@@ -1639,10 +1661,12 @@ export default function NovoAgenteWizardPage() {
                           <div className="flex flex-col gap-2.5">
                             {group.items.map((t) => {
                               const selected = trilhaId === t.id;
+                              const isExpanded = Boolean(expandedTrailIds[t.id]);
                               return (
-                                <button
+                                <div
                                   key={t.id}
-                                  type="button"
+                                  role="button"
+                                  tabIndex={0}
                                   onClick={() =>
                                     setTrilhaId(selected ? null : t.id)
                                   }
@@ -1670,7 +1694,10 @@ export default function NovoAgenteWizardPage() {
                                       </span>
                                       <SourceBadge source={t.source} />
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-1">
+                                    <div className="flex items-center gap-2">
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); setTrilhaId(selected ? null : t.id); }} className={cn("rounded-md border px-2 py-1 text-[10px] font-semibold", selected ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200" : "border-white/10 text-zinc-300 hover:bg-white/5")}>{selected ? "Selecionada ✓" : "Escolher"}</button>
+                                    <button type="button" aria-label={`${isExpanded ? "Recolher" : "Expandir"} trilha ${t.name}`} onClick={(e) => { e.stopPropagation(); setExpandedTrailIds((prev) => ({ ...prev, [t.id]: !isExpanded })); }} className="rounded p-1 text-zinc-400 hover:bg-white/10"><ChevronDown className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-180")} /></button>
+                                    {isExpanded && <div className="flex flex-wrap items-center gap-1">
                                       {t.abilitiesByNex.map((ab) => (
                                         <Badge
                                           key={`${t.id}-${ab.nex}`}
@@ -1683,10 +1710,11 @@ export default function NovoAgenteWizardPage() {
                                           · {ab.name}
                                         </Badge>
                                       ))}
-                                    </div>
+                                    </div>}
+                                  </div>
                                   </div>
 
-                                  <div className="space-y-1.5 rounded-sm border border-[#1E1E26] bg-[#0A0A0E] px-3.5 py-2.5">
+                                  {isExpanded && <div className="space-y-1.5 rounded-sm border border-[#1E1E26] bg-[#0A0A0E] px-3.5 py-2.5">
                                     {t.abilitiesByNex.map((ab) => (
                                       <p
                                         key={`${t.id}-desc-${ab.nex}`}
@@ -1701,8 +1729,8 @@ export default function NovoAgenteWizardPage() {
                                         {ab.description}
                                       </p>
                                     ))}
-                                  </div>
-                                </button>
+                                  </div>}
+                                </div>
                               );
                             })}
                           </div>
@@ -1725,7 +1753,7 @@ export default function NovoAgenteWizardPage() {
         </Card>
       )}
 
-      {/* ================= STEP 5: PERÍCIAS, PODERES & RITUAIS ================= */}
+      {/* ================= STEP 5: REVISÃO ================= */}
       {step === 5 && (
         <div className="space-y-5">
           {/* Skills */}
@@ -1733,12 +1761,13 @@ export default function NovoAgenteWizardPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-bold text-zinc-100">
-                  Perícias Treinadas
+                  Revise suas escolhas
                 </h2>
                 <p className="text-xs text-zinc-400">
-                  Origem + Obrigatórias da Classe já incluídas. Escolha mais{" "}
+                  Origem + obrigatórias da classe já incluídas. Confira perícias, poderes, rituais e resumo antes de criar. Escolha mais{" "}
                   <strong className="text-purple-300">{freeSkillQuota}</strong> perícia(s).
                 </p>
+                {nex >= 15 && mode === "agente" && <p className="mt-2 rounded-lg border border-purple-400/20 bg-purple-500/5 px-3 py-2 text-xs text-purple-200">Seus {milestones.classPowersCount} poderes de NEX poderão ser escolhidos livremente na aba Habilidades assim que a ficha for criada.</p>}
               </div>
               <Badge variant="purple" className="font-mono">
                 {chosenSkills.length} / {freeSkillQuota} livres
@@ -1878,7 +1907,7 @@ export default function NovoAgenteWizardPage() {
           </Card>
 
           {/* Powers unlocked by NEX */}
-          {milestones.classPowersCount > 0 && (
+          {false && milestones.classPowersCount > 0 && (
             <Card className="p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#22222A] pb-3">
                 <div>

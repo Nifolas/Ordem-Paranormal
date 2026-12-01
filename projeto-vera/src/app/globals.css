@@ -3,14 +3,18 @@
 @tailwind utilities;
 
 :root {
-  --bg-base: #09090b;
-  --bg-panel: #101014;
-  --bg-elevated: #16161c;
-  --border-hairline: #22222a;
-  --border-hover: #32323e;
-  --text-primary: #f4f4f5;
-  --text-body: #d4d4d8;
-  --text-muted: #8e8e9e;
+  --bg-base: #11141d;
+  --bg-panel: #181c27;
+  --bg-elevated: #1f2433;
+  --bg-input: #212636;
+  --border-hairline: rgba(148, 163, 184, 0.3);
+  --border-hover: rgba(148, 163, 184, 0.58);
+  --text-primary: #f3f5f9;
+  --text-body: #b4bdd0;
+  --text-muted: #98a4ba;
+  --ambient-glow: rgba(99, 102, 241, 0.08);
+  --diagram-line: rgba(226, 232, 240, 0.2);
+  --diagram-line-strong: rgba(226, 232, 240, 0.38);
   --element-sangue: #dc2626;
   --element-morte: #a1a1aa;
   --element-conhecimento: #eab308;
@@ -19,15 +23,284 @@
 }
 
 * {
-  border-color: #22222a;
+  border-color: var(--border-hairline);
 }
 
 html,
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
   color-scheme: dark;
   min-height: 100vh;
+}
+
+body {
+  background-image: radial-gradient(ellipse at 50% 0%, var(--ambient-glow), transparent 42%);
+  background-attachment: fixed;
+}
+
+.vera-theme-dark-image { display: block; }
+.vera-theme-light-image { display: none; }
+html[data-theme="paper"] .vera-theme-dark-image { display: none; }
+html[data-theme="paper"] .vera-theme-light-image { display: block; }
+
+html[data-theme="paper"],
+html[data-theme="paper"] body {
+  color-scheme: light;
+  --bg-base: #f2f4f8;
+  --bg-panel: #ffffff;
+  --bg-elevated: #e8edf5;
+  --bg-input: #f8fafd;
+  --border-hairline: #d2d9e5;
+  --border-hover: #aeb9ca;
+  --text-primary: #192235;
+  --text-body: #3d4a61;
+  --text-muted: #526078;
+  --ambient-glow: rgba(99, 102, 241, 0.06);
+  --diagram-line: rgba(71, 85, 105, 0.24);
+  --diagram-line-strong: rgba(71, 85, 105, 0.42);
+}
+
+/* Compatibilidade visual para as classes de cor já usadas nas telas. */
+[class*="bg-[#09090B]"],
+[class*="bg-[#09090b]"] {
+  background-color: var(--bg-base) !important;
+}
+
+[class*="bg-[#09090B]/"],
+[class*="bg-[#09090b]/"] {
+  background-color: color-mix(in srgb, var(--bg-base) 94%, transparent) !important;
+}
+
+[class*="bg-[#0C0C10]"],
+[class*="bg-[#0c0c10]"],
+[class*="bg-[#101014]"],
+[class*="bg-[#0D0D11]"],
+[class*="bg-[#0D0D14]"],
+[class*="bg-[#0B0B0F]"],
+[class*="bg-[#0A0A0E]"],
+[class*="bg-[#121218]"],
+[class*="bg-[#121217]"],
+[class*="bg-[#141419]"],
+[class*="bg-[#14141A]"],
+[class*="bg-[#14141B]"],
+[class*="bg-[#1A1A22]"],
+[class*="bg-[#1C1C24]"],
+[class*="bg-zinc-950"] {
+  background-color: var(--bg-panel) !important;
+}
+
+[class*="bg-[#16161C]"],
+[class*="bg-[#1F2433]"],
+[class*="bg-[#16161E]"],
+[class*="bg-[#181822]"],
+[class*="bg-[#181824]"],
+[class*="bg-[#14141C]"],
+[class*="bg-[#111117]"],
+[class*="bg-[#12121A]"],
+[class*="bg-zinc-900"] {
+  background-color: var(--bg-elevated) !important;
+}
+
+[class*="bg-[#212636]"],
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background-color: var(--bg-input) !important;
+}
+
+[class*="text-[#F4F4F5]"],
+[class*="text-[#f4f4f5]"],
+.text-zinc-50,
+.text-zinc-100 {
+  color: var(--text-primary) !important;
+}
+
+[class*="text-[#D4D4D8]"],
+[class*="text-[#d4d4d8]"],
+[class*="text-[#A1A1AA]"],
+.text-zinc-200,
+.text-zinc-300 {
+  color: var(--text-body) !important;
+}
+
+[class*="text-[#8E8E9E]"],
+[class*="text-[#8e8e9e]"],
+[class*="text-[#6E6E7E]"],
+[class*="text-[#6e6e7e]"],
+.text-zinc-400,
+.text-zinc-500,
+.text-zinc-600 {
+  color: var(--text-muted) !important;
+}
+
+[class*="border-[#22222A]"],
+[class*="border-[#22222a]"],
+[class*="border-[#32323E]"],
+[class*="border-white/"] {
+  border-color: var(--border-hairline) !important;
+}
+
+[class*="bg-[#F4F4F5]"],
+[class*="bg-[#f4f4f5]"] {
+  background-color: #6366f1 !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 1;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(129, 140, 248, 0.8);
+  outline-offset: 2px;
+}
+
+.vera-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a4ba' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+
+.vera-select option {
+  color: #f3f5f9;
+  background-color: #1b202e;
+}
+
+html[data-theme="paper"] .text-white,
+html[data-theme="paper"] [class*="text-white/"] {
+  color: #192235 !important;
+}
+
+html[data-theme="paper"] .bg-indigo-500.text-white,
+html[data-theme="paper"] .text-white.bg-indigo-500 {
+  color: #ffffff !important;
+}
+
+html[data-theme="paper"] [class*="bg-[#F4F4F5]"] [class*="text-[#09090B]"],
+html[data-theme="paper"] [class*="text-[#09090B]"] {
+  color: #ffffff !important;
+}
+
+html[data-theme="paper"] [class*="bg-white/"] {
+  background-color: rgba(25, 34, 53, 0.06) !important;
+}
+
+html[data-theme="paper"] [class*="border-white/"] {
+  border-color: var(--border-hairline) !important;
+}
+
+/* Ajustes para manter contraste nos botões e cores semânticas no tema claro. */
+html[data-theme="paper"] [class*="bg-slate-700/"],
+html[data-theme="paper"] [class*="bg-slate-800/" ] {
+  background-color: #e8edf5 !important;
+  color: #243047 !important;
+}
+
+html[data-theme="paper"] [class*="hover:bg-slate-600/"]:hover,
+html[data-theme="paper"] [class*="hover:bg-slate-700/"]:hover,
+html[data-theme="paper"] [class*="hover:bg-white/"]:hover {
+  background-color: #dce3ee !important;
+}
+
+html[data-theme="paper"] .text-indigo-300,
+html[data-theme="paper"] .text-indigo-400,
+html[data-theme="paper"] .text-indigo-200 {
+  color: #4338ca !important;
+}
+
+html[data-theme="paper"] .text-sky-300,
+html[data-theme="paper"] .text-sky-200,
+html[data-theme="paper"] .text-cyan-300 {
+  color: #0369a1 !important;
+}
+
+html[data-theme="paper"] .text-emerald-300,
+html[data-theme="paper"] .text-emerald-400,
+html[data-theme="paper"] .text-green-300 {
+  color: #047857 !important;
+}
+
+html[data-theme="paper"] .text-amber-300,
+html[data-theme="paper"] .text-amber-400,
+html[data-theme="paper"] .text-yellow-300 {
+  color: #a16207 !important;
+}
+
+html[data-theme="paper"] .text-rose-300,
+html[data-theme="paper"] .text-rose-400,
+html[data-theme="paper"] .text-red-300,
+html[data-theme="paper"] .text-red-400 {
+  color: #be123c !important;
+}
+
+html[data-theme="paper"] .text-purple-300,
+html[data-theme="paper"] .text-violet-300 {
+  color: #7e22ce !important;
+}
+
+.vera-background-symbols {
+  opacity: 0.4;
+}
+
+html[data-theme="paper"] .vera-background-symbols {
+  opacity: 0.16;
+  filter: saturate(0.65);
+}
+
+.vera-background-vignette {
+  background: radial-gradient(ellipse at 50% 0%, rgba(99, 102, 241, 0.04), transparent 68%);
+}
+
+html[data-theme="paper"] .vera-background-vignette {
+  background: radial-gradient(ellipse at 50% 0%, rgba(99, 102, 241, 0.055), transparent 70%);
+}
+
+.vera-clickable-card {
+  box-shadow: 0 12px 24px rgba(2, 6, 23, 0.2);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.vera-clickable-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px rgba(2, 6, 23, 0.28);
+}
+
+html[data-theme="paper"] .vera-clickable-card {
+  box-shadow: 0 10px 22px rgba(31, 41, 55, 0.08);
+}
+
+.font-mono:not(.tabular-nums) {
+  font-family: var(--font-inter), Inter, sans-serif !important;
+  letter-spacing: normal;
+}
+
+.font-mono.uppercase:not(.tabular-nums) {
+  font-size: max(0.625rem, 1em);
+  letter-spacing: 0.06em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Subtle tactile paper/film grain at ~2% opacity */

@@ -32,6 +32,7 @@ import {
 import { rollDiceFormula, rollOrdemTest } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { ELEMENT_VISUALS } from "@/lib/ui-icons";
+import { GeneralSymbol } from "@/components/ui/ElementSymbol";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import type {
   AgentAlly,
@@ -388,8 +389,8 @@ export default function AmeacasPage() {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-lg font-bold text-[#F4F4F5]">
-                Relíquias da Calamidade
+              <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-[#F4F4F5]">
+                <GeneralSymbol name="calamidade" className="h-6 w-6" /> Relíquias da Calamidade
               </h2>
               <p className="text-xs text-[#8E8E9E]">
                 Efeitos de objeto, relação com o portador, habilidades opcionais

@@ -22,6 +22,7 @@ import {
   Modal,
   Textarea,
 } from "@/components/ui/primitives";
+import { GeneralSymbol } from "@/components/ui/ElementSymbol";
 
 export default function CampanhasPage() {
   const {
@@ -85,8 +86,8 @@ export default function CampanhasPage() {
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8E8E9E]">
             Operações · Escudo do Mestre
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
-            Campanhas
+          <h1 className="inline-flex items-center gap-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
+            Campanhas <GeneralSymbol name="calamidade" className="h-7 w-7 opacity-70" />
           </h1>
         </div>
         <div className="flex items-center gap-2">

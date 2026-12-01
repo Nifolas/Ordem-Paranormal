@@ -1,0 +1,47 @@
+export type ConditionCategory = "Vitais" | "Medo" | "Mentais" | "Paralisia" | "Fadiga & Físicas" | "Sentidos" | "Combate";
+export type Condition = { id: string; nome: string; categoria: ConditionCategory; resumoCurto: string; descricaoCompleta: string; cor: string; icone: string; efeitosMecanicos: { defesa?: number; deslocamento?: number; penalidadeDados?: number; custoPe?: number; exigeTurnos?: number } };
+
+const rows: [string, ConditionCategory, string, string, Condition["efeitosMecanicos"]?][] = [
+  ["Machucado","Vitais","PV ≤ 50% do máximo","Com PV igual ou abaixo da metade do máximo. Pode servir de gatilho para habilidades.",{}],
+  ["Perturbado","Vitais","SAN ≤ 50% do máximo","Com SAN igual ou abaixo da metade do máximo.",{}],
+  ["Morrendo","Vitais","0 PV · contagem de turnos","Ao iniciar três turnos Morrendo na mesma cena, mesmo não consecutivos, morre. Medicina DT 20 ou efeitos específicos encerram.",{exigeTurnos:3}],
+  ["Enlouquecendo","Vitais","0 SAN · contagem de turnos","Ao iniciar três turnos Enlouquecendo na mesma cena, fica Insano. Diplomacia ou Religião DT 20, ou recuperar SAN, encerra.",{exigeTurnos:3}],
+  ["Abalado","Medo","−1d20 em testes","Se ficar Abalado novamente, fica Apavorado.",{penalidadeDados:1}],
+  ["Apavorado","Medo","−2d20 em testes de perícia","Deve fugir da fonte do medo da forma mais eficiente ou não pode se aproximar voluntariamente.",{penalidadeDados:2}],
+  ["Alquebrado","Mentais","Habilidades custam +1 PE","O custo em PE de habilidades e rituais aumenta em 1.",{custoPe:1}],
+  ["Atordoado","Mentais","Desprevenido e sem ações","Fica Desprevenido e não pode fazer ações.",{defesa:-5}],
+  ["Confuso","Mentais","Comportamento aleatório","No início do turno role 1d6: 1 move em direção aleatória (1d8); 2–3 balbucia; 4–5 ataca o ser mais próximo ou a si; 6 encerra a condição.",{}],
+  ["Esmorecido","Mentais","−2d20 em INT e PRE","Penalidade de −2d20 em testes de Intelecto e Presença.",{penalidadeDados:2}],
+  ["Fascinado","Mentais","−2d20 em Percepção","Só pode observar a fonte. Ação hostil contra você ou aliados encerra; sacudir exige ação padrão.",{penalidadeDados:2}],
+  ["Frustrado","Mentais","−1d20 em INT e PRE","Se ficar Frustrado novamente, fica Esmorecido.",{penalidadeDados:1}],
+  ["Pasmo","Mentais","Apenas reações","Não pode fazer ações, apenas reações.",{}],
+  ["Agarrado","Paralisia","Imóvel, desprevenido, −1d20 ataques","Só ataca com armas leves; ataques à distância contra o alvo têm 50% de chance de errar.",{defesa:-5,deslocamento:0,penalidadeDados:1}],
+  ["Caído","Paralisia","Desloc. 1,5m","−2d20 em ataques corpo a corpo; −5 Defesa contra corpo a corpo e +5 Defesa contra distância.",{deslocamento:1.5,penalidadeDados:2}],
+  ["Enredado","Paralisia","Lento, Vulnerável, −1d20 ataque","Fica Lento e Vulnerável, com −1d20 em testes de ataque.",{defesa:-2,penalidadeDados:1}],
+  ["Imóvel","Paralisia","Deslocamento 0m","Todas as formas de deslocamento são reduzidas a 0m.",{deslocamento:0}],
+  ["Lento","Paralisia","Metade do deslocamento","Deslocamento reduzido à metade, arredondado para baixo em múltiplos de 1,5m; não pode correr nem investir.",{}],
+  ["Paralisado","Paralisia","Imóvel e Indefeso","Fica Imóvel e Indefeso; só pode realizar ações puramente mentais.",{defesa:-10,deslocamento:0}],
+  ["Asfixiado","Fadiga & Físicas","Prende a respiração","Prende a respiração por VIG rodadas; depois Fortitude DT 5 + 5 por teste ou cai Inconsciente e perde 1d6 PV por rodada.",{}],
+  ["Debilitado","Fadiga & Físicas","−2d20 AGI, FOR e VIG","Se ficar Debilitado novamente, fica Inconsciente.",{penalidadeDados:2}],
+  ["Doente","Fadiga & Físicas","Sob efeito de doença","Resistência com Fortitude ou Vontade ao fim da cena conforme a doença.",{}],
+  ["Em Chamas","Fadiga & Físicas","1d6 fogo por turno","No início do turno sofre 1d6 de fogo; ação padrão ou água apaga.",{}],
+  ["Enjoado","Fadiga & Físicas","Uma ação por rodada","Só pode realizar uma ação padrão ou de movimento por rodada, não ambas.",{}],
+  ["Envenenado","Fadiga & Físicas","Efeito recorrente do veneno","Sofre efeito ou dano recorrente do veneno; danos recorrentes de veneno acumulam.",{}],
+  ["Exausto","Fadiga & Físicas","Debilitado, Lento e Vulnerável","Se ficar Exausto novamente, fica Inconsciente.",{defesa:-2,penalidadeDados:2}],
+  ["Fatigado","Fadiga & Físicas","Fraco e Vulnerável","Se ficar Fatigado novamente, fica Exausto.",{defesa:-2,penalidadeDados:1}],
+  ["Fraco","Fadiga & Físicas","−1d20 AGI, FOR e VIG","Se ficar Fraco novamente, fica Debilitado.",{penalidadeDados:1}],
+  ["Petrificado","Fadiga & Físicas","Inconsciente, RD 10","Fica Inconsciente e recebe RD 10.",{}],
+  ["Sangrando","Fadiga & Físicas","VIG DT 20 no início do turno","Sucesso estabiliza; falha perde 1d6 PV e continua Sangrando.",{}],
+  ["Cego","Sentidos","Desprevenido, Lento, −2d20 AGI/FOR","Não faz Percepção para observar; alvos têm camuflagem total.",{defesa:-5,penalidadeDados:2}],
+  ["Ofuscado","Sentidos","−1d20 ataques e Percepção","Recebe −1d20 em testes de ataque e Percepção.",{penalidadeDados:1}],
+  ["Surdo","Sentidos","−2d20 Iniciativa","Não faz Percepção para ouvir; condição ruim para conjurar rituais.",{penalidadeDados:2}],
+  ["Desorientado","Sentidos","−1d20 localização, −3 Defesa","Penalidade de −1d20 em localização e trajetos e −3 na Defesa.",{defesa:-3,penalidadeDados:1}],
+  ["Desprevenido","Combate","−5 Defesa, −1d20 Reflexos","Sofre −5 na Defesa e −1d20 em Reflexos.",{defesa:-5,penalidadeDados:1}],
+  ["Inconsciente","Combate","Indefeso, sem ações ou reações","Fica Indefeso e não pode fazer ações nem reações.",{defesa:-10}],
+  ["Indefeso","Combate","−10 Defesa","Fica Desprevenido, sofre −10 na Defesa, falha automaticamente em Reflexos e pode sofrer golpes de misericórdia.",{defesa:-10}],
+  ["Surpreendido","Combate","Desprevenido, sem ações","Fica Desprevenido e não pode fazer ações.",{defesa:-5}],
+  ["Vulnerável","Combate","−2 Defesa","Recebe −2 na Defesa.",{defesa:-2}],
+];
+
+const colors: Record<ConditionCategory, string> = { "Vitais":"rose", "Medo":"violet", "Mentais":"sky", "Paralisia":"amber", "Fadiga & Físicas":"orange", "Sentidos":"cyan", "Combate":"red" };
+export const CONDITIONS: Condition[] = rows.map(([nome,categoria,resumoCurto,descricaoCompleta,efeitosMecanicos], i) => ({ id:`cond_${String(i+1).padStart(2,"0")}`, nome, categoria, resumoCurto, descricaoCompleta, cor:colors[categoria], icone:categoria, efeitosMecanicos:efeitosMecanicos ?? {} }));

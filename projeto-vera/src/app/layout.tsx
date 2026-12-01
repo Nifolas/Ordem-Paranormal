@@ -67,9 +67,10 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
+      data-theme="graphite"
       className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${crimsonPro.variable} ${specialElite.variable} ${caveat.variable}`}
     >
-      <body className="font-sans antialiased bg-[#09090B] text-[#F4F4F5] selection:bg-zinc-200 selection:text-[#09090B] cris-grain">
+      <body className="font-sans antialiased bg-[#09090B] text-[#F4F4F5] selection:bg-indigo-200 selection:text-slate-900 cris-grain">
         <ParanormalBackground />
         <div className="min-h-screen flex flex-col relative z-10">
           <Navbar />

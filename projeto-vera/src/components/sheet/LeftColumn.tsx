@@ -7,6 +7,7 @@ import {
   Brain,
   ChevronDown,
   ChevronUp,
+  Check,
   Dices,
   Footprints,
   Heart,
@@ -29,6 +30,7 @@ import type { GlossaryTermKey } from "@/lib/glossary";
 import type { Agent, AttributeKey } from "@/types/ordem";
 import { getOriginById } from "@/data/origins";
 import { COMMUNITY_CONDITIONS } from "@/data/supplements";
+import { CONDITIONS } from "@/data/conditions";
 import {
   calculateCombatStats,
   calculateLoadAndCategories,
@@ -387,6 +389,8 @@ export function LeftColumn({
   const [newResVal, setNewResVal] = useState(5);
 
   const [condPopoverOpen, setCondPopoverOpen] = useState(false);
+  const [conditionSearch, setConditionSearch] = useState("");
+  const [conditionCategory, setConditionCategory] = useState("Todas");
   const [rdPopoverOpen, setRdPopoverOpen] = useState(false);
   const [defAdjustOpen, setDefAdjustOpen] = useState(false);
   const [sheetEditor, setSheetEditor] = useState<"defense" | "peTurno" | null>(null);
@@ -551,66 +555,51 @@ export function LeftColumn({
     usingPd: vitals.usingPd,
   });
 
-  const conditionOptions = [
-    {
-      key: "machucado" as const,
-      label: "Machucado",
-      shortDesc: "PV ≤ 50% do máximo",
-      active: Boolean(agent.status.machucado || autoConds.machucado),
-      cls: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-    },
-    {
-      key: "perturbado" as const,
-      label: "Perturbado",
-      shortDesc: "SAN ≤ 50% do máximo",
-      active: Boolean(agent.status.perturbado || autoConds.perturbado),
-      cls: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-    },
-    {
-      key: "morrendo" as const,
-      label: "Morrendo",
-      shortDesc: "0 PV — contagem de rodadas",
-      active: Boolean(agent.status.morrendo),
-      cls: "border-rose-500/50 bg-rose-500/15 text-rose-300",
-    },
-    {
-      key: "enlouquecendo" as const,
-      label: "Enlouquecendo",
-      shortDesc: "0 SAN — contagem de rodadas",
-      active: Boolean(agent.status.enlouquecendo),
-      cls: "border-purple-500/50 bg-purple-500/15 text-purple-300",
-    },
-    {
-      key: "vulneravel" as const,
-      label: "Vulnerável (-2 Def)",
-      shortDesc: "-2 na Defesa",
-      active: Boolean(agent.status.vulneravel),
-      cls: "border-orange-500/40 bg-orange-500/10 text-orange-300",
-    },
-    {
-      key: "desorientado" as const,
-      label: "Desorientado (-3 Def)",
-      shortDesc: desorientadoDef
-        ? desorientadoDef.description
-        : "-3 na Defesa e -1d20 em localização",
-      active: Boolean(agent.status.desorientado),
-      cls: "border-yellow-500/40 bg-yellow-500/10 text-yellow-300",
-    },
-  ];
+  const legacyConditionActive: Record<string, boolean> = {
+    cond_01: Boolean(agent.status.machucado || autoConds.machucado),
+    cond_02: Boolean(agent.status.perturbado || autoConds.perturbado),
+    cond_03: Boolean(agent.status.morrendo),
+    cond_04: Boolean(agent.status.enlouquecendo),
+    cond_39: Boolean(agent.status.vulneravel),
+    cond_34: Boolean(agent.status.desorientado),
+  };
+  const conditionTone: Record<string, string> = {
+    Vitais: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+    Medo: "border-violet-500/40 bg-violet-500/10 text-violet-300",
+    Mentais: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+    Paralisia: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+    "Fadiga & Físicas": "border-orange-500/40 bg-orange-500/10 text-orange-300",
+    Sentidos: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
+    Combate: "border-red-500/40 bg-red-500/10 text-red-300",
+  };
+  const conditionOptions = CONDITIONS.map((condition) => ({
+    key: condition.id,
+    label: condition.nome,
+    shortDesc: condition.resumoCurto,
+    active: Boolean(agent.status.conditions?.includes(condition.id) || legacyConditionActive[condition.id]),
+    cls: conditionTone[condition.categoria],
+  }));
+  const activeConditionIds = new Set(conditionOptions.filter((c) => c.active).map((c) => c.key));
 
   const activeConditions = conditionOptions.filter((c) => c.active);
 
   const toggleCondition = (
-    key: (typeof conditionOptions)[number]["key"],
+    key: string,
     checked: boolean
   ) => {
     onUpdate((prev) => ({
       ...prev,
       status: {
         ...prev.status,
-        [key]: checked,
-        ...(key === "morrendo" && !checked ? { morrendoTurns: 0 } : {}),
-        ...(key === "enlouquecendo" && !checked
+        conditions: checked
+          ? [...new Set([...(prev.status.conditions ?? []), key])]
+          : (prev.status.conditions ?? []).filter((id) => id !== key),
+        ...(key === "cond_03" ? { morrendo: checked } : {}),
+        ...(key === "cond_04" ? { enlouquecendo: checked } : {}),
+        ...(key === "cond_39" ? { vulneravel: checked } : {}),
+        ...(key === "cond_34" ? { desorientado: checked } : {}),
+        ...(key === "cond_03" && !checked ? { morrendoTurns: 0 } : {}),
+        ...(key === "cond_04" && !checked
           ? { enlouquecendoTurns: 0 }
           : {}),
       },
@@ -658,7 +647,12 @@ export function LeftColumn({
     (Number(agent.defense.displacement) || 9) +
       Number(load.overloadDisplacementPenalty)
   );
-  const squaresCount = Math.floor(effectiveDisplacement / 1.5);
+  const movementIsZero = ["cond_14", "cond_17", "cond_19"].some((id) => activeConditionIds.has(id));
+  const movementIsDown = ["cond_18", "cond_16", "cond_26", "cond_31"].some((id) => activeConditionIds.has(id));
+  const conditionDisplacement = movementIsZero ? 0 : activeConditionIds.has("cond_15") ? 1.5 : movementIsDown ? Math.floor(effectiveDisplacement / 3) * 1.5 : effectiveDisplacement;
+  const incapacitatingDefensePenalty = ["cond_37", "cond_36", "cond_19"].some((id) => activeConditionIds.has(id)) ? -10 : ["cond_08", "cond_14", "cond_31", "cond_35", "cond_38"].some((id) => activeConditionIds.has(id)) ? -5 : 0;
+  const conditionDefensePenalty = incapacitatingDefensePenalty + (activeConditionIds.has("cond_39") ? -2 : 0) + (activeConditionIds.has("cond_34") ? -3 : 0);
+  const squaresCount = Math.floor(conditionDisplacement / 1.5);
   const extraDefBonus =
     Number(combat.shieldBonus) +
     Number(combat.accessoryBonus) +
@@ -745,7 +739,7 @@ export function LeftColumn({
           title={
             load.isOverloaded
               ? `Deslocamento reduzido em -3m por Sobrecarga (Base ${agent.defense.displacement}m)`
-              : `Deslocamento por ação de movimento: ${effectiveDisplacement}m (${squaresCount} quadrados)`
+              : `Deslocamento por ação de movimento: ${conditionDisplacement}m (${squaresCount} quadrados)`
           }
         >
           <span className="inline-flex items-center justify-center gap-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
@@ -757,7 +751,7 @@ export function LeftColumn({
               load.isOverloaded ? "text-amber-300" : "text-white"
             )}
           >
-            {effectiveDisplacement}m{" "}
+            {conditionDisplacement}m{" "}
             <span className="text-xs font-normal text-zinc-400">
               ({squaresCount}q)
             </span>
@@ -1083,13 +1077,14 @@ export function LeftColumn({
               <TermTooltip term="Defesa" label="DEFESA" showIcon={false} />
             </div>
             <div className="mt-1 flex h-12 w-12 items-center justify-center rounded-xl border-2 border-zinc-200/80 bg-zinc-950 font-mono text-2xl font-extrabold text-white shadow-[0_0_16px_rgba(255,255,255,0.1)] tabular-nums">
-              {Number(combat.defense)}
+              {Number(combat.defense) + conditionDefensePenalty}
             </div>
             <p className="mt-1.5 font-mono text-[10px] text-zinc-400 leading-tight tabular-nums">
               10 + AGI ({Number(agent.attributes.AGI) || 0})
               {combat.protectionBonus !== 0 && ` + Prot (${combat.protectionBonus})`}
               {extraDefBonus !== 0 && ` + Outros (${extraDefBonus > 0 ? "+" : ""}${extraDefBonus})`}
               {agent.defense.manualOverride != null && ` · Override (${Number(agent.defense.manualOverride) || 0})`}
+              {conditionDefensePenalty !== 0 && ` · Condições (${conditionDefensePenalty})`}
             </p>
           </div>
 
@@ -1330,7 +1325,7 @@ export function LeftColumn({
             </span>
             <button
               type="button"
-              onClick={() => setCondPopoverOpen((v) => !v)}
+              onClick={() => setCondPopoverOpen(true)}
               className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#14141A] px-2 py-1 text-xs font-medium text-zinc-300 hover:border-white/25 hover:text-white transition-colors"
             >
               <Plus className="h-3 w-3" />
@@ -1349,7 +1344,7 @@ export function LeftColumn({
                 {activeConditions.map((cond) => (
                   <span
                     key={cond.key}
-                    title={cond.shortDesc}
+                    title={CONDITIONS.find((item) => item.id === cond.key)?.descricaoCompleta ?? cond.shortDesc}
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium",
                       cond.cls
@@ -1461,38 +1456,29 @@ export function LeftColumn({
             </div>
           )}
 
-          {/* Popover via Portal: Marcar/Desmarcar Condições */}
-          {condPopoverOpen &&
-            condCoords &&
-            typeof document !== "undefined" &&
+          {/* Modal via Portal: Marcar/Desmarcar Condições */}
+          {condPopoverOpen && typeof document !== "undefined" &&
             createPortal(
-              <div
-                ref={condPortalRef}
-                style={{
-                  top: condCoords.top,
-                  left: condCoords.left,
-                  width: condCoords.width,
-                }}
-                className="fixed z-50 rounded-lg border border-white/20 bg-[#121218] p-3 shadow-2xl space-y-2 text-[#F4F4F5]"
-              >
-                <div className="flex items-center justify-between pb-1 border-b border-white/10">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                    Alternar Condições
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCondPopoverOpen(false)}
-                    className="text-zinc-400 hover:text-white"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {conditionOptions.map((cond) => (
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setCondPopoverOpen(false); }}>
+                <div ref={condPortalRef} role="dialog" aria-modal="true" aria-label="Condições do agente" className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/20 bg-[#121218] text-[#F4F4F5] shadow-2xl">
+                  <div className="flex items-center justify-between border-b border-white/10 p-4">
+                    <div><h2 className="font-display font-semibold">Condições</h2><p className="text-xs text-zinc-400">Marque as condições ativas do agente.</p></div>
+                    <button type="button" onClick={() => setCondPopoverOpen(false)} aria-label="Fechar condições" className="rounded-md p-2 text-zinc-400 hover:bg-white/10"><X className="h-4 w-4" /></button>
+                  </div>
+                  <div className="space-y-3 border-b border-white/10 p-4">
+                    <Input value={conditionSearch} onChange={(e) => setConditionSearch(e.target.value)} placeholder="Buscar condição ou efeito..." aria-label="Buscar condição ou efeito" />
+                    <div className="flex flex-wrap gap-2">{["Todas", "Vitais", "Medo", "Mentais", "Paralisia", "Fadiga & Físicas", "Sentidos", "Combate"].map((tab) => <button key={tab} type="button" aria-pressed={conditionCategory === tab} onClick={() => setConditionCategory(tab)} className={cn("rounded-full border px-3 py-1 text-xs transition-colors", conditionCategory === tab ? "border-indigo-400 bg-indigo-500/20 text-indigo-200" : "border-white/15 text-zinc-300 hover:border-indigo-400 hover:text-white")}>{tab}</button>)}</div>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {conditionOptions.filter((c) => {
+                    const full = CONDITIONS.find((item) => item.id === c.key);
+                    return `${c.label} ${c.shortDesc} ${full?.descricaoCompleta ?? ""}`.toLowerCase().includes(conditionSearch.toLowerCase()) && (conditionCategory === "Todas" || full?.categoria === conditionCategory);
+                  }).map((cond) => (
                     <label
                       key={cond.key}
                       className={cn(
-                        "flex cursor-pointer items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition-colors select-none",
+                        "flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-xs transition-colors select-none",
                         cond.active
                           ? cond.cls
                           : "border-white/10 bg-zinc-950 text-zinc-300 hover:bg-zinc-900"
@@ -1504,16 +1490,24 @@ export function LeftColumn({
                           {cond.shortDesc}
                         </div>
                       </div>
+                      <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded border", cond.active ? "border-indigo-400 bg-indigo-600 text-white" : "border-slate-500 bg-slate-900")}>
+                      {cond.active && <Check className="h-3.5 w-3.5" />}
                       <input
                         type="checkbox"
                         checked={cond.active}
                         onChange={(e) =>
                           toggleCondition(cond.key, e.target.checked)
                         }
-                        className="h-3.5 w-3.5 accent-zinc-200"
+                        className="sr-only"
                       />
+                      </span>
                     </label>
                   ))}
+                  </div></div>
+                  <div className="flex items-center justify-between border-t border-white/10 p-4">
+                    <div className="flex items-center gap-3 text-xs text-zinc-400"><span>{activeConditions.length} condições ativas</span><button type="button" onClick={() => conditionOptions.filter(c=>c.active).forEach(c=>toggleCondition(c.key,false))} className="text-rose-300 hover:text-rose-200">Limpar todas</button></div>
+                    <Button variant="primary" onClick={() => setCondPopoverOpen(false)}>Concluir</Button>
+                  </div>
                 </div>
               </div>,
               document.body

@@ -52,6 +52,7 @@ import {
 } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, formatSigned, generateId } from "@/lib/utils";
 import { ELEMENT_VISUALS } from "@/lib/ui-icons";
+import { ElementSymbol, GeneralSymbol, ThemedRitualSymbol } from "@/components/ui/ElementSymbol";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { COMMUNITY_ITEMS, COMMUNITY_RITUALS } from "@/data/supplements";
 import {
@@ -840,19 +841,21 @@ export function RightTabsColumn({
           hideHeaderOnMobile ? "hidden xl:flex" : "flex"
         )}
       >
-        <div className="flex items-center gap-0.5 overflow-x-auto">
+        <div role="tablist" aria-label="Seções da ficha" className="flex items-center gap-0.5 overflow-x-auto">
           {tabs.map((t) => {
             const active = activeTab === t.id;
             return (
               <button
                 key={t.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(t.id)}
                 className={cn(
-                  "flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-medium transition-colors",
+                  "flex items-center gap-1.5 whitespace-nowrap rounded-t-lg border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "border-[#F4F4F5] text-[#F4F4F5]"
-                    : "border-transparent text-[#8E8E9E] hover:text-[#D4D4D8]"
+                    ? "border-indigo-300 bg-indigo-400/10 text-zinc-50"
+                    : "border-transparent text-[#8E8E9E] hover:bg-white/5 hover:text-[#D4D4D8]"
                 )}
               >
                 {t.icon}
@@ -1541,7 +1544,10 @@ export function RightTabsColumn({
                               <div className="min-w-0 space-y-2 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <h4 className="font-display text-[15px] font-bold text-[#F4F4F5]">
-                                    {ritual.name}
+                                    <span className="inline-flex items-center gap-2">
+                                      <ThemedRitualSymbol ritual={ritual} className="h-8 w-8 rounded border border-white/10 bg-black/20 p-1" />
+                                      {ritual.name}
+                                    </span>
                                   </h4>
                                   <SourceBadge source={ritual.source} />
                                   {ritual.isCorrentesDaRealidade && (
@@ -2128,6 +2134,10 @@ export function RightTabsColumn({
         maxWidth="max-w-3xl"
       >
         <div className="space-y-3.5">
+          <div className="flex items-center gap-2 border-b border-white/10 pb-2 text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-500">
+            <GeneralSymbol name="sigilos" className="h-6 w-6 opacity-80" />
+            Biblioteca · Sigilos
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E7E]" />
@@ -2225,7 +2235,10 @@ export function RightTabsColumn({
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-display text-sm font-bold text-[#F4F4F5]">
-                          {rit.name}
+                          <span className="inline-flex items-center gap-2">
+                            <ThemedRitualSymbol ritual={rit} className="h-8 w-8 rounded border border-white/10 bg-black/20 p-1" />
+                            {rit.name}
+                          </span>
                         </span>
                         <SourceBadge source={rit.source} />
                         {rit.isCorrentesDaRealidade && (

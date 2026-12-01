@@ -2,10 +2,12 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
+import { getGeneralSymbol } from "@/lib/asset-map";
 
 interface SymbolPlacement {
   id: string;
   src: string;
+  lightSrc?: string;
   alt: string;
   sizePx: number;
   rotateDeg: number;
@@ -122,13 +124,26 @@ const PARANORMAL_PLACEMENTS: SymbolPlacement[] = [
     animClass: "animate-paranormal-float-alt",
     animDelay: "-22s",
   },
+  {
+    id: "sym-sigilos-bottom-center",
+    src: getGeneralSymbol("sigilos", "dark"),
+    lightSrc: getGeneralSymbol("sigilos", "light"),
+    alt: "Símbolos de rituais",
+    sizePx: 270,
+    rotateDeg: 8,
+    positionStyle: { bottom: "16%", right: "8%" },
+    opacity: 0.07,
+    animClass: "animate-paranormal-float-alt",
+    animDelay: "-17s",
+    isTransparentPngOrWebp: true,
+  },
 ];
 
 export function ParanormalBackground() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       {/* Símbolos dos Elementos de public/symbols/ camuflados no fundo */}
       {PARANORMAL_PLACEMENTS.map((item) => (
@@ -156,21 +171,31 @@ export function ParanormalBackground() {
             }}
             className={cn(
               "w-full h-full object-contain blur-[0.4px]",
+              item.lightSrc && "vera-theme-dark-image",
               item.isTransparentPngOrWebp
                 ? "brightness-95"
                 : "contrast-125 brightness-110"
             )}
           />
+          {item.lightSrc && (
+            <img
+              src={item.lightSrc}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              style={{
+                transform: `rotate(${item.rotateDeg}deg)`,
+                opacity: item.opacity,
+              }}
+              className="vera-theme-light-image absolute inset-0 h-full w-full object-contain blur-[0.4px] brightness-95"
+            />
+          )}
         </div>
       ))}
 
       {/* Vinheta radial suave apenas no miolo central para preservar leitura sem esconder os símbolos das bordas */}
       <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 50%, rgba(9, 9, 11, 0.45) 0%, rgba(9, 9, 11, 0.15) 60%, rgba(9, 9, 11, 0.35) 100%)",
-        }}
+        className="vera-background-vignette absolute inset-0"
       />
     </div>
   );

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/BrandLogo";
 import { BeginnerGuideModal } from "@/components/guide/BeginnerGuideModal";
 import { Button } from "@/components/ui/primitives";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 const NAV_ITEMS = [
   {
@@ -116,6 +117,7 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {/* Botão Discreto de Ajuda / Guia do Iniciante */}
             <Button
               variant="ghost"
