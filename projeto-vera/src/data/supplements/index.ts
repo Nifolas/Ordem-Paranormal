@@ -129,6 +129,13 @@ import {
   ENTREGA9_THREATS,
   ENTREGA9_TRAILS,
 } from "./entrega9Loader";
+import { AC_ARSENAL_ITEMS } from "./acArsenal";
+import { AC_ARTEFATOS_ITEMS } from "./acArtefatos";
+import { AC_RECOMPENSAS_ITEMS } from "./acRecompensas";
+import {
+  ACESSO_ULTRA_CONFIDENCIAL_ITEMS,
+  ACESSO_ULTRA_CONFIDENCIAL_THREATS,
+} from "./acessoUltraConfidencial";
 
 /**
  * Registro central de conteúdo de suplementos da comunidade e pacotes extras
@@ -202,6 +209,8 @@ export const COMMUNITY_CURSED_ITEMS: InventoryItem[] = [
   ...ENTREGA7_EQUIPMENT.filter((it) => it.type === "amaldicoado"),
   ...ENTREGA8_EQUIPMENT.filter((it) => it.type === "amaldicoado"),
   ...ENTREGA9_EQUIPMENT.filter((it) => it.type === "amaldicoado"),
+  ...AC_ARTEFATOS_ITEMS,
+  ...AC_RECOMPENSAS_ITEMS,
 ];
 
 export const COMMUNITY_ITEMS: InventoryItem[] = [
@@ -213,6 +222,10 @@ export const COMMUNITY_ITEMS: InventoryItem[] = [
   ...ENTREGA7_EQUIPMENT,
   ...ENTREGA8_EQUIPMENT,
   ...ENTREGA9_EQUIPMENT,
+  ...AC_ARSENAL_ITEMS,
+  ...AC_ARTEFATOS_ITEMS,
+  ...AC_RECOMPENSAS_ITEMS,
+  ...ACESSO_ULTRA_CONFIDENCIAL_ITEMS,
 ];
 
 export const COMMUNITY_PARANORMAL_FOODS: ParanormalFoodEntry[] = [
@@ -261,6 +274,7 @@ export const COMMUNITY_THREATS: Threat[] = [
   ...ENTREGA7_THREATS,
   ...ENTREGA8_THREATS,
   ...ENTREGA9_THREATS,
+  ...ACESSO_ULTRA_CONFIDENCIAL_THREATS,
 ];
 
 export const COMMUNITY_NEW_THREATS: Threat[] = [
@@ -289,6 +303,11 @@ export const COMMUNITY_NEX_99_PLUS: Nex99PlusRuleEntry[] = [
 ];
 
 export {
+  AC_ARSENAL_ITEMS,
+  AC_ARTEFATOS_ITEMS,
+  AC_RECOMPENSAS_ITEMS,
+  ACESSO_ULTRA_CONFIDENCIAL_ITEMS,
+  ACESSO_ULTRA_CONFIDENCIAL_THREATS,
   BARALHO_INFINITO_CARDS,
   COMMUNITY_CLASSES,
   drawBaralhoInfinitoCard,

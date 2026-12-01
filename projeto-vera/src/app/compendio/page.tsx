@@ -160,6 +160,7 @@ export default function CompendioHubPage() {
   );
   const [detailCurse, setDetailCurse] = useState<CurseDefinition | null>(null);
   const [detailThreat, setDetailThreat] = useState<Threat | null>(null);
+  const [fateCubeRoll, setFateCubeRoll] = useState<{ side: number; d20: number } | null>(null);
 
   // Aggregated catalogs filtered by enabled sources
   const allOrigins = useMemo(
@@ -636,7 +637,7 @@ export default function CompendioHubPage() {
                             </h3>
                             <SourceBadge source={origin.source} />
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
                             <Badge variant="success" className="text-[10px]">
                               {skillsText}
                             </Badge>
@@ -1582,6 +1583,12 @@ export default function CompendioHubPage() {
                                   +{item.defenseBonus} Def
                                 </Badge>
                               ) : null}
+                              {item.creatureOrigin && (
+                                <Badge variant="outline" className="text-[10px]">
+                                  Recompensa de: {item.creatureOrigin}
+                                </Badge>
+                              )}
+                              {item.rarity && <Badge variant="outline" className="text-[10px]">{item.rarity}</Badge>}
                             </div>
                           </div>
                         </div>
@@ -2050,6 +2057,10 @@ export default function CompendioHubPage() {
           <div className="space-y-4 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <SourceBadge source={detailItem.source} />
+              {detailItem.creatureOrigin && (
+                <Badge variant="outline">Recompensa de: {detailItem.creatureOrigin}</Badge>
+              )}
+              {detailItem.rarity && <Badge variant="outline">{detailItem.rarity}</Badge>}
               <Badge variant="default">
                 Categoria {ROMAN_CAT[detailItem.category]}
               </Badge>
@@ -2070,6 +2081,22 @@ export default function CompendioHubPage() {
             <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
               {detailItem.description}
             </p>
+            {detailItem.interactiveAction === "roll_fate_cube" && (
+              <div className="space-y-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setFateCubeRoll({ side: 1 + Math.floor(Math.random() * 6), d20: 1 + Math.floor(Math.random() * 20) })}
+                >
+                  <Dices className="mr-2 h-4 w-4" /> Rolar Cubo (1d6 + 1d20)
+                </Button>
+                    {fateCubeRoll && (
+                  <p className="text-xs text-violet-200" aria-live="polite">
+                    Lado {fateCubeRoll.side} — {(["Sangue", "Morte", "Conhecimento", "Energia", "Medo", "Bibliotecários"] as const)[fateCubeRoll.side - 1]} · d20 {fateCubeRoll.d20}: {fateCubeRoll.d20 % 2 === 0 ? "Sorte" : "Azar"}{fateCubeRoll.side === 6 && fateCubeRoll.d20 === 1 ? " · falha crítica do Cubo" : ""}{fateCubeRoll.side === 6 && fateCubeRoll.d20 === 20 ? " · dois sucessos automáticos" : ""}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         )}
       </Modal>

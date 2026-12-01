@@ -9,7 +9,11 @@ export type CommunityContentSource =
   | "guia_confidencial_vol1"
   | "mascaras_teatrais"
   | "rituais_superiores"
-  | "comunidade_avulsos";
+  | "comunidade_avulsos"
+  | "ac_arsenal"
+  | "ac_artefatos"
+  | "ac_recompensas"
+  | "acesso_ultra_confidencial";
 
 export type ContentSource =
   | OfficialContentSource
@@ -469,13 +473,22 @@ export interface InventoryItem {
   weaponCategory?: "Simples" | "Tática" | "Pesada";
   weaponSubtype?: "Corpo a corpo" | "Disparo" | "Fogo";
   weaponGrip?: string;
-  weaponRange?: "Corpo a Corpo" | "Curto" | "Médio" | "Longo";
+  weaponRange?: "Corpo a Corpo" | "Curto" | "Médio" | "Longo" | "Extremo" | "3 m" | "4,5 m";
   modifications?: AppliedModification[];
   curses?: AppliedCurse[];
   element?: ParanormalElement;
   subtype?: string;
   wearable?: boolean;
+  rarity?: string;
   source?: ContentSource;
+  /** Tags temáticas adicionais para conteúdo de suplementos. */
+  tags?: string[];
+  /** Criatura que origina uma recompensa paranormal. */
+  creatureOrigin?: string;
+  /** Recompensa única por missão, conforme a regra do suplemento. */
+  unique?: boolean;
+  /** Ação interativa especial exibida nos detalhes do item. */
+  interactiveAction?: "roll_fate_cube";
   /** Remaining shots in current ammunition pack when Contagem de Munição is used */
   ammoShotsRemaining?: number;
   /** Optional broken flag for Interlude Manutenção */

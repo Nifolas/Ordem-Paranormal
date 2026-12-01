@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import {
   Check,
+  Dices,
   Layers,
   Plus,
   Search,
@@ -99,6 +100,7 @@ export function InventoryCatalogModal({
   const [addQuantity, setAddQuantity] = useState<number>(1);
   const [alsoAddAttack, setAlsoAddAttack] = useState<boolean>(true);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [fateCubeRoll, setFateCubeRoll] = useState<{ side: number; d20: number } | null>(null);
 
   // Custom item form state
   const [customItem, setCustomItem] = useState<Omit<InventoryItem, "id">>({
@@ -803,6 +805,16 @@ export function InventoryCatalogModal({
                         <Badge variant="outline" className="font-mono text-[10px]">
                           {SOURCE_LABELS[selectedItem.source ?? "livro_basico"]}
                         </Badge>
+                        {selectedItem.rarity && (
+                          <Badge variant="outline" className="font-mono text-[10px]">
+                            {selectedItem.rarity}
+                          </Badge>
+                        )}
+                        {selectedItem.creatureOrigin && (
+                          <Badge variant="outline" className="font-mono text-[10px]">
+                            Recompensa de: {selectedItem.creatureOrigin}
+                          </Badge>
+                        )}
                       </div>
 
                       <h3 className="font-display text-xl font-bold text-[#F4F4F5]">
@@ -932,6 +944,23 @@ export function InventoryCatalogModal({
                         {selectedItem.description}
                       </p>
                     </div>
+
+                    {selectedItem.interactiveAction === "roll_fate_cube" && (
+                      <div className="space-y-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setFateCubeRoll({ side: 1 + Math.floor(Math.random() * 6), d20: 1 + Math.floor(Math.random() * 20) })}
+                        >
+                          <Dices className="mr-2 h-4 w-4" /> Rolar Cubo (1d6 + 1d20)
+                        </Button>
+                        {fateCubeRoll && (
+                          <p className="text-xs text-violet-200" aria-live="polite">
+                            Lado {fateCubeRoll.side} — {(["Sangue", "Morte", "Conhecimento", "Energia", "Medo", "Bibliotecários"] as const)[fateCubeRoll.side - 1]} · d20 {fateCubeRoll.d20}: {fateCubeRoll.d20 % 2 === 0 ? "Sorte" : "Azar"}{fateCubeRoll.side === 6 && fateCubeRoll.d20 === 1 ? " · falha crítica do Cubo" : ""}{fateCubeRoll.side === 6 && fateCubeRoll.d20 === 20 ? " · dois sucessos automáticos" : ""}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     {selectedCatKey === "arma" && (
                       <label className="flex items-center gap-2 rounded-sm border border-[#22222A] bg-[#0D0D11] px-3.5 py-2.5 text-xs text-[#D4D4D8] cursor-pointer">

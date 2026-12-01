@@ -8,6 +8,7 @@ export interface SourceMeta {
   idPrefix?: string;
   official: boolean;
   author?: string;
+  icon?: "swords" | "sparkles" | "gift" | "eye";
 }
 
 export const SOURCE_META: SourceMeta[] = [
@@ -66,6 +67,42 @@ export const SOURCE_META: SourceMeta[] = [
     idPrefix: "ext_",
     official: false,
     author: "Dr. Frankenstein, Imbuir Sistema, Desacreditado",
+  },
+  {
+    id: "ac_arsenal",
+    label: "Arquivos Confidenciais: Arsenal",
+    shortLabel: "AC Arsenal",
+    idPrefix: "aca_",
+    official: false,
+    author: "Arquivos Confidenciais",
+    icon: "swords",
+  },
+  {
+    id: "ac_artefatos",
+    label: "Arquivos Confidenciais: Artefatos",
+    shortLabel: "AC Artefatos",
+    idPrefix: "acart_",
+    official: false,
+    author: "Arquivos Confidenciais",
+    icon: "sparkles",
+  },
+  {
+    id: "ac_recompensas",
+    label: "Arquivos Confidenciais: Recompensas Paranormais",
+    shortLabel: "AC Recompensas",
+    idPrefix: "acrec_",
+    official: false,
+    author: "Arquivos Confidenciais",
+    icon: "gift",
+  },
+  {
+    id: "acesso_ultra_confidencial",
+    label: "Acesso Ultra Confidencial (Alheios)",
+    shortLabel: "AUC Alheios",
+    idPrefix: "auc_",
+    official: false,
+    author: "Arquivos Confidenciais",
+    icon: "eye",
   },
   { id: "homebrew", label: "Homebrew do Usuário", shortLabel: "HB", official: false },
 ];

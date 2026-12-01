@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BookOpen, Users } from "lucide-react";
+import { BookOpen, Eye, Gift, Sparkles, Swords, Users } from "lucide-react";
 import type { ContentSource } from "@/types/ordem";
 import {
   COMMUNITY_SOURCES,
@@ -23,6 +23,12 @@ export function SourceBadge({
 }) {
   if (!source || !isCommunitySource(source)) return null;
   const meta = getSourceMeta(source);
+  const SourceIcon =
+    meta.icon === "swords" ? Swords
+    : meta.icon === "sparkles" ? Sparkles
+    : meta.icon === "gift" ? Gift
+    : meta.icon === "eye" ? Eye
+    : null;
   return (
     <span
       title={`${meta.label}${meta.author ? ` — ${meta.author}` : ""} (não oficial)`}
@@ -32,6 +38,7 @@ export function SourceBadge({
         className
       )}
     >
+      {SourceIcon && <SourceIcon className="mr-1 h-2.5 w-2.5" aria-hidden="true" />}
       {meta.shortLabel}
     </span>
   );
@@ -54,6 +61,13 @@ export function SourceToggleGroup({
 
   const btn = (id: ContentSource, label: string, title?: string) => {
     const active = set.has(id);
+    const icon = getSourceMeta(id).icon;
+    const SourceIcon =
+      icon === "swords" ? Swords
+      : icon === "sparkles" ? Sparkles
+      : icon === "gift" ? Gift
+      : icon === "eye" ? Eye
+      : null;
     return (
       <button
         key={id}
@@ -69,6 +83,7 @@ export function SourceToggleGroup({
         )}
       >
         {active ? "✓ " : ""}
+        {SourceIcon && <SourceIcon className="mr-1 inline h-3 w-3" aria-hidden="true" />}
         {label}
       </button>
     );

@@ -35,6 +35,10 @@ export const SOURCE_LABELS: Record<ContentSource, string> = {
   mascaras_teatrais: "Máscaras Teatrais",
   rituais_superiores: "Rituais Superiores",
   comunidade_avulsos: "Comunidade",
+  ac_arsenal: "AC: Arsenal",
+  ac_artefatos: "AC: Artefatos",
+  ac_recompensas: "AC: Recompensas",
+  acesso_ultra_confidencial: "Acesso Ultra Confidencial",
   homebrew: "Homebrew",
 };
 
@@ -52,6 +56,10 @@ export const SOURCE_UPPER_LABELS: Record<ContentSource, string> = {
   mascaras_teatrais: "MÁSCARAS TEATRAIS",
   rituais_superiores: "RITUAIS SUPERIORES",
   comunidade_avulsos: "EXTRAS DA COMUNIDADE",
+  ac_arsenal: "ARQUIVOS CONFIDENCIAIS: ARSENAL",
+  ac_artefatos: "ARQUIVOS CONFIDENCIAIS: ARTEFATOS",
+  ac_recompensas: "ARQUIVOS CONFIDENCIAIS: RECOMPENSAS PARANORMAIS",
+  acesso_ultra_confidencial: "ACESSO ULTRA CONFIDENCIAL (ALHEIOS)",
   homebrew: "HOMEBREW",
 };
 
@@ -68,6 +76,10 @@ export const SOURCE_SHORT_CODES: Record<ContentSource, string> = {
   mascaras_teatrais: "MT",
   rituais_superiores: "RS",
   comunidade_avulsos: "EXT",
+  ac_arsenal: "ACA",
+  ac_artefatos: "ART",
+  ac_recompensas: "REC",
+  acesso_ultra_confidencial: "AUC",
   homebrew: "HB",
 };
 
@@ -84,5 +96,9 @@ export const SOURCE_BADGE_STYLES: Record<ContentSource, string> = {
   mascaras_teatrais: "border-red-500/35 bg-red-500/10 text-red-300",
   rituais_superiores: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
   comunidade_avulsos: "border-[#32323E] bg-[#16161C] text-[#D4D4D8]",
+  ac_arsenal: "border-rose-500/35 bg-rose-500/10 text-rose-300",
+  ac_artefatos: "border-violet-500/35 bg-violet-500/10 text-violet-300",
+  ac_recompensas: "border-amber-500/35 bg-amber-500/10 text-amber-300",
+  acesso_ultra_confidencial: "border-cyan-500/35 bg-cyan-500/10 text-cyan-300",
   homebrew: "border-[#32323E] bg-[#16161C] text-[#D4D4D8]",
 };
