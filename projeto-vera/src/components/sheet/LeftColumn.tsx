@@ -676,7 +676,7 @@ export function LeftColumn({
 
   return (
     <div className="space-y-3.5">
-      {/* 1. Pentagrama de Atributos (grande e clicável estilo C.R.I.S.) */}
+      {/* 1. Pentagrama de Atributos + Rodapé integrado (NEX | PE/TURNO | DESL.) */}
       <AttributePentagram
         attributes={agent.attributes}
         onRollAttribute={onRollAttribute}
@@ -686,78 +686,100 @@ export function LeftColumn({
             attributes: { ...prev.attributes, [key]: Number(val) || 0 },
           }))
         }
+        footer={
+          <div className="grid grid-cols-3 divide-x divide-slate-700/50">
+            {/* Coluna 1: NEX / Estágio */}
+            <div className="px-1.5 py-1 text-center">
+              <div className="rounded-lg px-1 py-1 hover:bg-white/[0.03] transition-colors">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 whitespace-nowrap flex items-center justify-center gap-1">
+                  {agent.classId === "sobrevivente" ? (
+                    "ESTÁGIO"
+                  ) : (
+                    <TermTooltip term="NEX" label="NEX" showIcon={false} />
+                  )}
+                </span>
+                <div className="text-xl font-bold font-mono text-slate-100 leading-tight mt-1 tabular-nums">
+                  {agent.classId === "sobrevivente"
+                    ? `Est. ${agent.stage ?? 1}`
+                    : `${agent.nex}%`}
+                </div>
+              </div>
+            </div>
+
+            {/* Coluna 2: PE / TURNO (editável via Portal z-[100]) */}
+            <div className="px-1.5 py-1 text-center">
+              <button
+                ref={peTurnoEditTriggerRef}
+                type="button"
+                onClick={() =>
+                  setSheetEditor((current) =>
+                    current === "peTurno" ? null : "peTurno"
+                  )
+                }
+                aria-label="Editar limite de PE por turno"
+                title={`${peTurnoBreakdown} — Clique para editar`}
+                className="group w-full rounded-lg px-1 py-1 text-center hover:bg-white/[0.03] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-amber-400/60"
+              >
+                <span className="text-[11px] font-medium uppercase tracking-wider text-amber-300/90 whitespace-nowrap flex items-center justify-center gap-1">
+                  <span>{vitals.usingPd ? "PD / TURNO" : "PE / TURNO"}</span>
+                  <Pencil className="h-2.5 w-2.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" />
+                </span>
+                <div className="text-xl font-bold font-mono text-amber-300 leading-tight mt-1 tabular-nums">
+                  {vitals.peLimit}
+                </div>
+                <span
+                  className={cn(
+                    "block truncate font-mono text-[10px] leading-tight mt-0.5",
+                    agent.peTurnoOverride !== null &&
+                      agent.peTurnoOverride !== undefined
+                      ? "text-amber-400/80"
+                      : peTurnoBonus !== 0
+                        ? "text-amber-400/80"
+                        : "text-slate-500"
+                  )}
+                >
+                  {agent.peTurnoOverride !== null &&
+                  agent.peTurnoOverride !== undefined
+                    ? `Fixo (${Number(vitals.peLimit) || 0})`
+                    : peTurnoBonus !== 0
+                      ? `Base ${Number(vitals.basePeLimitForDt) || 0} ${
+                          peTurnoBonus > 0 ? `+ ${peTurnoBonus}` : peTurnoBonus
+                        }`
+                      : `Base ${Number(vitals.basePeLimitForDt) || 0}`}
+                </span>
+              </button>
+            </div>
+
+            {/* Coluna 3: DESL. */}
+            <div className="px-1.5 py-1 text-center">
+              <div
+                className="rounded-lg px-1 py-1 hover:bg-white/[0.03] transition-colors"
+                title={
+                  load.isOverloaded
+                    ? `Deslocamento reduzido em -3m por Sobrecarga (Base ${agent.defense.displacement}m)`
+                    : `Deslocamento por ação de movimento: ${conditionDisplacement}m (${squaresCount} quadrados)`
+                }
+              >
+                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 whitespace-nowrap flex items-center justify-center gap-1">
+                  <Footprints className="h-3 w-3 shrink-0" />
+                  <span>DESL.</span>
+                </span>
+                <div
+                  className={cn(
+                    "text-xl font-bold font-mono leading-tight mt-1 tabular-nums whitespace-nowrap",
+                    load.isOverloaded ? "text-amber-300" : "text-slate-100"
+                  )}
+                >
+                  {conditionDisplacement}m{" "}
+                  <span className="text-xs text-slate-400 font-normal">
+                    ({squaresCount}q)
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
       />
-
-      {/* 2. Faixa Rápida: NEX % | PE / Turno | Deslocamento (m / q) em 3 mini-cards alinhados */}
-      <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-lg border border-white/10 bg-zinc-950/85 px-2.5 py-2 text-center">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 block">
-            {agent.classId === "sobrevivente" ? (
-              "ESTÁGIO"
-            ) : (
-              <TermTooltip term="NEX" label="NEX" showIcon={false} />
-            )}
-          </span>
-          <span className="font-mono text-base font-bold text-white tabular-nums">
-            {agent.classId === "sobrevivente"
-              ? `Est. ${agent.stage ?? 1}`
-              : `${agent.nex}%`}
-          </span>
-        </div>
-
-        <div
-          className="relative rounded-lg border border-white/10 bg-zinc-950/85 px-2.5 py-2 text-center"
-          title={peTurnoBreakdown}
-        >
-          <button
-            ref={peTurnoEditTriggerRef}
-            type="button"
-            onClick={() => setSheetEditor((current) => current === "peTurno" ? null : "peTurno")}
-            aria-label="Editar limite de PE por turno"
-            title="Editar limite de PE por turno"
-            className="absolute right-1 top-1 rounded p-1 text-zinc-500 transition-colors hover:bg-white/10 hover:text-zinc-100"
-          >
-            <Pencil className="h-3 w-3" />
-          </button>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-amber-300/90 block">
-            <TermTooltip
-              term={vitals.usingPd ? "PD" : "PE"}
-              label={`${vitals.usingPd ? "PD" : "PE"} / TURNO`}
-              showIcon={false}
-            />
-          </span>
-          <span className="font-mono text-base font-bold text-white tabular-nums">
-            {vitals.peLimit}
-          </span>
-          <span className="block truncate font-mono text-[8px] text-zinc-500">
-            {peTurnoBreakdown}
-          </span>
-        </div>
-
-        <div
-          className="rounded-lg border border-white/10 bg-zinc-950/85 px-2.5 py-2 text-center"
-          title={
-            load.isOverloaded
-              ? `Deslocamento reduzido em -3m por Sobrecarga (Base ${agent.defense.displacement}m)`
-              : `Deslocamento por ação de movimento: ${conditionDisplacement}m (${squaresCount} quadrados)`
-          }
-        >
-          <span className="inline-flex items-center justify-center gap-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-            <Footprints className="h-2.5 w-2.5" /> DESL.
-          </span>
-          <span
-            className={cn(
-              "font-mono text-base font-bold tabular-nums block",
-              load.isOverloaded ? "text-amber-300" : "text-white"
-            )}
-          >
-            {conditionDisplacement}m{" "}
-            <span className="text-xs font-normal text-zinc-400">
-              ({squaresCount}q)
-            </span>
-          </span>
-        </div>
-      </div>
 
       {/* 3. Barras Vitais Empilhadas e Limpas (VIDA / SANIDADE / ESFORÇO) */}
       <Card className="p-3.5 space-y-2.5">

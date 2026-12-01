@@ -709,21 +709,75 @@ export const RITUAL_IMAGE_MAP: Record<string, string> = {
 
 // IDs oficiais de rituais cujos nomes diferem dos arquivos ilustrados.
 RITUAL_IMAGE_MAP["amaldicoar-arma"] = "/rituals/amaldicoar-arma-com-sangue.png";
+RITUAL_IMAGE_MAP["amaldicoar-arma-sangue"] = "/rituals/amaldicoar-arma-com-sangue.png";
+RITUAL_IMAGE_MAP["amaldicoar-arma-conhecimento"] = "/rituals/amaldicoar-arma-com-sangue.png";
+RITUAL_IMAGE_MAP["amaldicoar-arma-energia"] = "/rituals/amaldicoar-arma-com-sangue.png";
+RITUAL_IMAGE_MAP["amaldicoar-arma-morte"] = "/rituals/amaldicoar-arma-com-morte.png";
 RITUAL_IMAGE_MAP["aprimorar-mente"] = "/rituals/aprimoramento-mental.png";
 RITUAL_IMAGE_MAP["aprimorar-fisico"] = "/rituals/fisico-aprimorado.png";
 RITUAL_IMAGE_MAP["consumir-manancial"] = "/rituals/consumir-manacial.png";
 RITUAL_IMAGE_MAP["controle-mental"] = "/rituals/controle-mental-emissao.png";
+RITUAL_IMAGE_MAP["invadir-mente"] = "/rituals/ligacao-telepatica-emissao.png";
 RITUAL_IMAGE_MAP["ligacao-telepatica"] = "/rituals/ligacao-telepatica-emissao.png";
 RITUAL_IMAGE_MAP["ouvir-os-sussurros"] = "/rituals/ouvir-os-surrurros.png";
 RITUAL_IMAGE_MAP["vinculo-de-sangue"] = "/rituals/vinculo-de-sangue-2.png";
 
-// Prioriza artes oficiais e corrige nomes corrompidos em arquivos de origem.
+// Prioriza artes oficiais > miniaturas vivas e corrige nomes corrompidos em arquivos de origem.
 CREATURE_IMAGE_MAP["nidere"] = "/creatures/morte/nidere-no-livro-de-regras.png";
 CREATURE_IMAGE_MAP["lb-nidere"] = "/creatures/morte/nidere-no-livro-de-regras.png";
 CREATURE_IMAGE_MAP["anomiatico"] = "/creatures/energia/arte-do-anormiatico-no-livro-de-regras.png";
-CREATURE_IMAGE_MAP["zumbi-de-sangue-bestial"] = "/creatures/sangue/miniatura-bestial-em-desconjura3fo.png";
-CREATURE_IMAGE_MAP["mumia-xipofaga"] = "/creatures/morte/miniatura-m-3fmia-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-de-sangue-bestial"] = "/creatures/sangue/bestial-em-desconjuracao.png";
+CREATURE_IMAGE_MAP["bestial"] = "/creatures/sangue/bestial-em-desconjuracao.png";
+CREATURE_IMAGE_MAP["mumia-xipofaga"] = "/creatures/morte/miniatura-m3fpaga-em-calamidade.png";
+CREATURE_IMAGE_MAP["mumia"] = "/creatures/morte/miniatura-m-3fmia-em-calamidade.png";
+CREATURE_IMAGE_MAP["tita-de-sangue"] = "/creatures/sangue/variacao-zumbi-de-sangue-colossal-no-livro-de-regras.png";
 CREATURE_IMAGE_MAP["zumbi-de-sangue-colossal"] = "/creatures/sangue/variacao-zumbi-de-sangue-colossal-no-livro-de-regras.png";
+CREATURE_IMAGE_MAP["zumbi-de-sangue-espinhento"] = "/creatures/sangue/miniatura-zumbi-de-sangue-com-espinhos.png";
+CREATURE_IMAGE_MAP["zumbi-espinhento"] = "/creatures/sangue/miniatura-zumbi-de-sangue-com-espinhos.png";
+CREATURE_IMAGE_MAP["zumbi-de-sangue-prisioneiro"] = "/creatures/sangue/miniatura-zumbi-armadurado-varia3fo-2-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-prisioneiro"] = "/creatures/sangue/miniatura-zumbi-armadurado-varia3fo-2-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-de-sangue-armadurado"] = "/creatures/sangue/miniatura-zumbi-de-sangue-com-armadura-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-armadurado"] = "/creatures/sangue/miniatura-zumbi-de-sangue-com-armadura-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-de-sangue-robusto"] = "/creatures/sangue/miniatura-zumbi-de-sangue-com-armadura-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-robusto"] = "/creatures/sangue/miniatura-zumbi-de-sangue-com-armadura-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-de-sangue-transformado"] = "/creatures/sangue/miniatura-zumbi-semi-transformado-2-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-transformado"] = "/creatures/sangue/miniatura-zumbi-semi-transformado-2-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-de-sangue-corrompido"] = "/creatures/sangue/miniatura-zumbi-de-sangue-dentado-em-calamidade.png";
+CREATURE_IMAGE_MAP["zumbi-corrompido"] = "/creatures/sangue/miniatura-zumbi-de-sangue-dentado-em-calamidade.png";
+CREATURE_IMAGE_MAP["existido-de-morte"] = "/creatures/conhecimento/arte-do-existido-no-livro-de-regras.png";
+CREATURE_IMAGE_MAP["miniatura-existido"] = "/creatures/conhecimento/arte-do-existido-no-livro-de-regras.png";
+CREATURE_IMAGE_MAP["cabecao"] = "/creatures/morte/miniatura-cabe3f-3fo.png";
+CREATURE_IMAGE_MAP["pocao"] = "/creatures/sangue/miniatura-po3f-3fo.png";
+CREATURE_IMAGE_MAP["carnical-preto"] = "/creatures/morte/arte-do-carnical-preto-da-morte-no-livro-de-regras.png";
+
+// Relíquias da Calamidade (prioridade máxima + sinônimos oficiais)
+CREATURE_IMAGE_MAP["o-diabo"] = "/creatures/sangue/miniatura-o-diabo-em-calamidade.png";
+CREATURE_IMAGE_MAP["diabo"] = "/creatures/sangue/miniatura-o-diabo-em-calamidade.png";
+CREATURE_IMAGE_MAP["trono-de-sangue"] = "/creatures/sangue/miniatura-o-diabo-em-calamidade.png";
+CREATURE_IMAGE_MAP["trono"] = "/creatures/sangue/miniatura-o-diabo-em-calamidade.png";
+CREATURE_IMAGE_MAP["reliquia-de-sangue"] = "/creatures/sangue/miniatura-o-diabo-em-calamidade.png";
+
+CREATURE_IMAGE_MAP["o-deus-da-morte"] = "/creatures/morte/arte-do-deus-da-morte-no-livro-de-regras.png";
+CREATURE_IMAGE_MAP["deus-da-morte"] = "/creatures/morte/arte-do-deus-da-morte-no-livro-de-regras.png";
+CREATURE_IMAGE_MAP["parasita-de-dimensoes"] = "/creatures/morte/arte-do-deus-da-morte-no-livro-de-regras.png";
+CREATURE_IMAGE_MAP["reliquia-de-morte"] = "/creatures/morte/arte-do-deus-da-morte-no-livro-de-regras.png";
+
+CREATURE_IMAGE_MAP["a-magistrada"] = "/creatures/conhecimento/miniatura-a-magistrada-em-desconjuracao.png";
+CREATURE_IMAGE_MAP["magistrada"] = "/creatures/conhecimento/miniatura-a-magistrada-em-desconjuracao.png";
+CREATURE_IMAGE_MAP["mascara-do-desespero"] = "/creatures/conhecimento/miniatura-a-magistrada-em-desconjuracao.png";
+CREATURE_IMAGE_MAP["a-magistrada-mascara-do-desespero"] = "/creatures/conhecimento/miniatura-a-magistrada-em-desconjuracao.png";
+CREATURE_IMAGE_MAP["reliquia-de-conhecimento"] = "/creatures/conhecimento/miniatura-a-magistrada-em-desconjuracao.png";
+
+CREATURE_IMAGE_MAP["o-anfitriao"] = "/creatures/energia/miniatura-o-anfitriao-em-calamidade.png";
+CREATURE_IMAGE_MAP["anfitriao"] = "/creatures/energia/miniatura-o-anfitriao-em-calamidade.png";
+CREATURE_IMAGE_MAP["o-anfitriao-reliquia-de-energia"] = "/creatures/energia/miniatura-o-anfitriao-em-calamidade.png";
+CREATURE_IMAGE_MAP["chama-anarquica"] = "/creatures/energia/miniatura-o-anfitriao-em-calamidade.png";
+CREATURE_IMAGE_MAP["reliquia-de-energia"] = "/creatures/energia/miniatura-o-anfitriao-em-calamidade.png";
+CREATURE_IMAGE_MAP["amphitruo"] = "/creatures/energia/miniatura-amphitruo-em-calamidade.png";
+CREATURE_IMAGE_MAP["aeneas"] = "/creatures/energia/miniatura-aeneas-em-calamidade.png";
+CREATURE_IMAGE_MAP["liber"] = "/creatures/energia/miniatura-liber-em-calamidade.png";
+CREATURE_IMAGE_MAP["plautus"] = "/creatures/energia/miniatura-plautus-em-calamidade.png";
+CREATURE_IMAGE_MAP["silenus"] = "/creatures/energia/miniatura-silenus-em-calamidade.png";
 
 export type GeneralSymbolName = "calamidade" | "conhecimento" | "energia" | "medo" | "morte" | "outro-lado" | "sangue" | "sigilos" | "transcendencia";
 export type SymbolThemeVariant = "dark" | "light";
@@ -760,7 +814,9 @@ export const RITUAL_LIGHT_IMAGE_MAP: Record<string, string> = {
   "/rituals/consumir-manacial.png": "/rituals/consumir-manacial-em-preto.png",
   "/rituals/contato-paranormal.png": "/rituals/contato-paranormal-em-preto.png",
   "/rituals/controle-mental-absorcao.png": "/rituals/controle-mental-absorcao-em-preto.png",
+  "/rituals/controle-mental-absorcao-2.png": "/rituals/controle-mental-absorcao-em-preto-2.png",
   "/rituals/controle-mental-emissao.png": "/rituals/controle-mental-emissao-em-preto.png",
+  "/rituals/controle-mental-emissao-2.png": "/rituals/controle-mental-emissao-em-preto-2.png",
   "/rituals/convocacao-instantanea.png": "/rituals/convocacao-instantanea-em-preto.png",
   "/rituals/corpo-adaptado.png": "/rituals/corpo-adaptado-em-preto.png",
   "/rituals/decadencia.png": "/rituals/decadencia-em-preto.png",
@@ -807,43 +863,399 @@ export const RITUAL_LIGHT_IMAGE_MAP: Record<string, string> = {
   "/rituals/zerar-entropia.png": "/rituals/zerar-entropia-em-preto.png"
 };
 
+const SUPPLEMENT_PREFIX_RE =
+  /^(lb|auc|mol|gdc|gc1|sah|as\d*|rs|ext|vo|ac|var|ameaca|criatura|ritual)-/;
+
+function isDeadCreatureAsset(url: string): boolean {
+  return /(-morto|-morta|cad-3fver|sem-cabeca)/i.test(url);
+}
+
+function creatureArtPriority(url: string): number {
+  if (isDeadCreatureAsset(url)) return -100;
+  if (url.includes("livro-de-regras") || url.includes("/arte-")) return 2;
+  if (!url.includes("/miniatura-")) return 1;
+  return 0;
+}
+
 function normalizeAssetName(value: string): string {
-  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function stripSupplementPrefixes(slug: string): string {
+  let current = slug;
+  for (let i = 0; i < 4; i++) {
+    const next = current.replace(SUPPLEMENT_PREFIX_RE, "");
+    if (next === current) break;
+    current = next;
+  }
+  return current;
 }
 
 function keysFor(value: string): string[] {
   const key = normalizeAssetName(value);
-  const withoutArticles = key.replace(/(^|-)(o|a|os|as)-/g, "$1");
-  const baseName = key.split(/-(?:variante|forma|versao)-/)[0];
-  const withoutParenthetical = normalizeAssetName(value.replace(/\([^)]*\)/g, ""));
-  const beforeDashVariant = normalizeAssetName(value.split(/[—–]/)[0]);
-  return [...new Set([key, withoutArticles, baseName, withoutParenthetical, beforeDashVariant, key.replace(/^(ameaca|criatura|ritual)-/, "")])];
+  if (!key) return [];
+  const stripped = stripSupplementPrefixes(key);
+  const withoutArticles = stripped.replace(/(^|-)(o|a|os|as)-/g, "$1").replace(/^-|-$/g, "");
+  const withoutLeadingArticle = stripped.replace(/^(o|a|os|as)-/, "");
+  const baseName = stripped.split(/-(?:variante|forma|versao|superior)-/)[0];
+  const withoutParenthetical = stripSupplementPrefixes(
+    normalizeAssetName(value.replace(/\([^)]*\)/g, ""))
+  );
+  const beforeDashVariant = stripSupplementPrefixes(
+    normalizeAssetName(value.split(/[—–]/)[0])
+  );
+  const beforeDashNoArticle = beforeDashVariant.replace(/^(o|a|os|as)-/, "");
+  return [
+    ...new Set([
+      key,
+      stripped,
+      withoutLeadingArticle,
+      withoutArticles,
+      baseName,
+      withoutParenthetical,
+      withoutParenthetical.replace(/^(o|a|os|as)-/, ""),
+      beforeDashVariant,
+      beforeDashNoArticle,
+    ]),
+  ].filter(Boolean);
 }
 
-function findAsset(value: { id?: string; name?: string } | string | null | undefined, map: Record<string, string>): string | null {
+function findAsset(
+  value: { id?: string; name?: string } | string | null | undefined,
+  map: Record<string, string>,
+  preferLivingArt = false
+): string | null {
   if (!value) return null;
-  const candidates = typeof value === "string" ? [value] : [value.id ?? "", value.name ?? ""];
-  for (const candidate of candidates) for (const key of keysFor(candidate)) if (map[key]) return map[key];
-  const tokens = (typeof value === "string" ? value : value.name ?? "")
+  const candidates =
+    typeof value === "string" ? [value] : [value.id ?? "", value.name ?? ""];
+
+  // 1. Cascata exata (id completo -> id sem prefixo -> nome normalizado -> variante-base)
+  for (const candidate of candidates) {
+    for (const key of keysFor(candidate)) {
+      const hit = map[key];
+      if (hit && (!preferLivingArt || !isDeadCreatureAsset(hit))) {
+        return hit;
+      }
+    }
+  }
+
+  // 2. Fallback por tokens priorizando arte oficial > miniatura viva (nunca -morto/-morta)
+  const rawName = typeof value === "string" ? value : value.name ?? "";
+  const tokens = rawName
     .split(/[—–(]/)[0]
     .split(/[^\p{L}\p{N}]+/u)
     .map(normalizeAssetName)
-    .filter((word) => word.length > 2 && !["dos", "das", "com", "uma", "uns"].includes(word));
+    .filter(
+      (word) =>
+        word.length > 2 && !["dos", "das", "com", "uma", "uns"].includes(word)
+    );
+
   if (tokens.length >= 1) {
-    let best: { url: string; score: number } | null = null;
+    let best: { url: string; score: number; priority: number } | null = null;
     for (const [key, url] of Object.entries(map)) {
-      const words = key.split("-").filter((word) => word.length > 2 && !["miniatura", "brilhando", "transformada", "transformado", "morto", "morta"].includes(word));
+      if (preferLivingArt && isDeadCreatureAsset(url)) continue;
+      const words = key
+        .split("-")
+        .filter(
+          (word) =>
+            word.length > 2 &&
+            ![
+              "miniatura",
+              "arte",
+              "livro",
+              "regras",
+              "brilhando",
+              "transformada",
+              "transformado",
+              "morto",
+              "morta",
+            ].includes(word)
+        );
       const shared = tokens.filter((word) => words.includes(word)).length;
       const score = shared / tokens.length;
-      if (shared > 0 && (tokens.length > 1 ? score >= 0.84 : tokens[0].length >= 5 && score === 1) && (!best || score > best.score)) best = { url, score };
+      const qualifies =
+        shared > 0 &&
+        (tokens.length > 1 ? score >= 0.84 : tokens[0].length >= 5 && score === 1);
+      if (qualifies) {
+        const priority = preferLivingArt ? creatureArtPriority(url) : 0;
+        if (
+          !best ||
+          score > best.score ||
+          (score === best.score && priority > best.priority)
+        ) {
+          best = { url, score, priority };
+        }
+      }
     }
     if (best) return best.url;
   }
+
   return null;
 }
 
-export function getCreatureImage(creature: { id?: string; name?: string } | string | null | undefined): string | null {
-  return findAsset(creature, CREATURE_IMAGE_MAP);
+export interface CreatureVariantOption {
+  id: string;
+  label: string;
+  src: string;
+}
+
+export type CreatureTokenOption = CreatureVariantOption;
+
+export const CREATURE_VARIANTS_MAP: Record<string, CreatureVariantOption[]> = {
+  // Relíquias da Calamidade
+  "o-diabo": [
+    { id: "normal", label: "Miniatura Oficial", src: "/creatures/sangue/miniatura-o-diabo-em-calamidade.png" },
+  ],
+  "deus-da-morte": [
+    { id: "livro", label: "Arte do Livro", src: "/creatures/morte/arte-do-deus-da-morte-no-livro-de-regras.png" },
+    { id: "miniatura", label: "Miniatura (OSNF)", src: "/creatures/morte/miniatura-deus-da-morte-em-o-segredo-na-floresta.png" },
+  ],
+  magistrada: [
+    { id: "normal", label: "Miniatura Oficial", src: "/creatures/conhecimento/miniatura-a-magistrada-em-desconjuracao.png" },
+  ],
+  anfitriao: [
+    { id: "anfitriao", label: "O Anfitrião", src: "/creatures/energia/miniatura-o-anfitriao-em-calamidade.png" },
+    { id: "amphitruo", label: "Amphitruo", src: "/creatures/energia/miniatura-amphitruo-em-calamidade.png" },
+    { id: "aeneas", label: "Aeneas", src: "/creatures/energia/miniatura-aeneas-em-calamidade.png" },
+    { id: "liber", label: "Liber", src: "/creatures/energia/miniatura-liber-em-calamidade.png" },
+    { id: "plautus", label: "Plautus", src: "/creatures/energia/miniatura-plautus-em-calamidade.png" },
+    { id: "silenus", label: "Silenus", src: "/creatures/energia/miniatura-silenus-em-calamidade.png" },
+  ],
+
+  // Conhecimento
+  existido: [
+    { id: "livro", label: "Arte Oficial", src: "/creatures/conhecimento/arte-do-existido-no-livro-de-regras.png" },
+    { id: "flutuante", label: "Flutuante", src: "/creatures/conhecimento/miniatura-existido-flutuante-em-desconjura3fo.png" },
+    { id: "flutuante-brilhando", label: "Flutuante (Brilhando)", src: "/creatures/conhecimento/miniatura-existido-flutuante-brilhando-em-desconjura3fo.png" },
+    { id: "musculoso", label: "Musculoso", src: "/creatures/conhecimento/miniatura-existido-musculoso-masculino-em-desconjura3fo.png" },
+    { id: "musculoso-brilhando", label: "Musculoso (Brilhando)", src: "/creatures/conhecimento/miniatura-existido-musculoso-masculino-brilhando-em-desconjura3fo.png" },
+    { id: "obeso-feminino", label: "Obeso (Feminino)", src: "/creatures/conhecimento/miniatura-existido-obeso-feminino-em-desconjura3fo.png" },
+    { id: "obeso-feminino-brilhando", label: "Obeso Fem. (Brilhando)", src: "/creatures/conhecimento/miniatura-existido-obeso-feminino-brilhando-em-desconjura3fo.png" },
+    { id: "obeso-masculino", label: "Obeso (Masculino)", src: "/creatures/conhecimento/miniatura-existido-obeso-masculino-em-desconjura3fo.png" },
+    { id: "obeso-masculino-brilhando", label: "Obeso Masc. (Brilhando)", src: "/creatures/conhecimento/miniatura-existido-obeso-masculino-brilhando-em-desconjura3fo.png" },
+    { id: "masculino-morto", label: "Masculino (Morto)", src: "/creatures/conhecimento/miniatura-existido-masculino-morto-em-desconjura3fo.png" },
+    { id: "musculoso-morto", label: "Musculoso (Morto)", src: "/creatures/conhecimento/miniatura-existido-musculoso-masculino-morto-em-desconjura3fo.png" },
+    { id: "obeso-feminino-morto", label: "Obeso Fem. (Morta)", src: "/creatures/conhecimento/miniatura-existido-obeso-feminino-morto-em-desconjura3fo.png" },
+    { id: "obeso-masculino-morto", label: "Obeso Masc. (Morto)", src: "/creatures/conhecimento/miniatura-existido-obeso-masculino-nu-morto-em-desconjura3fo.png" },
+  ],
+  "parasita-de-culpa": [
+    { id: "livro", label: "Arte Oficial", src: "/creatures/conhecimento/arte-do-parasita-de-culpa-no-livro-de-regras.png" },
+    { id: "miniatura", label: "Miniatura (OSNF)", src: "/creatures/conhecimento/miniatura-parasita-de-culpa-em-o-segredo-na-floresta.png" },
+  ],
+
+  // Energia
+  "perturbado-de-energia": [
+    { id: "vermelho", label: "Vermelho", src: "/creatures/energia/miniatura-perturbado-de-energia-avermelhado-em-desconjura3fo.png" },
+    { id: "azul", label: "Azul", src: "/creatures/energia/miniatura-perturbado-de-energia-azul-em-desconjura3fo.png" },
+    { id: "rosa", label: "Rosa", src: "/creatures/energia/miniatura-perturbado-de-energia-rosa-em-desconjura3fo.png" },
+    { id: "roxo", label: "Roxo", src: "/creatures/energia/miniatura-perturbado-de-energia-roxo-em-desconjura3fo.png" },
+    { id: "duas-cabecas", label: "Duas Cabeças", src: "/creatures/energia/miniatura-perturbado-de-energia-duas-cabecas.png" },
+    { id: "tres", label: "Três", src: "/creatures/energia/miniatura-perturbado-de-energia-tr3fas-em-desconjura3fo.png" },
+  ],
+  sukkalgir: [
+    { id: "normal", label: "Normal", src: "/creatures/energia/miniatura-sukkalgir-em-desconjura3fo.png" },
+    { id: "transformada", label: "Transformada", src: "/creatures/energia/miniatura-sukkalgir-transformada-em-desconjura3fo.png" },
+  ],
+  viajante: [
+    { id: "normal", label: "Miniatura", src: "/creatures/energia/miniatura-viajante-em-desconjura3fo.png" },
+    { id: "silhueta", label: "Silhueta", src: "/creatures/energia/miniatura-viajante-silhueta-em-desconjura3fo.png" },
+    { id: "morto", label: "Morto", src: "/creatures/energia/miniatura-viajante-morto-em-desconjura3fo.png" },
+  ],
+
+  // Morte
+  aracnasita: [
+    { id: "livro", label: "Arte Oficial", src: "/creatures/morte/arte-da-aracnasita-no-livro-de-regras.png" },
+    { id: "miniatura", label: "Aranha Gigante", src: "/creatures/morte/miniatura-aranha-preta-gigante-em-o-segredo-na-floresta.png" },
+  ],
+  "carnical-preto-da-morte": [
+    { id: "livro", label: "Arte Oficial", src: "/creatures/morte/arte-do-carnical-preto-da-morte-no-livro-de-regras.png" },
+    { id: "miniatura", label: "Miniatura (OSNF)", src: "/creatures/morte/miniatura-carni-3fal-preto-em-o-segredo-na-floresta.png" },
+  ],
+  enraizado: [
+    { id: "livro", label: "Arte Oficial", src: "/creatures/morte/arte-do-enraizado-no-livro-de-regras.png" },
+    { id: "miniatura", label: "Miniatura (OSNF)", src: "/creatures/morte/miniatura-enraizado-em-o-segredo-na-floresta.png" },
+    { id: "morto", label: "Morto", src: "/creatures/morte/miniatura-enraizado-morto-em-o-segredo-na-floresta.png" },
+  ],
+  escutado: [
+    { id: "normal", label: "Normal", src: "/creatures/morte/miniatura-escutado-em-desconjura3fo.png" },
+    { id: "sem-cabeca", label: "Sem Cabeça", src: "/creatures/morte/miniatura-escutado-sem-cabeca.png" },
+    { id: "morto", label: "Morto", src: "/creatures/morte/miniatura-escutado-morto-em-desconjura3fo.png" },
+  ],
+  marionete: [
+    { id: "normal", label: "Normal", src: "/creatures/morte/miniatura-da-marionete-em-calamidade.png" },
+    { id: "morta", label: "Morta", src: "/creatures/morte/miniatura-da-marionete-morta-em-calamidade.png" },
+  ],
+  "mumia-xipofaga": [
+    { id: "xipofaga", label: "Normal", src: "/creatures/morte/miniatura-m3fpaga-em-calamidade.png" },
+    { id: "mumia", label: "Múmia", src: "/creatures/morte/miniatura-m-3fmia-em-calamidade.png" },
+    { id: "amalgamada", label: "Amalgamada", src: "/creatures/morte/miniatura-m-3fmia-amalgamada-em-calamidade.png" },
+    { id: "xipofaga-morta", label: "Xipófaga (Morta)", src: "/creatures/morte/miniatura-m3fpaga-morta-em-calamidade.png" },
+    { id: "mumia-morta", label: "Múmia (Morta)", src: "/creatures/morte/miniatura-m-3fmia-morta-em-calamidade.png" },
+    { id: "amalgamada-morta", label: "Amalgamada (Morta)", src: "/creatures/morte/miniatura-m-3fmia-amalgamada-morta-em-calamidade.png" },
+  ],
+  nidere: [
+    { id: "livro", label: "Arte Oficial", src: "/creatures/morte/nidere-no-livro-de-regras.png" },
+    { id: "miniatura", label: "Miniatura (OSNF)", src: "/creatures/morte/miniatura-nidere-em-o-segredo-na-floresta.png" },
+  ],
+  succ: [
+    { id: "livro", label: "Arte Oficial", src: "/creatures/morte/arte-do-succ-no-livro-de-regras.png" },
+    { id: "miniatura", label: "Miniatura (OSNF)", src: "/creatures/morte/miniatura-succ-em-o-segredo-na-floresta.png" },
+  ],
+  cabecao: [
+    { id: "normal", label: "Miniatura", src: "/creatures/morte/miniatura-cabe3f-3fo.png" },
+    { id: "token", label: "Token Cabeça", src: "/creatures/morte/miniatura-cabeca-token.png" },
+  ],
+
+  // Sangue
+  carente: [
+    { id: "normal", label: "Normal", src: "/creatures/sangue/miniatura-carente-em-calamidade.png" },
+    { id: "crianca", label: "Criança", src: "/creatures/sangue/miniatura-carente-crian-3fa-em-calamidade.png" },
+    { id: "morto", label: "Morto", src: "/creatures/sangue/miniatura-carente-morto-em-calamidade.png" },
+  ],
+  "dama-de-sangue": [
+    { id: "oficial", label: "Arte Oficial", src: "/creatures/sangue/arte-da-dama-de-sangue-em-os-espinhos-da-aurora-escarlate.png" },
+    { id: "miniatura", label: "Miniatura", src: "/creatures/sangue/miniatura-dama-de-sangue-em-espinhos-da-aurora-escarlate.png" },
+  ],
+  "enpap-x": [
+    { id: "normal", label: "Normal", src: "/creatures/sangue/miniatura-enpap-x-em-desconjura3fo.png" },
+    { id: "transformado", label: "Transformado", src: "/creatures/sangue/miniatura-enpap-x-transformado-em-desconjura3fo.png" },
+    { id: "morto", label: "Morto", src: "/creatures/sangue/miniatura-enpap-x-morto-em-desconjura3fo.png" },
+  ],
+  minotauro: [
+    { id: "normal", label: "Normal", src: "/creatures/sangue/miniatura-minotauro-em-calamidade.png" },
+    { id: "morto", label: "Morto", src: "/creatures/sangue/miniatura-minotauro-morto-em-calamidade.png" },
+  ],
+  "tita-de-sangue": [
+    { id: "livro", label: "Arte do Livro", src: "/creatures/sangue/variacao-zumbi-de-sangue-colossal-no-livro-de-regras.png" },
+    { id: "patrizia", label: "Patrizia Leone", src: "/creatures/sangue/miniatura-patrizia-leone-transformada-em-zumbi-de-sangue-colossal.png" },
+    { id: "morto", label: "Morto", src: "/creatures/sangue/miniatura-zumbi-colossal-morto-em-calamidade.png" },
+  ],
+  "zumbi-de-sangue-bestial": [
+    { id: "oficial", label: "Arte Oficial", src: "/creatures/sangue/bestial-em-desconjuracao.png" },
+    { id: "miniatura", label: "Miniatura Bestial", src: "/creatures/sangue/miniatura-bestial-em-desconjura3fo.png" },
+    { id: "rana", label: "Rana Bestial", src: "/creatures/sangue/miniatura-rana-transforma-em-bestial-em-calamidade.png" },
+  ],
+  "zumbi-de-sangue": [
+    { id: "classico", label: "Normal", src: "/creatures/sangue/miniatura-zumbi-de-sangue-em-desconjura3fo.png" },
+    { id: "var2", label: "Variação 2", src: "/creatures/sangue/miniatura-zumbi-de-sangue-segunda-varia3fo-em-desconjura3fo.png" },
+    { id: "var3", label: "Variação 3", src: "/creatures/sangue/miniatura-zumbi-de-sangue-terceira-varia3fo-em-desconjura3fo.png" },
+    { id: "armadurado", label: "Armadurado", src: "/creatures/sangue/miniatura-zumbi-de-sangue-com-armadura-em-calamidade.png" },
+    { id: "armadurado-v2", label: "Prisioneiro / Armadurado V2", src: "/creatures/sangue/miniatura-zumbi-armadurado-varia3fo-2-em-calamidade.png" },
+    { id: "espinhos", label: "Com Espinhos", src: "/creatures/sangue/miniatura-zumbi-de-sangue-com-espinhos.png" },
+    { id: "dentado", label: "Dentado", src: "/creatures/sangue/miniatura-zumbi-de-sangue-dentado-em-calamidade.png" },
+    { id: "parcial", label: "Parcial", src: "/creatures/sangue/miniatura-zumbi-de-sangue-parcial-em-calamidade.png" },
+    { id: "semi-2", label: "Semi-Transformado 1", src: "/creatures/sangue/miniatura-zumbi-semi-transformado-2-em-calamidade.png" },
+    { id: "semi-3", label: "Semi-Transformado 2", src: "/creatures/sangue/miniatura-zumbi-semi-transformado-3-em-calamidade.png" },
+    { id: "elza", label: "Elza", src: "/creatures/sangue/miniatura-elza-zumbi-de-sangue-em-calamidade.png" },
+    { id: "morto", label: "Morto", src: "/creatures/sangue/miniatura-zumbi-de-sangue-desconhecido-morto-em-calamidade.png" },
+    { id: "armadurado-morto", label: "Armadurado (Morto)", src: "/creatures/sangue/miniatura-zumbi-de-sangue-armadurado-morto-em-calamidade.png" },
+    { id: "dentado-morto", label: "Dentado (Morto)", src: "/creatures/sangue/miniatura-zumbi-dentado-morto-em-calamidade.png" },
+    { id: "espinhento-morto", label: "Espinhento (Morto)", src: "/creatures/sangue/miniatura-zumbi-de-sangue-espinhento-morto-em-calamidade.png" },
+    { id: "semi-morto", label: "Semi-Transformado (Morto)", src: "/creatures/sangue/miniatura-zumbi-semi-transformado-3-morto-em-calamidade.png" },
+    { id: "cadaver-elza", label: "Cadáver Elza", src: "/creatures/sangue/miniatura-cad-3fver-da-elza-zumbi-de-sangue.png" },
+  ],
+};
+
+// Sinônimos de chaves no mapa de variações
+const VARIANT_KEY_ALIASES: Record<string, string> = {
+  diabo: "o-diabo",
+  "trono-de-sangue": "o-diabo",
+  trono: "o-diabo",
+  "reliquia-de-sangue": "o-diabo",
+  "o-deus-da-morte": "deus-da-morte",
+  "parasita-de-dimensoes": "deus-da-morte",
+  "reliquia-de-morte": "deus-da-morte",
+  "a-magistrada": "magistrada",
+  "mascara-do-desespero": "magistrada",
+  "a-magistrada-mascara-do-desespero": "magistrada",
+  "reliquia-de-conhecimento": "magistrada",
+  "o-anfitriao": "anfitriao",
+  "o-anfitriao-reliquia-de-energia": "anfitriao",
+  "chama-anarquica": "anfitriao",
+  "reliquia-de-energia": "anfitriao",
+  amphitruo: "anfitriao",
+  aeneas: "anfitriao",
+  liber: "anfitriao",
+  plautus: "anfitriao",
+  silenus: "anfitriao",
+  "carnical-preto": "carnical-preto-da-morte",
+  bestial: "zumbi-de-sangue-bestial",
+  "zumbi-de-sangue-colossal": "tita-de-sangue",
+};
+
+function labelForCreatureAsset(src: string): string {
+  if (src.includes("livro-de-regras")) return "Arte do Livro";
+  if (src.includes("/arte-") || !src.includes("/miniatura-")) return "Arte Oficial";
+  if (/(-morto|-morta)/i.test(src)) return "Morto";
+  if (/transformad/i.test(src)) return "Transformado";
+  return "Miniatura";
+}
+
+export function getCreatureVariants(
+  creature: { id?: string; name?: string } | string | null | undefined
+): CreatureVariantOption[] {
+  const primary = getCreatureImage(creature);
+  if (!primary) return [];
+
+  const candidates =
+    typeof creature === "string"
+      ? [creature]
+      : [creature?.id ?? "", creature?.name ?? ""];
+
+  let extra: CreatureVariantOption[] = [];
+  for (const candidate of candidates) {
+    for (const key of keysFor(candidate)) {
+      const canonical = VARIANT_KEY_ALIASES[key] ?? key;
+      if (CREATURE_VARIANTS_MAP[canonical]) {
+        extra = CREATURE_VARIANTS_MAP[canonical];
+        break;
+      }
+    }
+    if (extra.length > 0) break;
+  }
+
+  // Fallback para variantes de Zumbi de Sangue (ex.: Prisioneiro, Espinhento, Robusto)
+  if (extra.length === 0) {
+    const joined = candidates.map(normalizeAssetName).join(" ");
+    if (joined.includes("bestial")) {
+      extra = CREATURE_VARIANTS_MAP["zumbi-de-sangue-bestial"];
+    } else if (joined.includes("zumbi")) {
+      extra = CREATURE_VARIANTS_MAP["zumbi-de-sangue"];
+    }
+  }
+
+  const seen = new Set<string>();
+  const primaryMatch = extra.find((item) => item.src === primary);
+  const result: CreatureVariantOption[] = [
+    {
+      id: primaryMatch?.id ?? "principal",
+      label: primaryMatch?.label ?? labelForCreatureAsset(primary),
+      src: primary,
+    },
+  ];
+  seen.add(primary);
+
+  for (const item of extra) {
+    if (!seen.has(item.src)) {
+      seen.add(item.src);
+      result.push(item);
+    }
+  }
+
+  return result;
+}
+
+export const getCreatureTokens = getCreatureVariants;
+
+export function getCreatureImage(
+  creature: { id?: string; name?: string } | string | null | undefined
+): string | null {
+  return findAsset(creature, CREATURE_IMAGE_MAP, true);
 }
 
 export function getRitualImage(
@@ -851,14 +1263,33 @@ export function getRitualImage(
   variant: SymbolThemeVariant = "dark"
 ): string | null {
   if (!ritual) return null;
-  let image = findAsset(ritual, RITUAL_IMAGE_MAP);
+  let image: string | null = null;
+
+  // Caso especial: Amaldiçoar Arma com elemento específico (ex.: Morte vs Sangue)
+  if (typeof ritual !== "string" && ritual.element && ritual.name) {
+    const element = normalizeAssetName(ritual.element);
+    const name = normalizeAssetName(ritual.name);
+    if (name === "amaldicoar-arma" && element && element !== "variavel") {
+      image =
+        RITUAL_IMAGE_MAP[`${name}-com-${element}`] ??
+        RITUAL_IMAGE_MAP[`${name}-${element}`] ??
+        null;
+    }
+  }
+
+  if (!image) {
+    image = findAsset(ritual, RITUAL_IMAGE_MAP, false);
+  }
+
   if (!image && typeof ritual !== "string" && ritual.element && ritual.name) {
     const element = normalizeAssetName(ritual.element);
     const name = normalizeAssetName(ritual.name);
-    image = RITUAL_IMAGE_MAP[`${name}-com-${element}`]
-      ?? RITUAL_IMAGE_MAP[`${name}-${element}`]
-      ?? null;
+    image =
+      RITUAL_IMAGE_MAP[`${name}-com-${element}`] ??
+      RITUAL_IMAGE_MAP[`${name}-${element}`] ??
+      null;
   }
+
   if (!image) return null;
   return variant === "light" ? RITUAL_LIGHT_IMAGE_MAP[image] ?? image : image;
 }

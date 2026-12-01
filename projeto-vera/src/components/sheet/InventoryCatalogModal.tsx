@@ -2,12 +2,21 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Backpack,
   Check,
+  Crosshair,
   Dices,
+  Flame,
   Layers,
+  Minus,
+  Pill,
   Plus,
   Search,
+  Shield,
+  Sparkles,
   Swords,
+  Tag,
+  Weight,
 } from "lucide-react";
 import type {
   Agent,
@@ -37,6 +46,7 @@ import {
   setCommunityList,
   toggleSourceList,
 } from "@/components/SourceToggles";
+import { ElementSymbol } from "@/components/ui/ElementSymbol";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { ITEM_CATEGORY_VISUALS, getItemVisualIcon } from "@/lib/ui-icons";
 import { TermTooltip } from "@/components/ui/TermTooltip";
@@ -69,6 +79,88 @@ const ELEMENTS: ParanormalElement[] = [
   "Variável",
 ];
 
+const ELEMENT_GLOW: Record<ParanormalElement, string> = {
+  Sangue:
+    "radial-gradient(circle at 14% 50%, rgba(220, 38, 38, 0.22), transparent 62%)",
+  Morte:
+    "radial-gradient(circle at 14% 50%, rgba(161, 161, 170, 0.20), transparent 62%)",
+  Conhecimento:
+    "radial-gradient(circle at 14% 50%, rgba(234, 179, 8, 0.22), transparent 62%)",
+  Energia:
+    "radial-gradient(circle at 14% 50%, rgba(147, 51, 234, 0.22), transparent 62%)",
+  Medo:
+    "radial-gradient(circle at 14% 50%, rgba(226, 232, 240, 0.18), transparent 62%)",
+  Variável:
+    "radial-gradient(circle at 14% 50%, rgba(6, 182, 212, 0.20), transparent 62%)",
+  Realidade:
+    "radial-gradient(circle at 14% 50%, rgba(16, 185, 129, 0.18), transparent 62%)",
+};
+
+const CATEGORY_GLOW: Record<ItemCategoryType, string> = {
+  arma: "radial-gradient(circle at 14% 50%, rgba(244, 63, 94, 0.18), transparent 62%)",
+  protecao: "radial-gradient(circle at 14% 50%, rgba(56, 189, 248, 0.18), transparent 62%)",
+  municao: "radial-gradient(circle at 14% 50%, rgba(245, 158, 11, 0.18), transparent 62%)",
+  acessorio: "radial-gradient(circle at 14% 50%, rgba(16, 185, 129, 0.18), transparent 62%)",
+  explosivo: "radial-gradient(circle at 14% 50%, rgba(249, 115, 22, 0.20), transparent 62%)",
+  operacional: "radial-gradient(circle at 14% 50%, rgba(148, 163, 184, 0.16), transparent 62%)",
+  medicamento: "radial-gradient(circle at 14% 50%, rgba(20, 184, 166, 0.18), transparent 62%)",
+  paranormal: "radial-gradient(circle at 14% 50%, rgba(168, 85, 247, 0.20), transparent 62%)",
+  amaldicoado: "radial-gradient(circle at 14% 50%, rgba(239, 68, 68, 0.20), transparent 62%)",
+};
+
+/**
+ * Destaca trechos mecânicos relevantes (custos de PE, DTs, rolagens XdY, Par/Ímpar, PV/SAN/RD).
+ */
+function renderHighlightedMechanics(text: string): React.ReactNode {
+  const tokenRegex =
+    /(\b\d+d\d+(?:[+-]\d+)?\b|\bDT\s*\d+\b|\b[+-]?\d+\s*(?:PE|PV|SAN|PD|RD)\b|\b(?:Par|Ímpar)\b)/g;
+  const parts = text.split(tokenRegex);
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (/^\d+d\d+/.test(part)) {
+      return (
+        <span
+          key={idx}
+          className="rounded bg-indigo-500/15 px-1 py-0.5 font-mono text-xs font-semibold text-indigo-300"
+        >
+          {part}
+        </span>
+      );
+    }
+    if (/^DT\s*\d+/.test(part)) {
+      return (
+        <span
+          key={idx}
+          className="rounded bg-amber-500/15 px-1 py-0.5 font-mono text-xs font-semibold text-amber-300"
+        >
+          {part}
+        </span>
+      );
+    }
+    if (/^[+-]?\d+\s*(?:PE|PV|SAN|PD|RD)$/.test(part)) {
+      return (
+        <span
+          key={idx}
+          className="rounded bg-emerald-500/15 px-1 py-0.5 font-mono text-xs font-semibold text-emerald-300"
+        >
+          {part}
+        </span>
+      );
+    }
+    if (part === "Par" || part === "Ímpar") {
+      return (
+        <span
+          key={idx}
+          className="rounded bg-purple-500/15 px-1 py-0.5 font-semibold text-purple-300"
+        >
+          {part}
+        </span>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 export function InventoryCatalogModal({
   open,
   onClose,
@@ -100,7 +192,10 @@ export function InventoryCatalogModal({
   const [addQuantity, setAddQuantity] = useState<number>(1);
   const [alsoAddAttack, setAlsoAddAttack] = useState<boolean>(true);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
-  const [fateCubeRoll, setFateCubeRoll] = useState<{ side: number; d20: number } | null>(null);
+  const [fateCubeRoll, setFateCubeRoll] = useState<{
+    side: number;
+    d20: number;
+  } | null>(null);
 
   // Custom item form state
   const [customItem, setCustomItem] = useState<Omit<InventoryItem, "id">>({
@@ -131,7 +226,6 @@ export function InventoryCatalogModal({
     [homebrew.weapons, homebrew.items, agent.enabledSources]
   );
 
-  // Counts per standardized category
   const categoryCounts = useMemo(() => {
     const counts: Record<ItemCategoryType, number> = {
       arma: 0,
@@ -280,20 +374,25 @@ export function InventoryCatalogModal({
   const selectedElemStyle = selectedItem?.element
     ? ELEMENT_STYLES[selectedItem.element]
     : null;
+  const selectedCatVis = selectedCatKey
+    ? ITEM_CATEGORY_VISUALS[selectedCatKey]
+    : null;
+  const SelectedItemIcon = selectedItem ? getItemVisualIcon(selectedItem) : Backpack;
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Catálogo de Equipamentos & Itens"
-      description="Selecione por tipo de item (9 categorias oficiais) ou crie um equipamento customizado."
-      maxWidth="max-w-5xl"
-      heightClass="h-[84vh]"
+      description="Navegue pelas categorias oficiais e suplementos, inspecione estatísticas e adicione à mochila."
+      maxWidth="max-w-5xl w-[95vw]"
+      heightClass="h-[88vh]"
       noPadding
     >
-      <div className="flex flex-col h-full min-h-0">
-        {/* Top Category Tabs Strip */}
-        <div className="shrink-0 border-b border-[#22222A] bg-[#0C0C10] px-4 py-2.5 space-y-2.5">
+      <div className="flex flex-col h-full min-h-0 bg-[#141824] overflow-x-hidden">
+        {/* Top Filters & Category Pills */}
+        <div className="shrink-0 border-b border-slate-700/60 bg-[#141824] px-5 py-3.5 space-y-3">
+          {/* Category Pills Strip */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -302,16 +401,16 @@ export function InventoryCatalogModal({
                 setSelectedId(null);
               }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                 activeTab === "todos"
-                  ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                  : "border-[#22222A] bg-[#101014] text-[#8E8E9E] hover:text-[#D4D4D8]"
+                  ? "border-indigo-400 bg-indigo-500/20 text-white shadow-sm"
+                  : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
               )}
             >
-              <Layers className="h-3.5 w-3.5 text-zinc-400" />
-              Todos{" "}
+              <Layers className="h-3.5 w-3.5 text-indigo-300" />
+              <span>Todos</span>
               <span className="font-mono text-[10px] opacity-75">
-                ({allLibraryItems.length})
+                {allLibraryItems.length}
               </span>
             </button>
 
@@ -328,123 +427,133 @@ export function InventoryCatalogModal({
                     setSelectedId(null);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                     active
-                      ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                      : "border-[#22222A] bg-[#101014] text-[#8E8E9E] hover:text-[#D4D4D8]"
+                      ? "border-indigo-400 bg-indigo-500/20 text-white shadow-sm"
+                      : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
                   )}
                 >
-                  <CatIcon className="h-3.5 w-3.5 opacity-85" />
-                  {cat.shortLabel}{" "}
+                  <CatIcon className="h-3.5 w-3.5 opacity-90" />
+                  <span>{cat.shortLabel}</span>
                   <span className="font-mono text-[10px] opacity-70">
-                    ({categoryCounts[cat.key]})
+                    {categoryCounts[cat.key]}
                   </span>
                 </button>
               );
             })}
+          </div>
+
+          {/* Search + Book Dropdown + Fontes + Criar Custom */}
+          <div className="flex flex-wrap items-center gap-2">
+            {activeTab !== "custom" ? (
+              <>
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar item por nome, efeito ou elemento..."
+                    className="h-9 pl-9 text-xs rounded-xl"
+                  />
+                </div>
+
+                <Select
+                  value={sourceFilter}
+                  onChange={(e) =>
+                    setSourceFilter(e.target.value as "todos" | ContentSource)
+                  }
+                  className="h-9 w-auto text-xs rounded-xl"
+                >
+                  <option value="todos">Todos os Livros</option>
+                  {OFFICIAL_SOURCES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {SOURCE_LABELS[s.id]}
+                    </option>
+                  ))}
+                  {COMMUNITY_SOURCES.filter((s) =>
+                    (agent.enabledSources ?? []).includes(s.id)
+                  ).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {SOURCE_LABELS[s.id]}
+                    </option>
+                  ))}
+                  <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
+                </Select>
+
+                {activeTab === "arma" && (
+                  <Select
+                    value={weaponProfFilter}
+                    onChange={(e) =>
+                      setWeaponProfFilter(
+                        e.target.value as "Todas" | "Simples" | "Tática" | "Pesada"
+                      )
+                    }
+                    className="h-9 w-auto text-xs rounded-xl"
+                  >
+                    <option value="Todas">Todas Proficiências</option>
+                    <option value="Simples">Simples</option>
+                    <option value="Tática">Tática</option>
+                    <option value="Pesada">Pesada</option>
+                  </Select>
+                )}
+
+                {activeTab === "amaldicoado" && (
+                  <Select
+                    value={elementFilter}
+                    onChange={(e) =>
+                      setElementFilter(
+                        e.target.value as "Todos" | ParanormalElement
+                      )
+                    }
+                    className="h-9 w-auto text-xs rounded-xl"
+                  >
+                    <option value="Todos">Todos Elementos</option>
+                    {ELEMENTS.map((el) => (
+                      <option key={el} value={el}>
+                        {el}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowSourcesPanel((v) => !v)}
+                  className={cn(
+                    "h-9 rounded-xl border px-3 font-mono text-[11px] transition-colors",
+                    showSourcesPanel
+                      ? "border-indigo-400 bg-indigo-500/20 text-white"
+                      : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                  )}
+                >
+                  {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
+                </button>
+              </>
+            ) : (
+              <div className="flex-1 text-xs text-slate-400">
+                Preencha os campos abaixo para registrar um item personalizado diretamente no inventário.
+              </div>
+            )}
 
             <button
               type="button"
-              onClick={() => setActiveTab("custom")}
+              onClick={() =>
+                setActiveTab(activeTab === "custom" ? "todos" : "custom")
+              }
               className={cn(
-                "ml-auto inline-flex items-center gap-1 rounded-sm border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors",
+                "h-9 inline-flex items-center gap-1.5 rounded-xl border border-dashed px-3.5 text-xs font-semibold transition-colors shrink-0",
                 activeTab === "custom"
-                  ? "border-[#F4F4F5] bg-[#F4F4F5] text-[#09090B]"
-                  : "border-[#32323E] bg-[#141419] text-[#D4D4D8] hover:border-[#F4F4F5]"
+                  ? "border-indigo-400 bg-indigo-500/20 text-white"
+                  : "border-slate-600 bg-[#1B2030] text-indigo-300 hover:border-indigo-400 hover:bg-indigo-500/10"
               )}
             >
-              <Plus className="h-3 w-3" /> Criar Custom
+              <Plus className="h-3.5 w-3.5" />
+              {activeTab === "custom" ? "Voltar ao Catálogo" : "Criar Custom"}
             </button>
           </div>
 
-          {/* Search & contextual sub-filters */}
-          {activeTab !== "custom" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E7E]" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar item por nome, efeito ou elemento..."
-                  className="h-8 pl-8 text-xs"
-                />
-              </div>
-
-              <Select
-                value={sourceFilter}
-                onChange={(e) =>
-                  setSourceFilter(e.target.value as "todos" | ContentSource)
-                }
-                className="h-8 w-auto text-xs"
-              >
-                <option value="todos">Todos os Livros</option>
-                {OFFICIAL_SOURCES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {SOURCE_LABELS[s.id]}
-                  </option>
-                ))}
-                {COMMUNITY_SOURCES.filter((s) =>
-                  (agent.enabledSources ?? []).includes(s.id)
-                ).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {SOURCE_LABELS[s.id]}
-                  </option>
-                ))}
-                <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
-              </Select>
-
-              <button
-                type="button"
-                onClick={() => setShowSourcesPanel((v) => !v)}
-                className={cn(
-                  "h-8 rounded-sm border px-2.5 font-mono text-[10px] transition-colors",
-                  showSourcesPanel
-                    ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                    : "border-[#32323E] bg-[#141419] text-[#A1A1AA] hover:text-[#F4F4F5]"
-                )}
-              >
-                {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
-              </button>
-
-              {activeTab === "arma" && (
-                <Select
-                  value={weaponProfFilter}
-                  onChange={(e) =>
-                    setWeaponProfFilter(
-                      e.target.value as "Todas" | "Simples" | "Tática" | "Pesada"
-                    )
-                  }
-                  className="h-8 w-auto text-xs"
-                >
-                  <option value="Todas">Todas Proficiências</option>
-                  <option value="Simples">Simples</option>
-                  <option value="Tática">Tática</option>
-                  <option value="Pesada">Pesada</option>
-                </Select>
-              )}
-
-              {activeTab === "amaldicoado" && (
-                <Select
-                  value={elementFilter}
-                  onChange={(e) =>
-                    setElementFilter(
-                      e.target.value as "Todos" | ParanormalElement
-                    )
-                  }
-                  className="h-8 w-auto text-xs"
-                >
-                  <option value="Todos">Todos Elementos</option>
-                  {ELEMENTS.map((el) => (
-                    <option key={el} value={el}>
-                      {el}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </div>
-          )}
           {activeTab !== "custom" && showSourcesPanel && (
-            <div className="rounded-sm border border-[#22222A] bg-[#101014] p-2.5">
+            <div className="rounded-xl border border-slate-700/60 bg-[#1B2030] p-3">
               <SourceToggleGroup
                 compact
                 enabled={agent.enabledSources}
@@ -469,21 +578,20 @@ export function InventoryCatalogModal({
         {activeTab === "custom" ? (
           <form
             onSubmit={handleCreateCustom}
-            className="flex-1 overflow-y-auto p-6 space-y-4 max-w-2xl"
+            className="flex-1 overflow-y-auto overflow-x-hidden p-6 space-y-4 max-w-2xl"
           >
             <div>
-              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#F4F4F5]">
+              <h3 className="font-display text-base font-bold text-slate-100">
                 Criar Equipamento Customizado
               </h3>
-              <p className="text-xs text-[#8E8E9E] mt-0.5">
-                Escolha uma das 9 categorias oficiais para manter o inventário
-                organizado.
+              <p className="text-xs text-slate-400 mt-0.5">
+                Escolha uma das 9 categorias oficiais para manter o inventário organizado.
               </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Nome do Item *
                 </label>
                 <Input
@@ -497,7 +605,7 @@ export function InventoryCatalogModal({
               </div>
 
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Tipo de Item (Categoria)
                 </label>
                 <Select
@@ -511,14 +619,14 @@ export function InventoryCatalogModal({
                 >
                   {ITEM_CATEGORY_META.map((cat) => (
                     <option key={cat.key} value={cat.key}>
-                      {cat.index} · {cat.label}
+                      {cat.label}
                     </option>
                   ))}
                 </Select>
               </div>
 
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Categoria de Patente
                 </label>
                 <Select
@@ -540,7 +648,7 @@ export function InventoryCatalogModal({
               </div>
 
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Espaços
                 </label>
                 <Input
@@ -559,7 +667,7 @@ export function InventoryCatalogModal({
               </div>
 
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Quantidade
                 </label>
                 <Input
@@ -577,7 +685,7 @@ export function InventoryCatalogModal({
               </div>
 
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Bônus Defesa
                 </label>
                 <Input
@@ -594,7 +702,7 @@ export function InventoryCatalogModal({
               </div>
 
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Bônus Carga (Espaços)
                 </label>
                 <Input
@@ -612,7 +720,7 @@ export function InventoryCatalogModal({
 
               {customItem.type === "amaldicoado" && (
                 <div className="sm:col-span-2">
-                  <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                  <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                     Elemento Paranormal
                   </label>
                   <Select
@@ -635,7 +743,7 @@ export function InventoryCatalogModal({
             </div>
 
             {customItem.type === "protecao" && (
-              <label className="inline-flex items-center gap-2 text-xs text-[#D4D4D8] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={Boolean(customItem.isShield)}
@@ -648,7 +756,7 @@ export function InventoryCatalogModal({
             )}
 
             <div>
-              <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+              <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                 Descrição & Regras
               </label>
               <Textarea
@@ -661,7 +769,7 @@ export function InventoryCatalogModal({
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#22222A]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-700/60">
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
@@ -671,11 +779,11 @@ export function InventoryCatalogModal({
             </div>
           </form>
         ) : (
-          <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[310px_minmax(0,1fr)] divide-y md:divide-y-0 md:divide-x divide-[#22222A]">
-            {/* Left Master List */}
-            <div className="overflow-y-auto p-3 space-y-1 bg-[#0B0B0F]">
+          <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-slate-700/60 overflow-hidden">
+            {/* Left Master List: fixed comfortable width, zero horizontal scroll */}
+            <div className="w-full md:w-[340px] lg:w-[370px] shrink-0 overflow-y-auto overflow-x-hidden p-3 space-y-2 bg-[#141824]">
               {filteredItems.length === 0 ? (
-                <div className="p-8 text-center text-xs text-[#6E6E7E]">
+                <div className="rounded-xl border border-dashed border-slate-700/60 bg-[#1B2030] p-8 text-center text-xs text-slate-400">
                   Nenhum item encontrado com esses filtros.
                 </div>
               ) : (
@@ -685,7 +793,11 @@ export function InventoryCatalogModal({
                   const elStyle = item.element
                     ? ELEMENT_STYLES[item.element]
                     : null;
+                  const catVis = ITEM_CATEGORY_VISUALS[catKey];
                   const ItemIcon = getItemVisualIcon(item);
+                  const isParanormalElement =
+                    Boolean(item.element) &&
+                    (catKey === "amaldicoado" || catKey === "paranormal");
 
                   return (
                     <button
@@ -694,75 +806,82 @@ export function InventoryCatalogModal({
                       onClick={() => {
                         setSelectedId(item.id);
                         setAddQuantity(1);
+                        setFateCubeRoll(null);
                       }}
                       className={cn(
-                        "w-full rounded-sm border px-3 py-2.5 text-left transition-colors",
-                        elStyle && cn("border-l-[3px]", elStyle.borderLeft),
+                        "group relative flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all overflow-hidden",
                         active
-                          ? "border-[#F4F4F5] bg-[#16161C]"
-                          : "border-[#1C1C24] bg-[#101014] hover:border-[#32323E]"
+                          ? "bg-[#232A3E] border-indigo-400/70 shadow-md"
+                          : "bg-[#1B2030] border-slate-700/50 hover:border-slate-500/80 hover:bg-[#202638]"
                       )}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                          <ItemIcon className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                          <span className="text-xs font-semibold text-[#F4F4F5] leading-snug">
-                            {item.name}
+                      {/* Glowing left accent bar when selected */}
+                      {active && (
+                        <span
+                          className={cn(
+                            "absolute inset-y-0 left-0 w-1 rounded-l-xl",
+                            elStyle ? elStyle.dot : "bg-indigo-400"
+                          )}
+                        />
+                      )}
+
+                      {/* Left Icon Box */}
+                      <div
+                        className={cn(
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+                          isParanormalElement && elStyle
+                            ? elStyle.badge
+                            : catVis.iconBoxCls
+                        )}
+                      >
+                        {isParanormalElement && item.element ? (
+                          <ElementSymbol
+                            element={item.element}
+                            className="h-5 w-5"
+                          />
+                        ) : (
+                          <ItemIcon className="h-4 w-4" />
+                        )}
+                      </div>
+
+                      {/* Center: 1-line truncated Title + clean bottom metadata line */}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="truncate text-sm font-semibold text-slate-100 leading-tight">
+                          {item.name}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400 leading-none">
+                          <span className="truncate">
+                            {ITEM_CATEGORY_BY_KEY[catKey].singular} ·{" "}
+                            {item.spaces} esp.
                           </span>
+                          {item.damageFormula && (
+                            <span className="font-mono text-[10px] text-slate-300">
+                              · {item.damageFormula}
+                            </span>
+                          )}
+                          {item.defenseBonus ? (
+                            <span className="font-mono text-[10px] text-emerald-400">
+                              · +{item.defenseBonus} DEF
+                            </span>
+                          ) : null}
+                          {item.element && (
+                            <span
+                              className={cn(
+                                "font-mono text-[10px] font-medium",
+                                elStyle?.text
+                              )}
+                            >
+                              · {item.element}
+                            </span>
+                          )}
                           <SourceBadge source={item.source} />
                         </div>
-                        <span className="shrink-0 font-mono text-[10px] text-[#8E8E9E] tabular-nums">
-                          <TermTooltip term="Categoria" label={`CAT ${ROMAN_CAT[item.category]}`} />
-                        </span>
                       </div>
-                      <div className="mt-1 flex items-center gap-1.5 flex-wrap font-mono text-[10px] text-[#6E6E7E]">
-                        <span>{ITEM_CATEGORY_BY_KEY[catKey].singular}</span>
-                        <span>·</span>
-                        <span>{item.spaces} esp.</span>
-                        {item.damageFormula && (
-                          <>
-                            <span>·</span>
-                            <span className="text-[#D4D4D8]">
-                              {item.damageFormula}
-                            </span>
-                          </>
-                        )}
-                        {item.defenseBonus ? (
-                          <>
-                            <span>·</span>
-                            <span className="text-emerald-400">
-                              +{item.defenseBonus} DEF
-                            </span>
-                          </>
-                        ) : null}
-                        {item.maxUses !== undefined && (
-                          <>
-                            <span>·</span>
-                            <span className="text-sky-300">
-                              Usos ({item.currentUses ?? item.maxUses}/
-                              {item.maxUses})
-                            </span>
-                          </>
-                        )}
-                        {item.riskGrade !== undefined && (
-                          <>
-                            <span>·</span>
-                            <span className="text-amber-300">
-                              G.R. {item.riskGrade}
-                            </span>
-                          </>
-                        )}
-                        {item.element && (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1",
-                              elStyle?.text
-                            )}
-                          >
-                            · {item.element}
-                          </span>
-                        )}
-                      </div>
+
+                      {/* Right: Clean Category Pill (no ? clutter) */}
+                      <span className="shrink-0 rounded-full border border-slate-700/80 bg-slate-900/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-300 tabular-nums">
+                        Cat {ROMAN_CAT[item.category]}
+                      </span>
                     </button>
                   );
                 })
@@ -770,228 +889,341 @@ export function InventoryCatalogModal({
             </div>
 
             {/* Right Detail Panel */}
-            <div className="flex flex-col min-h-0 bg-[#101014]">
-              {selectedItem && selectedCatKey ? (
+            <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[#141824] overflow-hidden">
+              {selectedItem && selectedCatKey && selectedCatVis ? (
                 <>
-                  <div className="flex-1 overflow-y-auto p-6 space-y-5">
+                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5 sm:p-6 space-y-5">
+                    {/* Header Banner with Soft Radial Gradient */}
                     <div
-                      className={cn(
-                        "space-y-2 pb-4 border-b border-[#22222A]",
-                        selectedElemStyle &&
-                          cn("border-l-[3px] pl-3.5", selectedElemStyle.borderLeft)
-                      )}
+                      className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-2xl border border-slate-700/60 bg-[#1B2030] p-5"
+                      style={{
+                        backgroundImage: selectedItem.element
+                          ? ELEMENT_GLOW[selectedItem.element]
+                          : CATEGORY_GLOW[selectedCatKey],
+                      }}
                     >
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {ITEM_CATEGORY_BY_KEY[selectedCatKey].index} //{" "}
-                          {ITEM_CATEGORY_BY_KEY[selectedCatKey].label.toUpperCase()}
-                        </Badge>
-                        {selectedItem.element && selectedElemStyle && (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
-                              selectedElemStyle.badge
-                            )}
-                          >
+                      <div
+                        className={cn(
+                          "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border shadow-inner",
+                          selectedItem.element && selectedElemStyle
+                            ? selectedElemStyle.badge
+                            : selectedCatVis.iconBoxCls
+                        )}
+                      >
+                        {selectedItem.element &&
+                        (selectedCatKey === "amaldicoado" ||
+                          selectedCatKey === "paranormal") ? (
+                          <ElementSymbol
+                            element={selectedItem.element}
+                            className="h-9 w-9"
+                          />
+                        ) : (
+                          <SelectedItemIcon className="h-7 w-7" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-600/70 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+                            {ITEM_CATEGORY_BY_KEY[selectedCatKey].singular}
+                          </span>
+                          {selectedItem.element && selectedElemStyle && (
                             <span
                               className={cn(
-                                "h-1.5 w-1.5 rounded-full",
-                                selectedElemStyle.dot
+                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase",
+                                selectedElemStyle.badge
                               )}
-                            />
-                            {selectedItem.element}
+                            >
+                              <span
+                                className={cn(
+                                  "h-1.5 w-1.5 rounded-full",
+                                  selectedElemStyle.dot
+                                )}
+                              />
+                              {selectedItem.element}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                            {SOURCE_LABELS[selectedItem.source ?? "livro_basico"]}
                           </span>
-                        )}
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {SOURCE_LABELS[selectedItem.source ?? "livro_basico"]}
-                        </Badge>
-                        {selectedItem.rarity && (
-                          <Badge variant="outline" className="font-mono text-[10px]">
-                            {selectedItem.rarity}
-                          </Badge>
-                        )}
-                        {selectedItem.creatureOrigin && (
-                          <Badge variant="outline" className="font-mono text-[10px]">
-                            Recompensa de: {selectedItem.creatureOrigin}
-                          </Badge>
-                        )}
-                      </div>
+                          {selectedItem.rarity && (
+                            <Badge variant="purple" className="text-[10px]">
+                              {selectedItem.rarity}
+                            </Badge>
+                          )}
+                          {selectedItem.creatureOrigin && (
+                            <Badge variant="warning" className="text-[10px]">
+                              Recompensa: {selectedItem.creatureOrigin}
+                            </Badge>
+                          )}
+                        </div>
 
-                      <h3 className="font-display text-xl font-bold text-[#F4F4F5]">
-                        {selectedItem.name}
-                      </h3>
+                        <h3 className="font-display text-2xl font-bold tracking-tight text-slate-100 leading-tight">
+                          {selectedItem.name}
+                        </h3>
+                      </div>
                     </div>
 
-                    {/* Technical Stats Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono">
-                      <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                        <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                          Categoria
-                        </span>
-                        <span className="text-sm font-bold text-[#F4F4F5]">
-                          Cat {ROMAN_CAT[selectedItem.category]}
-                        </span>
+                    {/* Stat Chips Grid with Icons */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <div className="flex items-center gap-2.5 rounded-xl border border-slate-700/50 bg-[#1B2030] px-3.5 py-2.5">
+                        <Tag className="h-4 w-4 text-indigo-400 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                            <TermTooltip term="Categoria" label="Categoria" />
+                          </span>
+                          <span className="font-mono text-sm font-bold text-slate-100">
+                            Cat {ROMAN_CAT[selectedItem.category]}
+                          </span>
+                        </div>
                       </div>
-                      <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                        <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                          Espaços
-                        </span>
-                        <span className="text-sm font-bold text-[#F4F4F5] tabular-nums">
-                          {selectedItem.spaces}
-                        </span>
+
+                      <div className="flex items-center gap-2.5 rounded-xl border border-slate-700/50 bg-[#1B2030] px-3.5 py-2.5">
+                        <Weight className="h-4 w-4 text-slate-300 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                            Espaços
+                          </span>
+                          <span className="font-mono text-sm font-bold text-slate-100 tabular-nums">
+                            {selectedItem.spaces} esp.
+                          </span>
+                        </div>
                       </div>
+
                       {selectedItem.damageFormula && (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            Dano / Crítico
-                          </span>
-                          <span className="text-sm font-bold text-[#F4F4F5] tabular-nums">
-                            {selectedItem.damageFormula} ·{" "}
-                            {selectedItem.threatRange ?? 20}/×
-                            {selectedItem.critMultiplier ?? 2}
-                          </span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-slate-700/50 bg-[#1B2030] px-3.5 py-2.5">
+                          <Swords className="h-4 w-4 text-rose-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Dano / Crítico
+                            </span>
+                            <span className="font-mono text-sm font-bold text-slate-100 tabular-nums">
+                              {selectedItem.damageFormula} ·{" "}
+                              {selectedItem.threatRange ?? 20}/×
+                              {selectedItem.critMultiplier ?? 2}
+                            </span>
+                          </div>
                         </div>
                       )}
+
                       {selectedItem.damageType && (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            Tipo de Dano
-                          </span>
-                          <span className="text-sm font-bold text-[#F4F4F5]">
-                            {selectedItem.damageType}
-                          </span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-slate-700/50 bg-[#1B2030] px-3.5 py-2.5">
+                          <Flame className="h-4 w-4 text-amber-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Tipo de Dano
+                            </span>
+                            <span className="font-mono text-sm font-bold text-slate-100 truncate block">
+                              {selectedItem.damageType}
+                            </span>
+                          </div>
                         </div>
                       )}
-                      {selectedItem.weaponCategory && (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            Proficiência
-                          </span>
-                          <span className="text-sm font-bold text-[#F4F4F5]">
-                            {selectedItem.weaponCategory}
-                          </span>
-                        </div>
-                      )}
+
                       {selectedItem.weaponRange && (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            Alcance
-                          </span>
-                          <span className="text-sm font-bold text-[#F4F4F5]">
-                            {selectedItem.weaponRange}
-                          </span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-slate-700/50 bg-[#1B2030] px-3.5 py-2.5">
+                          <Crosshair className="h-4 w-4 text-sky-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Alcance
+                            </span>
+                            <span className="font-mono text-sm font-bold text-slate-100">
+                              {selectedItem.weaponRange}
+                            </span>
+                          </div>
                         </div>
                       )}
+
+                      {selectedItem.weaponCategory && (
+                        <div className="flex items-center gap-2.5 rounded-xl border border-slate-700/50 bg-[#1B2030] px-3.5 py-2.5">
+                          <Shield className="h-4 w-4 text-slate-300 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Proficiência
+                            </span>
+                            <span className="font-mono text-sm font-bold text-slate-100">
+                              {selectedItem.weaponCategory}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
                       {selectedItem.defenseBonus ? (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            Defesa
-                          </span>
-                          <span className="text-sm font-bold text-emerald-400 tabular-nums">
-                            +{selectedItem.defenseBonus}
-                          </span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3.5 py-2.5">
+                          <Shield className="h-4 w-4 text-emerald-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Defesa
+                            </span>
+                            <span className="font-mono text-sm font-bold text-emerald-300 tabular-nums">
+                              +{selectedItem.defenseBonus}
+                            </span>
+                          </div>
                         </div>
                       ) : null}
+
                       {selectedItem.rdBonus ? (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            RD Física
-                          </span>
-                          <span className="text-sm font-bold text-[#F4F4F5] tabular-nums">
-                            {selectedItem.rdBonus}
-                          </span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-slate-700/50 bg-[#1B2030] px-3.5 py-2.5">
+                          <Shield className="h-4 w-4 text-sky-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              RD Física
+                            </span>
+                            <span className="font-mono text-sm font-bold text-slate-100 tabular-nums">
+                              {selectedItem.rdBonus}
+                            </span>
+                          </div>
                         </div>
                       ) : null}
+
                       {selectedItem.carryBonus ? (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            Bônus Carga
-                          </span>
-                          <span className="text-sm font-bold text-emerald-400 tabular-nums">
-                            +{selectedItem.carryBonus} esp.
-                          </span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3.5 py-2.5">
+                          <Backpack className="h-4 w-4 text-emerald-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Bônus Carga
+                            </span>
+                            <span className="font-mono text-sm font-bold text-emerald-300 tabular-nums">
+                              +{selectedItem.carryBonus} esp.
+                            </span>
+                          </div>
                         </div>
                       ) : null}
+
                       {selectedItem.maxUses !== undefined && (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            Usos
-                          </span>
-                          <span className="text-sm font-bold text-sky-300 tabular-nums">
-                            {selectedItem.currentUses ?? selectedItem.maxUses}/
-                            {selectedItem.maxUses}
-                          </span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-sky-500/30 bg-sky-500/5 px-3.5 py-2.5">
+                          <Pill className="h-4 w-4 text-sky-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Usos
+                            </span>
+                            <span className="font-mono text-sm font-bold text-sky-300 tabular-nums">
+                              {selectedItem.currentUses ?? selectedItem.maxUses}/
+                              {selectedItem.maxUses}
+                            </span>
+                          </div>
                         </div>
                       )}
+
                       {selectedItem.riskGrade !== undefined && (
-                        <div className="rounded-sm border border-[#22222A] bg-[#0D0D11] p-3">
-                          <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
-                            Grau de Risco
-                          </span>
-                          <span className="text-sm font-bold text-amber-300 tabular-nums">
-                            G.R. {selectedItem.riskGrade}
-                          </span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3.5 py-2.5">
+                          <Sparkles className="h-4 w-4 text-amber-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Grau de Risco
+                            </span>
+                            <span className="font-mono text-sm font-bold text-amber-300 tabular-nums">
+                              G.R. {selectedItem.riskGrade}
+                            </span>
+                          </div>
                         </div>
                       )}
                     </div>
 
-                    {/* Full Description */}
-                    <div className="space-y-1.5">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#8E8E9E] block">
+                    {/* Styled Description & Properties Card */}
+                    <div className="rounded-xl border border-slate-700/50 bg-[#1B2030] p-5 space-y-2.5">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 block">
                         Descrição & Propriedades
                       </span>
-                      <p className="text-[14px] leading-[1.65] text-[#D4D4D8]">
-                        {selectedItem.description}
+                      <p className="text-[14px] leading-relaxed text-slate-200 whitespace-pre-line">
+                        {renderHighlightedMechanics(selectedItem.description)}
                       </p>
                     </div>
 
                     {selectedItem.interactiveAction === "roll_fate_cube" && (
-                      <div className="space-y-2">
+                      <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-4 space-y-2">
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => setFateCubeRoll({ side: 1 + Math.floor(Math.random() * 6), d20: 1 + Math.floor(Math.random() * 20) })}
+                          onClick={() =>
+                            setFateCubeRoll({
+                              side: 1 + Math.floor(Math.random() * 6),
+                              d20: 1 + Math.floor(Math.random() * 20),
+                            })
+                          }
                         >
-                          <Dices className="mr-2 h-4 w-4" /> Rolar Cubo (1d6 + 1d20)
+                          <Dices className="h-4 w-4" /> Rolar Cubo (1d6 + 1d20)
                         </Button>
                         {fateCubeRoll && (
-                          <p className="text-xs text-violet-200" aria-live="polite">
-                            Lado {fateCubeRoll.side} — {(["Sangue", "Morte", "Conhecimento", "Energia", "Medo", "Bibliotecários"] as const)[fateCubeRoll.side - 1]} · d20 {fateCubeRoll.d20}: {fateCubeRoll.d20 % 2 === 0 ? "Sorte" : "Azar"}{fateCubeRoll.side === 6 && fateCubeRoll.d20 === 1 ? " · falha crítica do Cubo" : ""}{fateCubeRoll.side === 6 && fateCubeRoll.d20 === 20 ? " · dois sucessos automáticos" : ""}
+                          <p
+                            className="text-xs text-purple-200 font-medium"
+                            aria-live="polite"
+                          >
+                            Lado {fateCubeRoll.side} —{" "}
+                            {
+                              (
+                                [
+                                  "Sangue",
+                                  "Morte",
+                                  "Conhecimento",
+                                  "Energia",
+                                  "Medo",
+                                  "Bibliotecários",
+                                ] as const
+                              )[fateCubeRoll.side - 1]
+                            }{" "}
+                            · d20 {fateCubeRoll.d20}:{" "}
+                            {fateCubeRoll.d20 % 2 === 0 ? "Sorte" : "Azar"}
+                            {fateCubeRoll.side === 6 && fateCubeRoll.d20 === 1
+                              ? " · falha crítica do Cubo"
+                              : ""}
+                            {fateCubeRoll.side === 6 && fateCubeRoll.d20 === 20
+                              ? " · dois sucessos automáticos"
+                              : ""}
                           </p>
                         )}
                       </div>
                     )}
 
                     {selectedCatKey === "arma" && (
-                      <label className="flex items-center gap-2 rounded-sm border border-[#22222A] bg-[#0D0D11] px-3.5 py-2.5 text-xs text-[#D4D4D8] cursor-pointer">
+                      <label className="flex items-center gap-2.5 rounded-xl border border-slate-700/50 bg-[#1B2030] px-4 py-3 text-xs text-slate-200 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={alsoAddAttack}
                           onChange={(e) => setAlsoAddAttack(e.target.checked)}
+                          className="accent-indigo-500"
                         />
-                        <Swords className="h-3.5 w-3.5 text-[#8E8E9E]" />
-                        Cadastrar também como ataque rolável na aba{" "}
-                        <strong className="text-[#F4F4F5]">Combate</strong>
+                        <Swords className="h-4 w-4 text-rose-400 shrink-0" />
+                        <span>
+                          Cadastrar também como ataque rolável na aba{" "}
+                          <strong className="text-white">Combate</strong>
+                        </span>
                       </label>
                     )}
                   </div>
 
-                  {/* Sticky Action Footer */}
-                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-[#22222A] bg-[#0C0C10] px-6 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E]">
-                        QTD
+                  {/* Polished Sticky Footer with Quantity Stepper */}
+                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/60 bg-[#141824] px-6 py-3.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                        Quantidade
                       </span>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={99}
-                        value={addQuantity}
-                        onChange={(e) =>
-                          setAddQuantity(Math.max(1, Number(e.target.value) || 1))
-                        }
-                        className="h-8 w-16 font-mono text-xs text-center tabular-nums"
-                      />
+                      <div className="inline-flex items-center rounded-xl border border-slate-700 bg-[#1B2030] p-0.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAddQuantity((q) => Math.max(1, q - 1))
+                          }
+                          disabled={addQuantity <= 1}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700/60 hover:text-white disabled:opacity-35 transition-colors"
+                          aria-label="Diminuir quantidade"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="w-9 text-center font-mono text-sm font-bold text-slate-100 tabular-nums">
+                          {addQuantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAddQuantity((q) => Math.min(99, q + 1))
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700/60 hover:text-white transition-colors"
+                          aria-label="Aumentar quantidade"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -1000,17 +1232,16 @@ export function InventoryCatalogModal({
                       </Button>
                       <Button
                         variant="primary"
-                        size="sm"
+                        size="md"
                         onClick={handleAddSelected}
                       >
                         {justAddedId === selectedItem.id ? (
                           <>
-                            <Check className="h-3.5 w-3.5" /> Adicionado!
+                            <Check className="h-4 w-4" /> Adicionado!
                           </>
                         ) : (
                           <>
-                            <Plus className="h-3.5 w-3.5" /> Adicionar ao
-                            Inventário
+                            <Plus className="h-4 w-4" /> Adicionar ao Inventário
                           </>
                         )}
                       </Button>
@@ -1018,7 +1249,7 @@ export function InventoryCatalogModal({
                   </div>
                 </>
               ) : (
-                <div className="flex-1 flex items-center justify-center p-8 text-xs text-[#6E6E7E]">
+                <div className="flex-1 flex items-center justify-center p-8 text-xs text-slate-400">
                   Selecione um item à esquerda para ver detalhes completos.
                 </div>
               )}

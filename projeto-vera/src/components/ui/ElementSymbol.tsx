@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ShieldAlert } from "lucide-react";
 import type { ParanormalElement } from "@/types/ordem";
 import { ELEMENT_VISUALS } from "@/lib/ui-icons";
 import {
@@ -69,14 +70,55 @@ export function ElementSymbol({
   element,
   className,
   iconClassName,
+  colored = false,
 }: {
   element: ParanormalElement;
   className?: string;
   iconClassName?: string;
+  colored?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const symbol = ELEMENT_SYMBOLS[element];
   const Icon = ELEMENT_VISUALS[element].icon;
+
+  if (colored) {
+    if (symbol) {
+      const src = getGeneralSymbol(symbol, "dark");
+      return (
+        <span
+          role="img"
+          aria-label={`Símbolo de ${element}`}
+          className={cn(
+            "inline-block shrink-0 vera-element-mask",
+            `vera-element-mask-${symbol}`,
+            className
+          )}
+          style={{
+            maskImage: `url(${src})`,
+            WebkitMaskImage: `url(${src})`,
+            maskSize: "contain",
+            WebkitMaskSize: "contain",
+            maskRepeat: "no-repeat",
+            WebkitMaskRepeat: "no-repeat",
+            maskPosition: "center",
+            WebkitMaskPosition: "center",
+          }}
+        />
+      );
+    }
+
+    return (
+      <span
+        className={cn("inline-flex shrink-0 items-center justify-center", className)}
+        aria-label={element}
+      >
+        <ShieldAlert
+          aria-hidden="true"
+          className={cn("h-[80%] w-[80%] text-slate-400", iconClassName)}
+        />
+      </span>
+    );
+  }
 
   return (
     <span className={cn("inline-flex shrink-0 items-center justify-center", className)}>

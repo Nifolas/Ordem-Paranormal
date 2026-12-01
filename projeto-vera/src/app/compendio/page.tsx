@@ -12,8 +12,10 @@ import {
   ChevronRight,
   Compass,
   Dices,
+  Download,
   Flame,
   Heart,
+  Images,
   Layers,
   Search,
   Shield,
@@ -87,10 +89,19 @@ import {
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { ElementSymbol, GeneralSymbol, ThemedRitualSymbol } from "@/components/ui/ElementSymbol";
 import { BeginnerGuideContent } from "@/components/guide/BeginnerGuideModal";
+import { RitualVisualCard } from "@/components/sheet/RitualLibraryModal";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { Badge, Button, Card, Input, Modal } from "@/components/ui/primitives";
-import { getCreatureImage } from "@/lib/asset-map";
+import { getCreatureImage, getCreatureVariants } from "@/lib/asset-map";
+import {
+  groupBestiaryThreats,
+  matchesBestiaryGroupSearch,
+  type BestiaryGroup,
+} from "@/lib/bestiary-groups";
+import { getCreatureAppearance } from "@/data/creature-appearances";
+import { downloadTransparentImage, slugifyFilename } from "@/lib/token-download";
+import { CreatureArtPanel } from "@/components/bestiary/CreatureArtPanel";
 
 type HubSectionId =
   | "hub"
@@ -173,6 +184,7 @@ export default function CompendioHubPage() {
   );
   const [detailCurse, setDetailCurse] = useState<CurseDefinition | null>(null);
   const [detailThreat, setDetailThreat] = useState<Threat | null>(null);
+  const [detailThreatGroup, setDetailThreatGroup] = useState<BestiaryGroup | null>(null);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [fateCubeRoll, setFateCubeRoll] = useState<{ side: number; d20: number } | null>(null);
 
@@ -266,6 +278,11 @@ export default function CompendioHubPage() {
     return filterByEnabledSources([...threats, ...extra], enabledSources);
   }, [threats, enabledSources]);
 
+  const groupedThreats = useMemo(
+    () => groupBestiaryThreats(allThreats),
+    [allThreats]
+  );
+
   const navigateToSection = (next: HubSectionId) => {
     setSection(next);
     setSearch("");
@@ -331,7 +348,7 @@ export default function CompendioHubPage() {
       id: "bestiario",
       title: "Bestiário",
       subtitle: "Criaturas paranormais, Relíquias e ameaças da Realidade",
-      countLabel: `${allThreats.length} ameaças`,
+      countLabel: `${groupedThreats.length} ameaças`,
       icon: Skull,
       iconBoxCls: "border-rose-500/40 bg-rose-500/10 text-rose-300",
     },
@@ -1207,7 +1224,7 @@ export default function CompendioHubPage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {allRituals
               .filter((r) => {
                 if (
@@ -1223,67 +1240,13 @@ export default function CompendioHubPage() {
                   r.description.toLowerCase().includes(q)
                 );
               })
-              .map((ritual) => {
-                const vis =
-                  ELEMENT_VISUALS[ritual.element] ?? ELEMENT_VISUALS.Variável;
-                const Icon = vis.icon;
-
-                return (
-                  <button
-                    key={ritual.id}
-                    type="button"
-                    onClick={() => setDetailRitual(ritual)}
-                    className="group text-left"
-                  >
-                    <Card
-                      className={cn(
-                        "h-full p-4 space-y-3 transition-all hover:border-white/30 hover:bg-[#14141C]",
-                        vis.cardBorderCls
-                      )}
-                    >
-                      <div className="relative -mx-4 -mt-4 h-40 overflow-hidden bg-[#181C27]">
-                        <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-transparent" />
-                        <ThemedRitualSymbol ritual={ritual} className="relative z-10 mx-auto h-full w-full p-5" />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#181C27] to-transparent" />
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <div
-                          className={cn(
-                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border",
-                            vis.iconBoxCls
-                          )}
-                        >
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="font-display text-sm font-bold text-zinc-100 truncate group-hover:text-white">
-                              {ritual.name}
-                            </h3>
-                            <SourceBadge source={ritual.source} />
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                            <span
-                              className={cn(
-                                "rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
-                                vis.badgeCls
-                              )}
-                            >
-                              {ritual.element} · {ritual.circle}ºC
-                            </span>
-                            <Badge variant="outline" className="text-[10px]">
-                              {ritual.execution} · {ritual.range}
-                            </Badge>
-                          </div>
-                        </div>
-                      </div>
-                      <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-                        {ritual.description}
-                      </p>
-                    </Card>
-                  </button>
-                );
-              })}
+              .map((ritual) => (
+                <RitualVisualCard
+                  key={ritual.id}
+                  ritual={ritual}
+                  onClick={() => setDetailRitual(ritual)}
+                />
+              ))}
           </div>
         </div>
       )}
@@ -1634,7 +1597,7 @@ export default function CompendioHubPage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <h1 className="font-display text-2xl font-bold text-zinc-100">
-                Bestiário ({allThreats.length})
+                Bestiário ({groupedThreats.length})
               </h1>
               <p className="text-xs text-zinc-400 mt-0.5">
                 Criaturas do Outro Lado e ameaças da Realidade classificadas por{" "}
@@ -1671,7 +1634,7 @@ export default function CompendioHubPage() {
               <div>
                 <div className="text-xs font-bold text-zinc-100">Todas</div>
                 <div className="font-mono text-[10px] text-zinc-400">
-                  {allThreats.length}
+                  {groupedThreats.length}
                 </div>
               </div>
             </button>
@@ -1689,7 +1652,9 @@ export default function CompendioHubPage() {
               const vis = ELEMENT_VISUALS[el];
               const Icon = vis.icon;
               const active = bestiaryElementFilter === el;
-              const count = allThreats.filter((t) => t.element === el).length;
+              const count = groupedThreats.filter((g) =>
+                g.forms.some((f) => f.threat.element === el)
+              ).length;
 
               return (
                 <button
@@ -1727,24 +1692,28 @@ export default function CompendioHubPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {allThreats
-              .filter((t) => {
+            {groupedThreats
+              .map((group) => {
                 if (
                   bestiaryElementFilter !== "Todos" &&
-                  t.element !== bestiaryElementFilter
-                )
-                  return false;
-                if (!q) return true;
-                return (
-                  t.name.toLowerCase().includes(q) ||
-                  t.description.toLowerCase().includes(q) ||
-                  String(t.vd).includes(q)
-                );
+                  !group.forms.some((f) => f.threat.element === bestiaryElementFilter)
+                ) {
+                  return null;
+                }
+                const match = matchesBestiaryGroupSearch(group, q);
+                if (!match.matched) return null;
+                return { group, matchedFormId: match.matchedFormId };
               })
-              .map((threat) => {
+              .filter(
+                (
+                  entry
+                ): entry is { group: BestiaryGroup; matchedFormId: string | undefined } =>
+                  entry !== null
+              )
+              .map(({ group, matchedFormId }) => {
+                const threat = group.baseThreat;
                 const vis =
                   ELEMENT_VISUALS[threat.element] ?? ELEMENT_VISUALS.Sangue;
-                const Icon = vis.icon;
                 const elementAccent: Record<string, string> = {
                   Sangue: "#ef4444",
                   Morte: "#94a3b8",
@@ -1754,12 +1723,30 @@ export default function CompendioHubPage() {
                 };
                 const accent = elementAccent[threat.element] ?? "#818cf8";
 
+                const creatureImg = getCreatureImage(threat);
+                const creatureVariants = getCreatureVariants(threat);
+                const openGroupModal = () => {
+                  const initial =
+                    (matchedFormId
+                      ? group.forms.find((f) => f.threat.id === matchedFormId)?.threat
+                      : undefined) ?? group.baseThreat;
+                  setDetailThreatGroup(group);
+                  setDetailThreat(initial);
+                };
+
                 return (
-                  <button
-                    key={threat.id}
-                    type="button"
-                    onClick={() => setDetailThreat(threat)}
-                    className="group text-left"
+                  <div
+                    key={group.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={openGroupModal}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openGroupModal();
+                      }
+                    }}
+                    className="group text-left cursor-pointer"
                   >
                     <Card
                       className={cn(
@@ -1770,16 +1757,44 @@ export default function CompendioHubPage() {
                     >
                       <div className="relative -mx-4 -mt-4 h-44 overflow-hidden bg-[#181C27]">
                         <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${accent}35, transparent 72%)` }} />
-                        {getCreatureImage(threat) ? (
-                          <img src={getCreatureImage(threat)!} alt={threat.name} className="relative z-10 h-full w-full object-contain object-center p-2" />
+                        {creatureImg ? (
+                          <img src={creatureImg} alt={group.displayName} className="relative z-10 h-full w-full object-contain object-center p-2" />
                         ) : (
                           <ElementSymbol element={threat.element} className="relative z-10 mx-auto h-full w-36 opacity-70" iconClassName="text-white" />
                         )}
-                        <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5">
-                          {threat.vd >= 300 && <span title="Criatura de Calamidade" className="flex items-center gap-1 rounded-full border border-amber-300/30 bg-black/65 px-1.5 py-0.5 text-[9px] text-amber-100"><GeneralSymbol name="calamidade" className="h-4 w-4" /> CALAMIDADE</span>}
-                          <Badge variant="default" className="rounded-full bg-black/60 font-mono"><Skull className="h-3 w-3 text-rose-300" /> VD {threat.vd}</Badge>
+                        <div className="absolute right-3 top-3 z-20 flex items-center">
+                          <Badge variant="default" className="rounded-full border border-white/15 bg-black/75 px-2.5 py-0.5 font-mono text-zinc-100 shadow-sm">
+                            <Skull className="h-3 w-3 text-rose-300" /> VD {threat.vd}
+                          </Badge>
                         </div>
-                        <div className="absolute left-3 top-3 z-20"><ElementSymbol element={threat.element} className="h-8 w-8 rounded-full bg-black/40 p-1" iconClassName="text-white" /></div>
+                        {group.forms.length > 1 ? (
+                          <span className="absolute left-3 bottom-3 z-20 inline-flex items-center gap-1 rounded-full border border-indigo-400/35 bg-slate-950/80 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-200 backdrop-blur-sm">
+                            <Layers className="h-3 w-3 text-indigo-300" />
+                            <span>{group.forms.length} formas</span>
+                          </span>
+                        ) : creatureVariants.length > 1 ? (
+                          <span className="absolute left-3 bottom-3 z-20 inline-flex items-center gap-1 rounded-full border border-white/15 bg-slate-950/75 px-2 py-0.5 text-[10px] font-medium text-slate-200 backdrop-blur-sm">
+                            <Images className="h-3 w-3 text-indigo-300" />
+                            <span>{creatureVariants.length} versões</span>
+                          </span>
+                        ) : null}
+                        {creatureImg && (
+                          <button
+                            type="button"
+                            title="Baixar PNG sem fundo"
+                            aria-label={`Baixar PNG sem fundo de ${group.displayName}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void downloadTransparentImage(
+                                creatureImg,
+                                slugifyFilename(group.displayName.replace(/\([^)]*\)/g, "").trim())
+                              );
+                            }}
+                            className="absolute right-3 bottom-3 z-20 flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-slate-950/75 text-slate-200 backdrop-blur-sm transition-colors hover:border-indigo-400/60 hover:bg-indigo-500/80 hover:text-white"
+                          >
+                            <Download className="h-4 w-4" />
+                          </button>
+                        )}
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#181C27] to-transparent" />
                       </div>
                       <div className="flex items-start gap-3">
@@ -1789,17 +1804,16 @@ export default function CompendioHubPage() {
                             vis.iconBoxCls
                           )}
                         >
-                          <Icon className="h-5 w-5" />
+                          <ElementSymbol
+                            element={threat.element}
+                            colored
+                            className="h-6 w-6"
+                          />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="font-display text-sm font-bold text-zinc-100 truncate group-hover:text-white">
-                              {threat.name}
-                            </h3>
-                            <Badge variant="default" className="rounded-full font-mono">
-                              <Skull className="h-3 w-3 text-rose-300" /> VD {threat.vd}
-                            </Badge>
-                          </div>
+                          <h3 className="font-display text-sm font-bold text-zinc-100 truncate group-hover:text-white">
+                            {group.displayName}
+                          </h3>
                           <div className="flex flex-wrap items-center gap-1.5 mt-1">
                             <span
                               className={cn(
@@ -1816,15 +1830,14 @@ export default function CompendioHubPage() {
                           </div>
                         </div>
                       </div>
-                      <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-                        {threat.description ||
-                          `${threat.type} (${threat.size}) · ${threat.attacks.length} ataque(s) e ${threat.abilities.length} habilidade(s).`}
+                      <p className="line-clamp-2 text-sm text-slate-300/90 leading-relaxed">
+                        {getCreatureAppearance(threat)}
                       </p>
                       <div className="flex items-center justify-between border-t border-white/10 pt-2 text-xs font-semibold text-indigo-300">
                         <span>Ver ficha completa</span><ArrowRight className="h-4 w-4" />
                       </div>
                     </Card>
-                  </button>
+                  </div>
                 );
               })}
           </div>
@@ -2200,7 +2213,10 @@ export default function CompendioHubPage() {
       {/* Modal: Criatura do Bestiário (com ataques clicáveis) */}
       <Modal
         open={Boolean(detailThreat)}
-        onClose={() => setDetailThreat(null)}
+        onClose={() => {
+          setDetailThreat(null);
+          setDetailThreatGroup(null);
+        }}
         title={
           detailThreat
             ? `${detailThreat.name} — VD ${detailThreat.vd} (${detailThreat.element})`
@@ -2215,11 +2231,72 @@ export default function CompendioHubPage() {
       >
         {detailThreat && (
           <div className="space-y-4 text-xs">
-            {getCreatureImage(detailThreat) ? (
-              <button type="button" onClick={() => setLightboxImage(getCreatureImage(detailThreat))} className="block h-64 w-full overflow-hidden rounded-lg border border-white/10 bg-[#0D0D14]" aria-label={`Ampliar arte de ${detailThreat.name}`}>
-                <img src={getCreatureImage(detailThreat)!} alt={detailThreat.name} className="h-full w-full object-contain p-2" />
-              </button>
-            ) : <div className="flex h-40 items-center justify-center rounded-lg border border-white/10 bg-[#0D0D14]"><ElementSymbol element={detailThreat.element} className="h-32 w-32 opacity-70" iconClassName="text-white" /></div>}
+            {/* Seletor de Forma / Ficha (sincronizado com os status e tokens) */}
+            {detailThreatGroup && detailThreatGroup.forms.length > 1 && (
+              <div className="space-y-1.5 rounded-xl border border-slate-700/60 bg-[#1B2030] p-3">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Forma / Ficha ({detailThreatGroup.forms.length} variações)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {detailThreatGroup.forms.map((form) => {
+                    const active = form.threat.id === detailThreat.id;
+                    return (
+                      <button
+                        key={form.threat.id}
+                        type="button"
+                        onClick={() => setDetailThreat(form.threat)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all",
+                          active
+                            ? "border-indigo-400 bg-indigo-500/25 text-white shadow-sm"
+                            : "border-slate-700/70 bg-[#141824] text-slate-300 hover:border-slate-500 hover:text-white"
+                        )}
+                      >
+                        <span>{form.shortLabel}</span>
+                        <span className="font-mono text-[10px] text-amber-300">
+                          VD {form.threat.vd}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <CreatureArtPanel
+              threat={detailThreat}
+              group={detailThreatGroup ?? undefined}
+              activeFormId={detailThreat.id}
+              onSelectForm={(formId) => {
+                const found = detailThreatGroup?.forms.find(
+                  (f) => f.threat.id === formId
+                );
+                if (found) setDetailThreat(found.threat);
+              }}
+              onOpenLightbox={(src) => setLightboxImage(src)}
+            />
+            <div className="flex items-start gap-3 rounded-xl border border-slate-700/60 bg-[#1B2030] p-3.5">
+              <div
+                className={cn(
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+                  ELEMENT_VISUALS[detailThreat.element].iconBoxCls
+                )}
+              >
+                <ElementSymbol
+                  element={detailThreat.element}
+                  colored
+                  className="h-5 w-5"
+                />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Aparência
+                </span>
+                <p className="text-sm text-slate-200 leading-relaxed">
+                  {getCreatureAppearance(detailThreat)}
+                </p>
+              </div>
+            </div>
             <div className="grid grid-cols-3 gap-2.5 font-mono">
               <div className="rounded-md border border-white/10 bg-[#0D0D14] p-3">
                 <span className="text-[10px] text-rose-400 flex items-center gap-1">

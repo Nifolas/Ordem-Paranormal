@@ -27,10 +27,12 @@ export function AttributePentagram({
   attributes,
   onRollAttribute,
   onChangeAttribute,
+  footer,
 }: {
   attributes: Record<AttributeKey, number>;
   onRollAttribute: (key: AttributeKey) => void;
   onChangeAttribute: (key: AttributeKey, value: number) => void;
+  footer?: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
 
@@ -203,6 +205,10 @@ export function AttributePentagram({
           );
         })}
       </div>
+
+      {footer && (
+        <div className="mt-4 pt-3 border-t border-slate-700/50">{footer}</div>
+      )}
     </div>
   );
 }

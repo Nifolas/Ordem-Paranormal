@@ -11,6 +11,7 @@ import {
   Shield,
   Sparkles,
   Wand2,
+  Zap,
 } from "lucide-react";
 import type {
   AbilitySource,
@@ -38,11 +39,14 @@ import {
 } from "@/components/SourceToggles";
 import { checkPowerPrerequisites } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
-import { ELEMENT_VISUALS } from "@/lib/ui-icons";
+import { CLASS_VISUALS, ELEMENT_VISUALS } from "@/lib/ui-icons";
+import {
+  ElementSymbol,
+  GeneralSymbol,
+} from "@/components/ui/ElementSymbol";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { useAppStore } from "@/store/useAppStore";
 import {
-  Badge,
   Button,
   Input,
   Modal,
@@ -63,8 +67,47 @@ const PARANORMAL_ELEMENTS: ParanormalElement[] = [
   "Morte",
   "Conhecimento",
   "Energia",
-  "Variável",
+  "Medo",
 ];
+
+const ELEMENT_BANNER_GLOW: Record<ParanormalElement, string> = {
+  Sangue:
+    "radial-gradient(circle at 14% 50%, rgba(220, 38, 38, 0.24), transparent 64%)",
+  Morte:
+    "radial-gradient(circle at 14% 50%, rgba(161, 161, 170, 0.22), transparent 64%)",
+  Conhecimento:
+    "radial-gradient(circle at 14% 50%, rgba(234, 179, 8, 0.22), transparent 64%)",
+  Energia:
+    "radial-gradient(circle at 14% 50%, rgba(147, 51, 234, 0.24), transparent 64%)",
+  Medo:
+    "radial-gradient(circle at 14% 50%, rgba(226, 232, 240, 0.20), transparent 64%)",
+  Variável:
+    "radial-gradient(circle at 14% 50%, rgba(6, 182, 212, 0.22), transparent 64%)",
+  Realidade:
+    "radial-gradient(circle at 14% 50%, rgba(16, 185, 129, 0.20), transparent 64%)",
+};
+
+function getCostPillStyle(pw: PowerDefinition): {
+  label: string;
+  cls: string;
+} {
+  if (pw.peCost > 0) {
+    return {
+      label: `${pw.peCost} PE`,
+      cls: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+    };
+  }
+  if (/\breação\b/i.test(pw.description)) {
+    return {
+      label: "Reação",
+      cls: "border-cyan-500/40 bg-cyan-500/15 text-cyan-300",
+    };
+  }
+  return {
+    label: "Passiva",
+    cls: "border-slate-600/70 bg-slate-800/80 text-slate-300",
+  };
+}
 
 export function AbilitiesCatalogModal({
   open,
@@ -85,9 +128,13 @@ export function AbilitiesCatalogModal({
 
   const [tab, setTab] = useState<CatalogTab>("classe");
   const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<"todos" | ContentSource>("todos");
+  const [sourceFilter, setSourceFilter] = useState<"todos" | ContentSource>(
+    "todos"
+  );
   const [showSourcesPanel, setShowSourcesPanel] = useState(false);
-  const [elementFilter, setElementFilter] = useState<"todos" | ParanormalElement>("todos");
+  const [elementFilter, setElementFilter] = useState<
+    "todos" | ParanormalElement
+  >("todos");
   const [selectedPowerId, setSelectedPowerId] = useState<string | null>(null);
 
   // Custom ability form state
@@ -154,7 +201,13 @@ export function AbilitiesCatalogModal({
       return [...hbPowers, ...legacyAsPowers];
     }
     return [];
-  }, [tab, agent.classId, agent.enabledSources, homebrew.powers, homebrew.abilities]);
+  }, [
+    tab,
+    agent.classId,
+    agent.enabledSources,
+    homebrew.powers,
+    homebrew.abilities,
+  ]);
 
   const filteredList = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -247,14 +300,78 @@ export function AbilitiesCatalogModal({
     onClose();
   };
 
-  const tabs: { id: CatalogTab; label: string; icon: React.ReactNode }[] = [
-    { id: "classe", label: "Poderes de Classe", icon: <Shield className="h-3.5 w-3.5 text-amber-400" /> },
-    { id: "gerais", label: "Poderes Gerais", icon: <Compass className="h-3.5 w-3.5 text-sky-400" /> },
-    { id: "paranormais", label: "Paranormais", icon: <Wand2 className="h-3.5 w-3.5 text-purple-400" /> },
-    { id: "versatilidade", label: "Versatilidade / Outras", icon: <Layers className="h-3.5 w-3.5 text-emerald-400" /> },
-    { id: "homebrew", label: "Homebrew", icon: <Sparkles className="h-3.5 w-3.5 text-pink-400" /> },
-    { id: "custom", label: "Criar Custom", icon: <Plus className="h-3.5 w-3.5" /> },
+  const tabs: {
+    id: CatalogTab;
+    label: string;
+    icon: React.ReactNode;
+    activeCls: string;
+  }[] = [
+    {
+      id: "classe",
+      label: "Poderes de Classe",
+      icon: <Shield className="h-3.5 w-3.5 text-amber-400" />,
+      activeCls: "border-amber-400/70 bg-amber-500/15 text-white",
+    },
+    {
+      id: "gerais",
+      label: "Poderes Gerais",
+      icon: <Compass className="h-3.5 w-3.5 text-sky-400" />,
+      activeCls: "border-sky-400/70 bg-sky-500/15 text-white",
+    },
+    {
+      id: "paranormais",
+      label: "Paranormais",
+      icon: <Wand2 className="h-3.5 w-3.5 text-purple-400" />,
+      activeCls: "border-purple-400/70 bg-purple-500/15 text-white",
+    },
+    {
+      id: "versatilidade",
+      label: "Versatilidade / Outras",
+      icon: <Layers className="h-3.5 w-3.5 text-emerald-400" />,
+      activeCls: "border-emerald-400/70 bg-emerald-500/15 text-white",
+    },
+    {
+      id: "homebrew",
+      label: "Homebrew",
+      icon: <Sparkles className="h-3.5 w-3.5 text-pink-400" />,
+      activeCls: "border-pink-400/70 bg-pink-500/15 text-white",
+    },
+    {
+      id: "custom",
+      label: "Criar Custom",
+      icon: <Plus className="h-3.5 w-3.5 text-indigo-300" />,
+      activeCls: "border-indigo-400 bg-indigo-500/20 text-white",
+    },
   ];
+
+  const renderPowerIcon = (pw: PowerDefinition, size: "sm" | "lg" = "sm") => {
+    const dim = size === "lg" ? "h-9 w-9" : "h-5 w-5";
+    const icDim = size === "lg" ? "h-6 w-6" : "h-4 w-4";
+    if (pw.element) {
+      return <ElementSymbol element={pw.element} className={dim} />;
+    }
+    if (pw.classId && CLASS_VISUALS[pw.classId]) {
+      const ClsIcon = CLASS_VISUALS[pw.classId].icon;
+      return <ClsIcon className={icDim} />;
+    }
+    if (pw.category === "geral") {
+      return <Compass className={icDim} />;
+    }
+    return <Sparkles className={icDim} />;
+  };
+
+  const getPowerIconBoxCls = (pw: PowerDefinition) => {
+    if (pw.element && ELEMENT_STYLES[pw.element]) {
+      return ELEMENT_STYLES[pw.element].badge;
+    }
+    if (pw.classId && CLASS_VISUALS[pw.classId]) {
+      return CLASS_VISUALS[pw.classId].iconBoxCls;
+    }
+    if (pw.category === "geral") {
+      return "border-sky-500/35 bg-sky-500/10 text-sky-300";
+    }
+    return "border-indigo-500/35 bg-indigo-500/10 text-indigo-300";
+  };
 
   return (
     <Modal
@@ -262,41 +379,158 @@ export function AbilitiesCatalogModal({
       onClose={onClose}
       title="Catálogo de Habilidades & Poderes"
       description="Selecione uma categoria, inspecione pré-requisitos e efeitos completos no painel à direita e adicione à ficha."
-      maxWidth="max-w-4xl"
-      heightClass="h-[82vh]"
+      maxWidth="max-w-5xl w-[95vw]"
+      heightClass="h-[88vh]"
       noPadding
     >
-      <div className="flex flex-col h-full">
-        {/* Category Tab Strip */}
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#22222A] bg-[#0C0C10] px-4 py-2 shrink-0">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTab(t.id);
-                setSelectedPowerId(null);
-              }}
-              className={cn(
-                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-1.5 text-xs font-medium transition-colors border",
-                tab === t.id
-                  ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                  : "border-transparent text-[#8E8E9E] hover:text-[#D4D4D8] hover:bg-[#16161C]"
+      <div className="flex flex-col h-full min-h-0 bg-[#141824] overflow-x-hidden">
+        {/* Top Segmented Category Pills + Clean Filters */}
+        <div className="shrink-0 border-b border-slate-700/60 bg-[#141824] px-5 py-3.5 space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {tabs.map((t) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(t.id);
+                    setSelectedPowerId(null);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                    t.id === "custom" && !active && "border-dashed border-slate-600 text-indigo-300",
+                    active
+                      ? t.activeCls
+                      : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                  )}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {tab !== "custom" && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar poder, efeito ou pré-requisito..."
+                    className="h-9 pl-9 text-xs rounded-xl"
+                  />
+                </div>
+
+                <Select
+                  value={sourceFilter}
+                  onChange={(e) =>
+                    setSourceFilter(e.target.value as "todos" | ContentSource)
+                  }
+                  className="h-9 w-auto text-xs rounded-xl"
+                >
+                  <option value="todos">Todos os Livros</option>
+                  {OFFICIAL_SOURCES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {SOURCE_LABELS[s.id]}
+                    </option>
+                  ))}
+                  {COMMUNITY_SOURCES.filter((s) =>
+                    (agent.enabledSources ?? []).includes(s.id)
+                  ).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {SOURCE_LABELS[s.id]}
+                    </option>
+                  ))}
+                  <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
+                </Select>
+
+                {onUpdateSources && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSourcesPanel((v) => !v)}
+                    className={cn(
+                      "h-9 rounded-xl border px-3 font-mono text-[11px] transition-colors",
+                      showSourcesPanel
+                        ? "border-indigo-400 bg-indigo-500/20 text-white"
+                        : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                    )}
+                  >
+                    {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
+                  </button>
+                )}
+              </div>
+
+              {onUpdateSources && showSourcesPanel && (
+                <div className="rounded-xl border border-slate-700/60 bg-[#1B2030] p-3">
+                  <SourceToggleGroup
+                    compact
+                    enabled={agent.enabledSources}
+                    onToggle={(src) =>
+                      onUpdateSources((prev) => toggleSourceList(prev, src))
+                    }
+                    onSetCommunity={(on) =>
+                      onUpdateSources((prev) => setCommunityList(prev, on))
+                    }
+                  />
+                </div>
               )}
-            >
-              {t.icon}
-              {t.label}
-            </button>
-          ))}
+
+              {/* 5 Elements Quick Pills when on Paranormais */}
+              {tab === "paranormais" && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setElementFilter("todos")}
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                      elementFilter === "todos"
+                        ? "border-indigo-400 bg-indigo-500/20 text-white"
+                        : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:text-white"
+                    )}
+                  >
+                    Todos Elementos
+                  </button>
+                  {PARANORMAL_ELEMENTS.map((el) => {
+                    const st = ELEMENT_STYLES[el];
+                    const ev = ELEMENT_VISUALS[el];
+                    const ElIcon = ev.icon;
+                    const active = elementFilter === el;
+                    return (
+                      <button
+                        key={el}
+                        type="button"
+                        onClick={() =>
+                          setElementFilter(active ? "todos" : el)
+                        }
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                          active
+                            ? st.badge
+                            : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:text-white"
+                        )}
+                      >
+                        <ElIcon className={cn("h-3 w-3", ev.iconColor)} />
+                        {el}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {tab === "custom" ? (
           <form
             onSubmit={handleCreateCustom}
-            className="flex-1 overflow-y-auto p-6 max-w-2xl space-y-4"
+            className="flex-1 overflow-y-auto overflow-x-hidden p-6 max-w-2xl space-y-4"
           >
             <div>
-              <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+              <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                 Nome da Habilidade *
               </label>
               <Input
@@ -307,9 +541,9 @@ export function AbilitiesCatalogModal({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Categoria
                 </label>
                 <Select
@@ -325,7 +559,7 @@ export function AbilitiesCatalogModal({
                 </Select>
               </div>
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Elemento (Opcional)
                 </label>
                 <Select
@@ -343,7 +577,7 @@ export function AbilitiesCatalogModal({
                 </Select>
               </div>
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Custo PE
                 </label>
                 <Input
@@ -357,7 +591,7 @@ export function AbilitiesCatalogModal({
             </div>
 
             <div>
-              <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+              <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                 Descrição / Efeito Base *
               </label>
               <Textarea
@@ -371,7 +605,7 @@ export function AbilitiesCatalogModal({
 
             {cSource === "Paranormal" && (
               <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
+                <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                   Efeito de Afinidade (NEX 50%+, opcional)
                 </label>
                 <Textarea
@@ -383,7 +617,7 @@ export function AbilitiesCatalogModal({
               </div>
             )}
 
-            <label className="inline-flex items-center gap-2 text-xs text-[#D4D4D8] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={cTranscender}
@@ -392,7 +626,7 @@ export function AbilitiesCatalogModal({
               Conta como Transcender (reduz ganho de SAN máxima do nível)
             </label>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#22222A]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-700/60">
               <Button variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
@@ -403,238 +637,196 @@ export function AbilitiesCatalogModal({
           </form>
         ) : (
           /* 2-Column Master-Detail Browser */
-          <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[44%_56%]">
-            {/* Left: Filterable Navigable List */}
-            <div className="flex flex-col min-h-0 border-b md:border-b-0 md:border-r border-[#22222A] bg-[#101014]">
-              <div className="p-3.5 border-b border-[#22222A] space-y-2.5 shrink-0">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E7E]" />
-                  <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Buscar poder ou pré-requisito..."
-                    className="h-8 pl-8 text-xs"
-                  />
+          <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-slate-700/60 overflow-hidden">
+            {/* Left Power List */}
+            <div className="w-full md:w-[340px] lg:w-[370px] shrink-0 overflow-y-auto overflow-x-hidden p-3 space-y-2 bg-[#141824]">
+              {filteredList.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-700/60 bg-[#1B2030] p-8 text-center text-xs text-slate-400">
+                  Nenhum poder encontrado para os filtros aplicados.
                 </div>
+              ) : (
+                filteredList.map((pw) => {
+                  const active = selectedPower?.id === pw.id;
+                  const req = checkPowerPrerequisites(agent, pw.prerequisites);
+                  const hasIt = agent.abilities.some(
+                    (a) => a.name.toLowerCase() === pw.name.toLowerCase()
+                  );
+                  const elStyle = pw.element ? ELEMENT_STYLES[pw.element] : null;
+                  const costPill = getCostPillStyle(pw);
 
-                {/* Source Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1">
-                  {(
-                    [
-                      "todos",
-                      ...OFFICIAL_SOURCES.map((s) => s.id),
-                      ...COMMUNITY_SOURCES.filter((s) =>
-                        (agent.enabledSources ?? []).includes(s.id)
-                      ).map((s) => s.id),
-                      "homebrew",
-                    ] as const
-                  ).map((src) => (
+                  return (
                     <button
-                      key={src}
+                      key={pw.id}
                       type="button"
-                      onClick={() => setSourceFilter(src)}
+                      onClick={() => setSelectedPowerId(pw.id)}
                       className={cn(
-                        "rounded-sm border px-2 py-0.5 font-mono text-[10px] transition-colors",
-                        sourceFilter === src
-                          ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                          : "border-[#22222A] bg-[#09090B] text-[#8E8E9E] hover:text-[#D4D4D8]"
+                        "group relative flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all overflow-hidden",
+                        active
+                          ? "bg-[#232A3E] border-indigo-400/70 shadow-md"
+                          : "bg-[#1B2030] border-slate-700/50 hover:border-slate-500/80 hover:bg-[#202638]"
                       )}
                     >
-                      {src === "todos" ? "Todos Livros" : SOURCE_LABELS[src]}
-                    </button>
-                  ))}
-                  {onUpdateSources && (
-                    <button
-                      type="button"
-                      onClick={() => setShowSourcesPanel((v) => !v)}
-                      className={cn(
-                        "ml-auto rounded-sm border px-2 py-0.5 font-mono text-[10px] transition-colors",
-                        showSourcesPanel
-                          ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                          : "border-[#32323E] bg-[#141419] text-[#A1A1AA] hover:text-[#F4F4F5]"
-                      )}
-                    >
-                      {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
-                    </button>
-                  )}
-                </div>
-
-                {onUpdateSources && showSourcesPanel && (
-                  <div className="rounded-sm border border-[#22222A] bg-[#0C0C10] p-2.5">
-                    <SourceToggleGroup
-                      compact
-                      enabled={agent.enabledSources}
-                      onToggle={(src) =>
-                        onUpdateSources((prev) => toggleSourceList(prev, src))
-                      }
-                      onSetCommunity={(on) =>
-                        onUpdateSources((prev) => setCommunityList(prev, on))
-                      }
-                    />
-                  </div>
-                )}
-
-                {/* Element Filter Pills (when on Paranormais) */}
-                {tab === "paranormais" && (
-                  <div className="flex flex-wrap gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setElementFilter("todos")}
-                      className={cn(
-                        "rounded-sm border px-2 py-0.5 font-mono text-[10px]",
-                        elementFilter === "todos"
-                          ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                          : "border-[#22222A] bg-[#09090B] text-[#8E8E9E]"
-                      )}
-                    >
-                      Todos
-                    </button>
-                    {PARANORMAL_ELEMENTS.map((el) => {
-                      const st = ELEMENT_STYLES[el];
-                      const ev = ELEMENT_VISUALS[el];
-                      const ElIcon = ev.icon;
-                      return (
-                        <button
-                          key={el}
-                          type="button"
-                          onClick={() => setElementFilter(el)}
+                      {active && (
+                        <span
                           className={cn(
-                            "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[10px] transition-colors",
-                            elementFilter === el
-                              ? st.badge
-                              : "border-[#22222A] bg-[#09090B] text-[#8E8E9E] hover:text-[#D4D4D8]"
+                            "absolute inset-y-0 left-0 w-1 rounded-l-xl",
+                            elStyle ? elStyle.dot : "bg-indigo-400"
                           )}
-                        >
-                          <ElIcon className={cn("h-3 w-3", ev.iconColor)} />
-                          {el}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                        />
+                      )}
 
-              {/* Power List */}
-              <div className="flex-1 overflow-y-auto divide-y divide-[#1A1A22]">
-                {filteredList.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-[#6E6E7E]">
-                    Nenhum poder encontrado para os filtros aplicados.
-                  </div>
-                ) : (
-                  filteredList.map((pw) => {
-                    const active = selectedPower?.id === pw.id;
-                    const req = checkPowerPrerequisites(agent, pw.prerequisites);
-                    const hasIt = agent.abilities.some(
-                      (a) => a.name.toLowerCase() === pw.name.toLowerCase()
-                    );
-                    const elStyle = pw.element ? ELEMENT_STYLES[pw.element] : null;
-
-                    return (
-                      <button
-                        key={pw.id}
-                        type="button"
-                        onClick={() => setSelectedPowerId(pw.id)}
+                      {/* Left Thematic Icon */}
+                      <div
                         className={cn(
-                          "w-full text-left px-4 py-3 transition-colors border-l-[3px] flex items-center justify-between gap-2",
-                          elStyle ? elStyle.borderLeft : "border-l-transparent",
-                          active
-                            ? "bg-[#16161C]"
-                            : "bg-transparent hover:bg-[#14141A]"
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+                          getPowerIconBoxCls(pw)
                         )}
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={cn(
-                                "text-sm font-medium truncate",
-                                active ? "text-[#F4F4F5]" : "text-[#D4D4D8]"
-                              )}
-                            >
-                              {pw.name}
-                            </span>
-                            <SourceBadge source={pw.source} />
-                            {hasIt && (
-                              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 mt-0.5 font-mono text-[10px] text-[#8E8E9E]">
-                            <span>{SOURCE_LABELS[pw.source]}</span>
-                            {pw.classId && tab === "versatilidade" && (
-                              <span className="uppercase">{pw.classId}</span>
-                            )}
-                            {pw.prerequisites && (
-                              <span
-                                className={
-                                  req.met ? "text-emerald-400" : "text-amber-400"
-                                }
-                              >
-                                {req.met ? "✓ REQ" : "⚠ REQ"}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <span className="font-mono text-[10px] text-[#8E8E9E] shrink-0">
-                          {pw.peCost > 0 ? `${pw.peCost} PE` : "PASSIVA"}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            {/* Right: Reading & Preview Panel */}
-            <div className="flex flex-col min-h-0 bg-[#0C0C10]">
-              {selectedPower ? (
-                <>
-                  <div className="flex-1 overflow-y-auto p-6 space-y-5">
-                    <div className="space-y-2 border-b border-[#22222A] pb-4">
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
-                        <Badge variant="default">
-                          {SOURCE_LABELS[selectedPower.source]}
-                        </Badge>
-                        {selectedPower.classId && (
-                          <Badge variant="outline">
-                            {selectedPower.classId}
-                          </Badge>
-                        )}
-                        {selectedPower.element && (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5",
-                              ELEMENT_STYLES[selectedPower.element].badge
-                            )}
-                          >
-                            {selectedPower.element}
-                          </span>
-                        )}
-                        <Badge variant="outline">
-                          {selectedPower.peCost > 0
-                            ? `${selectedPower.peCost} PE`
-                            : "PASSIVA"}
-                        </Badge>
+                        {renderPowerIcon(pw, "sm")}
                       </div>
 
-                      <h3 className="font-display text-xl font-bold text-[#F4F4F5] tracking-tight">
-                        {selectedPower.name}
-                      </h3>
+                      {/* Center Title + Subtitle */}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="truncate text-sm font-semibold text-slate-100 leading-tight">
+                            {pw.name}
+                          </span>
+                          {hasIt && (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400 leading-none">
+                          <span className="truncate">
+                            {SOURCE_LABELS[pw.source]}
+                          </span>
+                          <SourceBadge source={pw.source} />
+                          {pw.prerequisites && (
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold",
+                                req.met
+                                  ? "bg-emerald-500/15 text-emerald-300"
+                                  : "bg-amber-500/15 text-amber-300"
+                              )}
+                            >
+                              {req.met ? "✓ Cumpre" : `⚠ Requer`}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Right Cost Pill */}
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold",
+                          costPill.cls
+                        )}
+                      >
+                        {costPill.label}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Right Detail Panel */}
+            <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[#141824] overflow-hidden">
+              {selectedPower ? (
+                <>
+                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5 sm:p-6 space-y-5">
+                    {/* Header Banner */}
+                    <div
+                      className="relative flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-2xl border border-slate-700/60 bg-[#1B2030] p-5 overflow-hidden"
+                      style={{
+                        backgroundImage: selectedPower.element
+                          ? ELEMENT_BANNER_GLOW[selectedPower.element]
+                          : "radial-gradient(circle at 14% 50%, rgba(99, 102, 241, 0.18), transparent 64%)",
+                      }}
+                    >
+                      {/* Discreet Transcendence watermark for paranormal powers */}
+                      {selectedPower.category === "paranormal" && (
+                        <div className="pointer-events-none absolute -right-4 -bottom-4 opacity-[0.07]">
+                          <GeneralSymbol
+                            name="transcendencia"
+                            className="h-32 w-32"
+                          />
+                        </div>
+                      )}
+
+                      <div
+                        className={cn(
+                          "relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border shadow-inner",
+                          getPowerIconBoxCls(selectedPower)
+                        )}
+                      >
+                        {renderPowerIcon(selectedPower, "lg")}
+                      </div>
+
+                      <div className="relative z-10 min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                            {SOURCE_LABELS[selectedPower.source]}
+                          </span>
+                          {selectedPower.classId && (
+                            <span className="inline-flex items-center rounded-full border border-slate-600/70 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium capitalize text-slate-200">
+                              {selectedPower.classId}
+                            </span>
+                          )}
+                          {selectedPower.element && (
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase",
+                                ELEMENT_STYLES[selectedPower.element].badge
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "h-1.5 w-1.5 rounded-full",
+                                  ELEMENT_STYLES[selectedPower.element].dot
+                                )}
+                              />
+                              {selectedPower.element}
+                            </span>
+                          )}
+                          {(() => {
+                            const costPill = getCostPillStyle(selectedPower);
+                            return (
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold",
+                                  costPill.cls
+                                )}
+                              >
+                                {selectedPower.peCost > 0 && (
+                                  <Zap className="h-3 w-3" />
+                                )}
+                                {costPill.label}
+                              </span>
+                            );
+                          })()}
+                        </div>
+
+                        <h3 className="font-display text-2xl font-bold tracking-tight text-slate-100 leading-tight">
+                          {selectedPower.name}
+                        </h3>
+                      </div>
                     </div>
 
-                    {/* Prerequisite Check Box */}
+                    {/* Prerequisite Banner */}
                     {selectedPower.prerequisites && (
                       <div
                         className={cn(
-                          "rounded-sm border px-3.5 py-2.5 flex items-start gap-2.5 text-xs",
+                          "rounded-xl border px-4 py-3 flex items-start gap-3 text-xs",
                           prereqCheck.met
-                            ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-300"
-                            : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+                            : "border-amber-500/35 bg-amber-500/10 text-amber-200"
                         )}
                       >
                         {prereqCheck.met ? (
-                          <Check className="h-4 w-4 shrink-0 mt-0.5" />
+                          <Check className="h-4 w-4 shrink-0 mt-0.5 text-emerald-400" />
                         ) : (
-                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
                         )}
                         <div className="space-y-0.5">
                           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider">
@@ -649,24 +841,39 @@ export function AbilitiesCatalogModal({
                       </div>
                     )}
 
-                    {/* Effect Description */}
-                    <div className="space-y-2">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8E9E] block">
-                        EFEITO BASE
+                    {/* Efeito Base Card */}
+                    <div className="rounded-xl border border-slate-700/50 bg-[#1B2030] p-5 space-y-2.5">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 block">
+                        Efeito Base
                       </span>
-                      <p className="text-[14px] leading-[1.7] text-[#D4D4D8]">
+                      <p className="text-[14px] leading-relaxed text-slate-200 whitespace-pre-line">
                         {selectedPower.description}
                       </p>
                     </div>
 
-                    {/* Affinity Block */}
+                    {/* Afinidade Card (NEX 50%+) */}
                     {selectedPower.affinityDescription && (
-                      <div className="rounded-sm border border-[#22222A] border-l-[3px] border-l-amber-400 bg-[#101014] p-4 space-y-1.5">
-                        <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-300">
-                          <Sparkles className="h-3 w-3" />{" "}
-                          <TermTooltip term="Afinidade" label="AFINIDADE (NEX 50%+)" />
+                      <div
+                        className={cn(
+                          "rounded-xl border bg-[#1B2030] p-5 space-y-2",
+                          selectedPower.element
+                            ? ELEMENT_STYLES[selectedPower.element].border
+                            : "border-amber-400/40"
+                        )}
+                        style={{
+                          backgroundImage: selectedPower.element
+                            ? ELEMENT_BANNER_GLOW[selectedPower.element]
+                            : undefined,
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-amber-300">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <TermTooltip
+                            term="Afinidade"
+                            label="Afinidade (NEX 50%+)"
+                          />
                         </div>
-                        <p className="text-[14px] leading-[1.65] text-[#D4D4D8]">
+                        <p className="text-[14px] leading-relaxed text-slate-200 whitespace-pre-line">
                           {selectedPower.affinityDescription}
                         </p>
                       </div>
@@ -674,25 +881,41 @@ export function AbilitiesCatalogModal({
                   </div>
 
                   {/* Sticky Add Footer */}
-                  <div className="border-t border-[#22222A] bg-[#101014] px-6 py-4 flex items-center justify-between gap-3 shrink-0">
-                    <span className="font-mono text-[11px] text-[#8E8E9E]">
-                      {alreadyHasSelected
-                        ? "Já presente na ficha (pode adicionar novamente se acumulável)"
-                        : selectedPower.name.toLowerCase().startsWith("transcender")
-                        ? "Reduz automaticamente o ganho de SAN deste NEX"
-                        : "Pronto para integrar à ficha"}
-                    </span>
-                    <Button
-                      variant="primary"
-                      size="md"
-                      onClick={() => handleConfirmAdd(selectedPower)}
-                    >
-                      <Plus className="h-4 w-4" /> Adicionar à Ficha
-                    </Button>
+                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/60 bg-[#141824] px-6 py-4">
+                    <div className="flex items-center gap-2 text-xs">
+                      {alreadyHasSelected ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 font-medium text-emerald-300">
+                          <Check className="h-3.5 w-3.5" /> Já está na ficha
+                        </span>
+                      ) : selectedPower.name
+                          .toLowerCase()
+                          .startsWith("transcender") ? (
+                        <span className="text-amber-300 font-mono text-[11px]">
+                          Reduz automaticamente o ganho de SAN deste NEX
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 font-mono text-[11px]">
+                          Pronto para adicionar à ficha
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button variant="outline" size="sm" onClick={onClose}>
+                        Fechar
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="md"
+                        onClick={() => handleConfirmAdd(selectedPower)}
+                      >
+                        <Plus className="h-4 w-4" /> Adicionar à Ficha
+                      </Button>
+                    </div>
                   </div>
                 </>
               ) : (
-                <div className="flex-1 flex items-center justify-center p-8 text-xs text-[#6E6E7E]">
+                <div className="flex-1 flex items-center justify-center p-8 text-xs text-slate-400">
                   Selecione um poder na lista ao lado para inspecionar os detalhes.
                 </div>
               )}

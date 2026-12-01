@@ -77,6 +77,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { AbilitiesTab } from "./AbilitiesTab";
 import { AlliesTab } from "./AlliesTab";
 import { InventoryTab } from "./InventoryTab";
+import { RitualLibraryModal } from "./RitualLibraryModal";
 import { SkillsColumn } from "./SkillsColumn";
 import {
   Badge,
@@ -204,11 +205,6 @@ export function RightTabsColumn({
     {}
   );
   const [ritModalOpen, setRitModalOpen] = useState(false);
-  const [ritSearch, setRitSearch] = useState("");
-  const [ritSourceFilter, setRitSourceFilter] = useState<
-    "todos" | ContentSource
-  >("todos");
-  const [showRitSourcesPanel, setShowRitSourcesPanel] = useState(false);
   const [costPrompt, setCostPrompt] = useState<ParanormalCostPrompt | null>(
     null
   );
@@ -2126,181 +2122,14 @@ export function RightTabsColumn({
         </form>
       </Modal>
 
-      {/* ================= MODAL: APRENDER RITUAL ================= */}
-      <Modal
+      {/* ================= MODAL: APRENDER RITUAL (GRADE 3 COLUNAS + DETALHES) ================= */}
+      <RitualLibraryModal
         open={ritModalOpen}
         onClose={() => setRitModalOpen(false)}
-        title={`Biblioteca de Rituais (${allLibraryRituals.length})`}
-        maxWidth="max-w-3xl"
-      >
-        <div className="space-y-3.5">
-          <div className="flex items-center gap-2 border-b border-white/10 pb-2 text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-500">
-            <GeneralSymbol name="sigilos" className="h-6 w-6 opacity-80" />
-            Biblioteca · Sigilos
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E7E]" />
-              <Input
-                value={ritSearch}
-                onChange={(e) => setRitSearch(e.target.value)}
-                placeholder="Buscar ritual por nome, elemento ou círculo..."
-                className="pl-9"
-              />
-            </div>
-            <Select
-              value={ritSourceFilter}
-              onChange={(e) =>
-                setRitSourceFilter(e.target.value as "todos" | ContentSource)
-              }
-              className="h-9 w-auto text-xs"
-            >
-              <option value="todos">Todas as Fontes</option>
-              {OFFICIAL_SOURCES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {SOURCE_LABELS[s.id]}
-                </option>
-              ))}
-              {COMMUNITY_SOURCES.filter((s) =>
-                (agent.enabledSources ?? []).includes(s.id)
-              ).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {SOURCE_LABELS[s.id]}
-                </option>
-              ))}
-              <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
-            </Select>
-            <button
-              type="button"
-              onClick={() => setShowRitSourcesPanel((v) => !v)}
-              className={cn(
-                "h-9 rounded-sm border px-2.5 font-mono text-[10px] transition-colors",
-                showRitSourcesPanel
-                  ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                  : "border-[#32323E] bg-[#141419] text-[#A1A1AA] hover:text-[#F4F4F5]"
-              )}
-            >
-              {showRitSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
-            </button>
-          </div>
-          {showRitSourcesPanel && (
-            <div className="rounded-sm border border-[#22222A] bg-[#0C0C10] p-2.5">
-              <SourceToggleGroup
-                compact
-                enabled={agent.enabledSources}
-                onToggle={(src) =>
-                  onUpdate((prev) => ({
-                    ...prev,
-                    enabledSources: toggleSourceList(prev.enabledSources, src),
-                  }))
-                }
-                onSetCommunity={(on) =>
-                  onUpdate((prev) => ({
-                    ...prev,
-                    enabledSources: setCommunityList(prev.enabledSources, on),
-                  }))
-                }
-              />
-            </div>
-          )}
-          <div className="max-h-[60vh] overflow-y-auto space-y-2 pr-1">
-            {allLibraryRituals
-              .filter((r) => {
-                if (
-                  ritSourceFilter !== "todos" &&
-                  (r.source ?? "livro_basico") !== ritSourceFilter
-                ) {
-                  return false;
-                }
-                const q = ritSearch.trim().toLowerCase();
-                if (!q) return true;
-                return (
-                  r.name.toLowerCase().includes(q) ||
-                  r.element.toLowerCase().includes(q) ||
-                  `${r.circle}º`.includes(q)
-                );
-              })
-              .map((rit) => {
-                const alreadyKnown = agent.rituals.some((x) => x.id === rit.id);
-                const st = ELEMENT_STYLES[rit.element];
-                const hasSup = hasSuperiorForm(rit);
-                return (
-                  <div
-                    key={rit.id}
-                    className={cn(
-                      "flex items-start justify-between gap-3 rounded-md border border-[#22222A] border-l-[3px] bg-[#0D0D11] p-3.5",
-                      st.borderLeft
-                    )}
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-display text-sm font-bold text-[#F4F4F5]">
-                          <span className="inline-flex items-center gap-2">
-                            <ThemedRitualSymbol ritual={rit} className="h-8 w-8 rounded border border-white/10 bg-black/20 p-1" />
-                            {rit.name}
-                          </span>
-                        </span>
-                        <SourceBadge source={rit.source} />
-                        {rit.isCorrentesDaRealidade && (
-                          <Badge
-                            variant="purple"
-                            className="font-mono text-[9px]"
-                          >
-                            CORRENTES DA REALIDADE
-                          </Badge>
-                        )}
-                        {hasSup && (
-                          <Badge
-                            variant="warning"
-                            className="font-mono text-[9px]"
-                          >
-                            {rit.isSuperior ? "SUPERIOR" : "+ SUPERIOR"}
-                          </Badge>
-                        )}
-                        <span
-                          className={cn(
-                            "rounded-sm border px-1.5 py-0.5 font-mono text-[10px]",
-                            st.badge
-                          )}
-                        >
-                          {rit.element}
-                        </span>
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {rit.circle}ºC · {rit.peCost} PE
-                        </Badge>
-                      </div>
-                      <p className="text-[13px] leading-relaxed text-[#A1A1AA]">
-                        {rit.description}
-                      </p>
-                    </div>
-                    <Button
-                      size="xs"
-                      variant={alreadyKnown ? "secondary" : "primary"}
-                      disabled={alreadyKnown}
-                      className="shrink-0"
-                      onClick={() =>
-                        onUpdate((prev) => ({
-                          ...prev,
-                          rituals: [rit, ...prev.rituals],
-                        }))
-                      }
-                    >
-                      {alreadyKnown ? (
-                        <>
-                          <Check className="h-3 w-3" /> Conhecido
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-3 w-3" /> Aprender
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                );
-              })}
-          </div>
-        </div>
-      </Modal>
+        agent={agent}
+        allLibraryRituals={allLibraryRituals}
+        onUpdate={onUpdate}
+      />
 
       {/* ================= MODAL: CUSTO DO PARANORMAL ================= */}
       <Modal

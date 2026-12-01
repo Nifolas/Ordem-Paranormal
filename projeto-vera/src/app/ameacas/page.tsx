@@ -4,9 +4,11 @@ import React, { useMemo, useState } from "react";
 import {
   Crown,
   Dices,
+  Download,
   Edit3,
   Eye,
   Heart,
+  Images,
   Plus,
   Search,
   Send,
@@ -32,7 +34,12 @@ import {
 import { rollDiceFormula, rollOrdemTest } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { ELEMENT_VISUALS } from "@/lib/ui-icons";
-import { GeneralSymbol } from "@/components/ui/ElementSymbol";
+import { ElementSymbol, GeneralSymbol } from "@/components/ui/ElementSymbol";
+import { getCreatureImage, getCreatureVariants } from "@/lib/asset-map";
+import { groupBestiaryThreats } from "@/lib/bestiary-groups";
+import { getCreatureAppearance } from "@/data/creature-appearances";
+import { downloadTransparentImage, slugifyFilename } from "@/lib/token-download";
+import { CreatureArtPanel } from "@/components/bestiary/CreatureArtPanel";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import type {
   AgentAlly,
@@ -154,9 +161,24 @@ export default function AmeacasPage() {
     );
   }, [threats, enabledSources]);
 
+  const groupedCombinedThreats = useMemo(
+    () => groupBestiaryThreats(combinedThreats),
+    [combinedThreats]
+  );
+
   const detailThreat = useMemo(
     () => combinedThreats.find((t) => t.id === detailThreatId) ?? null,
     [combinedThreats, detailThreatId]
+  );
+
+  const detailThreatGroup = useMemo(
+    () =>
+      detailThreatId
+        ? groupedCombinedThreats.find((g) =>
+            g.forms.some((f) => f.threat.id === detailThreatId)
+          ) ?? null
+        : null,
+    [groupedCombinedThreats, detailThreatId]
   );
 
   const variantCount = useMemo(
@@ -450,6 +472,8 @@ export default function AmeacasPage() {
             <div className="grid gap-5 lg:grid-cols-2">
               {visibleRelics.map((relic) => {
                 const st = ELEMENT_STYLES[relic.element];
+                const relicImg = getCreatureImage(relic);
+                const relicVariants = getCreatureVariants(relic);
                 return (
                   <Card
                     key={relic.id}
@@ -459,21 +483,54 @@ export default function AmeacasPage() {
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Crown className={cn("h-4 w-4", st.text)} />
-                          <h3 className="text-lg font-bold text-zinc-50">
-                            {relic.name}
-                          </h3>
-                          <SourceBadge source={relic.source} />
-                          <span
-                            className={cn(
-                              "rounded border px-2 py-0.5 text-[11px] font-semibold uppercase",
-                              st.badge
+                      <div className="flex items-start gap-3 min-w-0">
+                        {relicImg && (
+                          <div className="relative h-16 w-16 shrink-0">
+                            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0D0D14] p-1">
+                              <img
+                                src={relicImg}
+                                alt={relic.name}
+                                className="h-full w-full object-contain"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              title="Baixar PNG sem fundo"
+                              aria-label={`Baixar PNG sem fundo de ${relic.name}`}
+                              onClick={() =>
+                                void downloadTransparentImage(
+                                  relicImg,
+                                  slugifyFilename(relic.name.replace(/\([^)]*\)/g, "").trim())
+                                )
+                              }
+                              className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-slate-950/85 text-slate-200 backdrop-blur-sm hover:border-indigo-400/60 hover:bg-indigo-500 hover:text-white transition-colors"
+                            >
+                              <Download className="h-3 w-3" />
+                            </button>
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Crown className={cn("h-4 w-4 shrink-0", st.text)} />
+                            <h3 className="text-lg font-bold text-zinc-50">
+                              {relic.name}
+                            </h3>
+                            <SourceBadge source={relic.source} />
+                            <span
+                              className={cn(
+                                "rounded border px-2 py-0.5 text-[11px] font-semibold uppercase",
+                                st.badge
+                              )}
+                            >
+                              {relic.element}
+                            </span>
+                            {relicVariants.length > 1 && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-slate-900/80 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                                <Images className="h-3 w-3 text-indigo-300" />
+                                {relicVariants.length} versões
+                              </span>
                             )}
-                          >
-                            {relic.element}
-                          </span>
+                          </div>
                         </div>
                       </div>
                       <Button
@@ -656,9 +713,53 @@ export default function AmeacasPage() {
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="relative h-14 w-14 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setDetailThreatId(threat.id)}
+                      className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0D0D14] p-1 hover:border-white/25 transition-colors"
+                      aria-label={`Ver arte de ${threat.name}`}
+                    >
+                      {getCreatureImage(threat) ? (
+                        <img
+                          src={getCreatureImage(threat)!}
+                          alt={threat.name}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <ElementSymbol
+                          element={threat.element}
+                          className="h-9 w-9 opacity-75"
+                          iconClassName="text-white"
+                        />
+                      )}
+                    </button>
+                    {getCreatureImage(threat) && (
+                      <button
+                        type="button"
+                        title="Baixar PNG sem fundo"
+                        aria-label={`Baixar PNG sem fundo de ${threat.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void downloadTransparentImage(
+                            getCreatureImage(threat)!,
+                            slugifyFilename(threat.name.replace(/\([^)]*\)/g, "").trim())
+                          );
+                        }}
+                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-slate-950/85 text-slate-200 backdrop-blur-sm hover:border-indigo-400/60 hover:bg-indigo-500 hover:text-white transition-colors"
+                      >
+                        <Download className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Skull className={cn("h-4 w-4", st.text)} />
+                    <ElementSymbol
+                      element={threat.element}
+                      colored
+                      className="h-5 w-5"
+                    />
                     <button
                       type="button"
                       onClick={() => setDetailThreatId(threat.id)}
@@ -699,6 +800,7 @@ export default function AmeacasPage() {
                   <p className="text-xs text-zinc-400 mt-1">
                     {threat.type} • {threat.size} • Deslocamento {threat.displacement}
                   </p>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
@@ -1338,6 +1440,64 @@ export default function AmeacasPage() {
       >
         {detailThreat && (
           <div className="space-y-4 text-xs">
+            {detailThreatGroup && detailThreatGroup.forms.length > 1 && (
+              <div className="space-y-1.5 rounded-xl border border-slate-700/60 bg-[#1B2030] p-3">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Forma / Ficha ({detailThreatGroup.forms.length} variações)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {detailThreatGroup.forms.map((f) => {
+                    const active = f.threat.id === detailThreat.id;
+                    return (
+                      <button
+                        key={f.threat.id}
+                        type="button"
+                        onClick={() => setDetailThreatId(f.threat.id)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all",
+                          active
+                            ? "border-indigo-400 bg-indigo-500/25 text-white shadow-sm"
+                            : "border-slate-700/70 bg-[#141824] text-slate-300 hover:border-slate-500 hover:text-white"
+                        )}
+                      >
+                        <span>{f.shortLabel}</span>
+                        <span className="font-mono text-[10px] text-amber-300">
+                          VD {f.threat.vd}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <CreatureArtPanel
+              threat={detailThreat}
+              group={detailThreatGroup ?? undefined}
+              activeFormId={detailThreat.id}
+              onSelectForm={(formId) => setDetailThreatId(formId)}
+            />
+            <div className="flex items-start gap-3 rounded-xl border border-slate-700/60 bg-[#1B2030] p-3.5">
+              <div
+                className={cn(
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+                  ELEMENT_VISUALS[detailThreat.element].iconBoxCls
+                )}
+              >
+                <ElementSymbol
+                  element={detailThreat.element}
+                  colored
+                  className="h-5 w-5"
+                />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Aparência
+                </span>
+                <p className="text-sm text-slate-200 leading-relaxed">
+                  {getCreatureAppearance(detailThreat)}
+                </p>
+              </div>
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 <SourceBadge source={detailThreat.source} />

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -244,47 +244,187 @@ export const Select = React.forwardRef<
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState({ top: 0, left: 0, width: 240, maxHeight: 256 });
-  const options = React.Children.toArray(children).filter(React.isValidElement).map((child) => child as React.ReactElement<{value?: string | number; children?: React.ReactNode; disabled?: boolean}>);
+  const [position, setPosition] = useState({
+    top: 0,
+    left: 0,
+    minWidth: 240,
+    maxHeight: 280,
+  });
+
+  const options = React.Children.toArray(children)
+    .filter(React.isValidElement)
+    .map(
+      (child) =>
+        child as React.ReactElement<{
+          value?: string | number;
+          children?: React.ReactNode;
+          disabled?: boolean;
+        }>
+    );
   const triggerProps = props as unknown as React.ButtonHTMLAttributes<HTMLButtonElement>;
   const selectedValue = String(value ?? defaultValue ?? "");
-  const selected = options.find((option) => String(option.props.value ?? "") === selectedValue) ?? options[0];
-  const openMenu = () => {
-    if (!triggerRef.current || disabled) return;
+  const selected =
+    options.find((option) => String(option.props.value ?? "") === selectedValue) ??
+    options[0];
+
+  const computePosition = useCallback(() => {
+    if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const maxHeight = Math.max(120, Math.min(256, window.innerHeight - 24));
-    const top = rect.bottom + 6 + maxHeight > window.innerHeight ? Math.max(8, rect.top - maxHeight - 6) : rect.bottom + 6;
-    setPosition({ top, left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)), width: rect.width, maxHeight });
+    const viewportMargin = 12;
+    const minWidth = Math.max(rect.width, 240);
+    const maxAllowedWidth = Math.min(320, window.innerWidth - viewportMargin * 2);
+    const measuredWidth = menuRef.current
+      ? Math.min(menuRef.current.getBoundingClientRect().width, maxAllowedWidth)
+      : Math.min(Math.max(minWidth, 260), maxAllowedWidth);
+
+    let left = rect.left;
+    if (left + measuredWidth > window.innerWidth - viewportMargin) {
+      left = Math.max(viewportMargin, rect.right - measuredWidth);
+    }
+    left = Math.max(
+      viewportMargin,
+      Math.min(left, window.innerWidth - measuredWidth - viewportMargin)
+    );
+
+    const spaceBelow = window.innerHeight - rect.bottom - viewportMargin - 6;
+    const spaceAbove = rect.top - viewportMargin - 6;
+    const openUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(
+      120,
+      Math.min(280, openUpward ? spaceAbove : spaceBelow)
+    );
+    const measuredHeight = menuRef.current
+      ? Math.min(menuRef.current.scrollHeight + 12, maxHeight)
+      : maxHeight;
+    const top = openUpward
+      ? Math.max(viewportMargin, rect.top - measuredHeight - 6)
+      : Math.min(
+          window.innerHeight - viewportMargin - measuredHeight,
+          rect.bottom + 6
+        );
+
+    setPosition({ top, left, minWidth, maxHeight });
+  }, []);
+
+  const toggleMenu = () => {
+    if (!triggerRef.current || disabled) return;
+    if (!open) {
+      computePosition();
+    }
     setOpen((current) => !current);
   };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    computePosition();
+  }, [open, computePosition]);
+
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (!triggerRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
+      if (!triggerRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+        setOpen(false);
+      }
     };
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const onScrollOrResize = () => computePosition();
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    return () => { document.removeEventListener("pointerdown", onPointerDown); document.removeEventListener("keydown", onKeyDown); };
-  }, [open]);
-  const choose = (option: React.ReactElement<{value?: string | number; children?: React.ReactNode}>) => {
+    window.addEventListener("resize", onScrollOrResize);
+    window.addEventListener("scroll", onScrollOrResize, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onScrollOrResize);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+    };
+  }, [open, computePosition]);
+
+  const choose = (
+    option: React.ReactElement<{
+      value?: string | number;
+      children?: React.ReactNode;
+    }>
+  ) => {
     const nextValue = String(option.props.value ?? "");
-    onChange?.({ target: { value: nextValue, name: name ?? "" } } as React.ChangeEvent<HTMLSelectElement>);
+    onChange?.({
+      target: { value: nextValue, name: name ?? "" },
+    } as React.ChangeEvent<HTMLSelectElement>);
     setOpen(false);
   };
-  return <>
-    <button ref={triggerRef} id={id} type="button" role="combobox" aria-expanded={open} aria-haspopup="listbox" disabled={disabled} onClick={(event) => { openMenu(); onClick?.(event as unknown as React.MouseEvent<HTMLSelectElement>); }} className={cn("flex h-10 w-full items-center justify-between gap-3 rounded-lg border border-slate-600/60 bg-[#1B202E] px-3 text-left text-sm text-[#F4F4F5] shadow-sm transition-colors hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50", className)} {...triggerProps}>
-      <span className="min-w-0 truncate">{selected?.props.children ?? "Selecione"}</span><ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
-    </button>
-    {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="listbox" style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }} className="fixed z-[100] overflow-y-auto rounded-lg border border-slate-600/70 bg-[#1B202E] p-1.5 text-[#F4F4F5] shadow-2xl">
-      {options.map((option, index) => {
-        const optionValue = String(option.props.value ?? "");
-        const isSelected = optionValue === selectedValue;
-        return <button key={`${optionValue}-${index}`} type="button" role="option" aria-selected={isSelected} disabled={option.props.disabled} onClick={() => choose(option)} className={cn("flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-white/10 disabled:opacity-40", isSelected && "bg-indigo-500/15 text-indigo-100")}><span>{option.props.children}</span>{isSelected && <Check className="h-4 w-4 shrink-0 text-indigo-300" />}</button>;
-      })}
-    </div>, document.body)}
-  </>;
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        disabled={disabled}
+        onClick={(event) => {
+          toggleMenu();
+          onClick?.(event as unknown as React.MouseEvent<HTMLSelectElement>);
+        }}
+        className={cn(
+          "flex h-10 w-full items-center justify-between gap-3 rounded-lg border border-slate-600/60 bg-[#1B202E] px-3 text-left text-sm text-[#F4F4F5] shadow-sm transition-colors hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50",
+          className
+        )}
+        {...triggerProps}
+      >
+        <span className="min-w-0 truncate">{selected?.props.children ?? "Selecione"}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+      </button>
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            style={{
+              top: position.top,
+              left: position.left,
+              minWidth: position.minWidth,
+              width: "max-content",
+              maxWidth: "min(320px, calc(100vw - 24px))",
+              maxHeight: position.maxHeight,
+            }}
+            className="fixed z-[110] overflow-y-auto overflow-x-hidden vera-dropdown-scroll rounded-xl border border-slate-600/70 bg-[#1B202E] p-1.5 text-[#F4F4F5] shadow-2xl"
+          >
+            {options.map((option, index) => {
+              const optionValue = String(option.props.value ?? "");
+              const isSelected = optionValue === selectedValue;
+              return (
+                <button
+                  key={`${optionValue}-${index}`}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  disabled={option.props.disabled}
+                  onClick={() => choose(option)}
+                  className={cn(
+                    "flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:bg-white/10 disabled:opacity-40",
+                    isSelected && "bg-indigo-500/15 text-indigo-100"
+                  )}
+                >
+                  <span className="min-w-0 truncate whitespace-nowrap">
+                    {option.props.children}
+                  </span>
+                  {isSelected && (
+                    <Check className="h-4 w-4 shrink-0 text-indigo-300" />
+                  )}
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
+    </>
+  );
 });
 Select.displayName = "Select";
 
@@ -327,12 +467,12 @@ export function Modal({
     >
       <div
         className={cn(
-          "w-full rounded-md bg-[#101014] border border-[#32323E] shadow-2xl overflow-hidden flex flex-col animate-slide-up-fade",
+          "w-full rounded-2xl bg-[#141824] border border-slate-700/60 shadow-2xl overflow-hidden flex flex-col animate-slide-up-fade",
           maxWidth,
           heightClass
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#22222A] bg-[#0C0C10] px-5 py-4 shrink-0">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-700/60 bg-[#141824] px-5 py-4 shrink-0">
           <div>
             <h2 className="font-display text-base font-semibold tracking-tight text-[#F4F4F5]">
               {title}

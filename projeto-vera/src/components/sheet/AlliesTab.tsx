@@ -1,21 +1,28 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   ChevronDown,
   ChevronUp,
+  Crosshair,
   Dices,
   Heart,
+  HeartPulse,
   PawPrint,
   Plus,
+  Search,
   Shield,
   Sparkles,
   Swords,
   Trash2,
   Upload,
   Users,
+  Wand2,
+  Wrench,
+  Zap,
 } from "lucide-react";
 import type {
   Agent,
@@ -46,6 +53,55 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 
+function formatShortBookLabel(label: string): string {
+  const normalized = label.trim();
+  if (/sobrevivendo ao horror/i.test(normalized)) return "SaH";
+  if (/livro b[aá]sico/i.test(normalized)) return "Livro Básico";
+  if (/arquivos secretos/i.test(normalized)) {
+    return normalized.replace(/arquivos secretos/i, "Arq. Secretos");
+  }
+  if (/grim[oó]rio/i.test(normalized)) return "Grimório";
+  return normalized;
+}
+
+function getAllyProfileVisual(tpl: AllyTemplateDefinition) {
+  const text = `${tpl.id} ${tpl.name} ${tpl.bonusSummary} ${tpl.abilityName}`.toLowerCase();
+  if (tpl.kind === "pet") {
+    return {
+      icon: PawPrint,
+      boxCls: "border-amber-500/35 bg-amber-500/15 text-amber-300",
+    };
+  }
+  if (/socorrista|m[eé]dic|cur|sa[uú]de|enferm/.test(text)) {
+    return {
+      icon: HeartPulse,
+      boxCls: "border-emerald-500/35 bg-emerald-500/15 text-emerald-300",
+    };
+  }
+  if (/ac[oó]lito|agatha|labirinto|ocult|ritual|esp[ií]rito|paranormal/.test(text)) {
+    return {
+      icon: Wand2,
+      boxCls: "border-purple-500/35 bg-purple-500/15 text-purple-300",
+    };
+  }
+  if (/guerrilheiro|jonas|tuco|atirador|ataque|dano|combate|luta|pontaria|aguiar|dalmo/.test(text)) {
+    return {
+      icon: Crosshair,
+      boxCls: "border-rose-500/35 bg-rose-500/15 text-rose-300",
+    };
+  }
+  if (/faz_tudo|faz-tudo|drone|tecnolog|utilit[aá]rio|espi[aã]o|inteligente|mec[aâ]nic/.test(text)) {
+    return {
+      icon: Wrench,
+      boxCls: "border-sky-500/35 bg-sky-500/15 text-sky-300",
+    };
+  }
+  return {
+    icon: Users,
+    boxCls: "border-indigo-500/35 bg-indigo-500/15 text-indigo-300",
+  };
+}
+
 export function AlliesTab({
   agent,
   onUpdate,
@@ -63,6 +119,9 @@ export function AlliesTab({
   const [selectedTemplateId, setSelectedTemplateId] = useState<
     AllyTemplateId | "custom"
   >("acolito");
+  const [allySearch, setAllySearch] = useState("");
+  const [allyKindFilter, setAllyKindFilter] = useState<"todos" | "aliado" | "pet">("todos");
+  const [allySourceFilter, setAllySourceFilter] = useState<string>("todos");
   const [customName, setCustomName] = useState("");
   const [chosenSkills, setChosenSkills] = useState<SkillKey[]>([]);
   const [customKind, setCustomKind] = useState<AllyType>("aliado");
@@ -82,8 +141,36 @@ export function AlliesTab({
     (t) => t.id === selectedTemplateId
   );
 
+  const sourceOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: { raw: string; short: string }[] = [];
+    for (const tpl of ALLY_TEMPLATES) {
+      if (!seen.has(tpl.sourceLabel)) {
+        seen.add(tpl.sourceLabel);
+        list.push({ raw: tpl.sourceLabel, short: formatShortBookLabel(tpl.sourceLabel) });
+      }
+    }
+    return list;
+  }, []);
+
+  const filteredTemplates = useMemo(() => {
+    const q = allySearch.trim().toLowerCase();
+    return ALLY_TEMPLATES.filter((tpl) => {
+      if (allyKindFilter !== "todos" && tpl.kind !== allyKindFilter) return false;
+      if (allySourceFilter !== "todos" && tpl.sourceLabel !== allySourceFilter) return false;
+      if (q) {
+        const hay = `${tpl.name} ${tpl.bonusSummary} ${tpl.abilityName} ${tpl.abilityDescription} ${tpl.sourceLabel}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allySearch, allyKindFilter, allySourceFilter]);
+
   const resetModal = () => {
     setSelectedTemplateId("acolito");
+    setAllySearch("");
+    setAllyKindFilter("todos");
+    setAllySourceFilter("todos");
     setCustomName("");
     setChosenSkills([]);
     setCustomKind("aliado");
@@ -614,306 +701,568 @@ export function AlliesTab({
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         title="Adicionar Aliado ou Pet"
-        description="Selecione um modelo oficial ou configure um aliado/companheiro customizado."
-        maxWidth="max-w-2xl"
+        description="Selecione um modelo oficial de aliado/companheiro ou configure um personagem customizado."
+        maxWidth="max-w-5xl w-[95vw]"
+        heightClass="h-[88vh]"
+        noPadding
       >
-        <form onSubmit={handleAddAlly} className="space-y-4">
-          {/* Template Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {ALLY_TEMPLATES.map((tpl) => {
-              const active = selectedTemplateId === tpl.id;
-              return (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedTemplateId(tpl.id);
-                    setChosenSkills([]);
-                  }}
-                  className={cn(
-                    "rounded-sm border p-3 text-left transition-colors",
-                    active
-                      ? "border-[#F4F4F5] bg-[#16161C]"
-                      : "border-[#22222A] bg-[#0D0D11] hover:border-[#32323E]"
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-xs font-bold text-[#F4F4F5]">
-                      {tpl.name}
-                    </span>
-                    <span className="font-mono text-[9px] uppercase text-[#8E8E9E]">
-                      {tpl.sourceLabel}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#A1A1AA] mt-1 leading-snug">
-                    {tpl.bonusSummary}
-                  </p>
-                  <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[10px]">
-                    <span className="text-amber-300/90">
-                      {tpl.abilityName}{" "}
-                      {tpl.abilityPeCost > 0
-                        ? `(${tpl.abilityPeCost} PE)`
-                        : "(Livre)"}
-                    </span>
-                    {tpl.defaultCombatStats && (
-                      <span className="text-[#8E8E9E]">
-                        PV {tpl.defaultCombatStats.petPv} · DEF{" "}
-                        {tpl.defaultCombatStats.petDefense}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => setSelectedTemplateId("custom")}
-              className={cn(
-                "sm:col-span-2 rounded-sm border border-dashed p-3 text-left transition-colors",
-                selectedTemplateId === "custom"
-                  ? "border-[#F4F4F5] bg-[#16161C]"
-                  : "border-[#32323E] bg-[#0D0D11] hover:border-[#525266]"
-              )}
-            >
-              <span className="font-display text-xs font-bold text-[#F4F4F5]">
-                + Criar Aliado / Pet Customizado
-              </span>
-              <p className="text-[11px] text-[#8E8E9E] mt-0.5">
-                Defina nome, bônus de perícia, habilidade ativa e custo de PE livremente.
-              </p>
-            </button>
-          </div>
-
-          {/* Name */}
-          <div>
-            <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-              Nome do Aliado / Pet{" "}
-              {selectedTemplateId === "custom" ? "*" : "(opcional)"}
-            </label>
-            <Input
-              required={selectedTemplateId === "custom"}
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-              placeholder={
-                activeTemplate
-                  ? `Ex: ${activeTemplate.name} (ou nome próprio)`
-                  : "Ex: Rex, Dr. Helena, Informante..."
-              }
-            />
-          </div>
-
-          {/* Skill Choice for Faz-Tudo / Companheiro Animal */}
-          {activeTemplate?.requiresSkillChoice && (
-            <div className="space-y-2 rounded-sm border border-[#22222A] bg-[#0B0B0F] p-3">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#D4D4D8]">
-                  {activeTemplate.requiresSkillChoice.prompt}
-                </span>
-                <span className="font-mono text-[10px] text-[#8E8E9E]">
-                  {chosenSkills.length}/
-                  {activeTemplate.requiresSkillChoice.maxCount ??
-                    activeTemplate.requiresSkillChoice.count}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-                {SKILLS_LIST.filter(
-                  (s) =>
-                    !activeTemplate.requiresSkillChoice?.exclude?.includes(s.key)
-                ).map((sk) => {
-                  const selected = chosenSkills.includes(sk.key);
-                  return (
-                    <button
-                      key={sk.key}
-                      type="button"
-                      onClick={() =>
-                        toggleChosenSkill(
-                          sk.key,
-                          activeTemplate.requiresSkillChoice?.maxCount ??
-                            activeTemplate.requiresSkillChoice?.count ??
-                            1
-                        )
-                      }
-                      className={cn(
-                        "rounded-sm border px-2 py-1 text-[11px] transition-colors",
-                        selected
-                          ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5] font-semibold"
-                          : "border-[#22222A] bg-[#09090B] text-[#8E8E9E] hover:text-[#D4D4D8]"
-                      )}
-                    >
-                      {selected && <Check className="inline h-3 w-3 mr-1" />}
-                      {sk.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Custom ability text for Companheiro Animal */}
-          {selectedTemplateId === "companheiro_animal" && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                  Nome da Habilidade do Pet
-                </label>
-                <Input
-                  value={customAbilityName}
-                  onChange={(e) => setCustomAbilityName(e.target.value)}
-                  placeholder="Ex: Faro Aguçado, Investida..."
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                  Descrição da Habilidade (opcional)
-                </label>
-                <Textarea
-                  rows={2}
-                  value={customAbilityDesc}
-                  onChange={(e) => setCustomAbilityDesc(e.target.value)}
-                  placeholder="Efeito ao gastar 1 PE..."
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Full Custom Fields */}
-          {selectedTemplateId === "custom" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-sm border border-[#22222A] bg-[#0B0B0F] p-3">
-              <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                  Tipo
-                </label>
-                <Select
-                  value={customKind}
-                  onChange={(e) => setCustomKind(e.target.value as AllyType)}
-                >
-                  <option value="aliado">Aliado</option>
-                  <option value="pet">Pet / Companheiro</option>
-                </Select>
-              </div>
-              <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                  Bônus Automático em Perícia (opc.)
-                </label>
-                <div className="flex gap-1.5">
-                  <Select
-                    value={customFlatSkill}
-                    onChange={(e) =>
-                      setCustomFlatSkill(e.target.value as SkillKey | "")
-                    }
-                    className="flex-1"
+        <form
+          onSubmit={handleAddAlly}
+          className="flex h-full min-h-0 flex-col bg-[#141824] overflow-x-hidden"
+        >
+          {/* Sticky Top Filter & Action Bar */}
+          <div className="shrink-0 border-b border-slate-700/60 bg-[#141824]/95 px-5 py-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              {/* Type Filter Pills */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedTemplateId !== "custom" ? (
+                  <>
+                    {(
+                      [
+                        { id: "todos", label: "Todos", icon: Users },
+                        { id: "aliado", label: "Aliados", icon: Shield },
+                        { id: "pet", label: "Pets / Animais", icon: PawPrint },
+                      ] as const
+                    ).map((pill) => {
+                      const PillIcon = pill.icon;
+                      const active = allyKindFilter === pill.id;
+                      const count =
+                        pill.id === "todos"
+                          ? ALLY_TEMPLATES.length
+                          : ALLY_TEMPLATES.filter((t) => t.kind === pill.id).length;
+                      return (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          onClick={() => setAllyKindFilter(pill.id)}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all",
+                            active
+                              ? "border-indigo-400/70 bg-indigo-500/20 text-indigo-200 shadow-sm"
+                              : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                          )}
+                        >
+                          <PillIcon className="h-3.5 w-3.5" />
+                          <span>{pill.label}</span>
+                          <span
+                            className={cn(
+                              "rounded-full px-1.5 py-0.5 font-mono text-[10px]",
+                              active
+                                ? "bg-indigo-400/25 text-indigo-100"
+                                : "bg-slate-800 text-slate-400"
+                            )}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTemplateId("acolito")}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-[#1B2030] px-3.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-indigo-400/70 hover:text-white transition-colors"
                   >
-                    <option value="">Nenhum</option>
-                    {SKILLS_LIST.map((s) => (
-                      <option key={s.key} value={s.key}>
-                        {s.name}
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Voltar aos Modelos Oficiais
+                  </button>
+                )}
+              </div>
+
+              {/* Create Custom Button */}
+              {selectedTemplateId !== "custom" && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTemplateId("custom")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-indigo-400/60 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 hover:border-indigo-300 transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Criar Custom
+                </button>
+              )}
+            </div>
+
+            {/* Search + Book Dropdown (hidden in custom mode) */}
+            {selectedTemplateId !== "custom" && (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    value={allySearch}
+                    onChange={(e) => setAllySearch(e.target.value)}
+                    placeholder="Buscar aliado, pet, habilidade ou bônus..."
+                    className="h-10 rounded-xl border-slate-700/70 bg-[#1B2030] pl-9 text-sm text-white placeholder:text-slate-400 focus:border-indigo-400"
+                  />
+                </div>
+                <div className="sm:w-56 shrink-0">
+                  <Select
+                    value={allySourceFilter}
+                    onChange={(e) => setAllySourceFilter(e.target.value)}
+                    className="h-10 rounded-xl border-slate-700/70 bg-[#1B2030] text-xs"
+                  >
+                    <option value="todos">Todos os Livros</option>
+                    {sourceOptions.map((src) => (
+                      <option key={src.raw} value={src.raw}>
+                        {src.short}
                       </option>
                     ))}
                   </Select>
-                  <Input
-                    type="number"
-                    value={customFlatValue}
-                    onChange={(e) =>
-                      setCustomFlatValue(Number(e.target.value) || 0)
-                    }
-                    className="w-16 font-mono text-center"
-                  />
                 </div>
               </div>
-              <div className="sm:col-span-2">
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                  Resumo do Bônus Passivo
-                </label>
-                <Input
-                  value={customBonusSummary}
-                  onChange={(e) => setCustomBonusSummary(e.target.value)}
-                  placeholder="Ex: +2 em Investigação e acesso a arquivos locais"
-                />
-              </div>
-              <div>
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                  Nome da Habilidade
-                </label>
-                <Input
-                  value={customAbilityName}
-                  onChange={(e) => setCustomAbilityName(e.target.value)}
-                  placeholder="Ex: Cobertura Tática"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                    Custo ({resUnit})
-                  </label>
-                  <Input
-                    type="number"
-                    min={0}
-                    value={customAbilityCost}
-                    onChange={(e) =>
-                      setCustomAbilityCost(
-                        Math.max(0, Number(e.target.value) || 0)
-                      )
-                    }
-                    className="font-mono"
-                  />
+            )}
+          </div>
+
+          {/* Scrollable Body */}
+          {selectedTemplateId !== "custom" ? (
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5">
+              {filteredTemplates.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700/70 bg-[#1B2030]/60 py-14 px-6 text-center">
+                  <Users className="h-8 w-8 text-slate-500 mb-2.5" />
+                  <p className="text-sm font-semibold text-slate-200">
+                    Nenhum aliado ou pet encontrado
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Tente ajustar a busca, o filtro de tipo ou o livro selecionado.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAllySearch("");
+                      setAllyKindFilter("todos");
+                      setAllySourceFilter("todos");
+                    }}
+                    className="mt-4 rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-indigo-400 hover:text-white transition-colors"
+                  >
+                    Limpar filtros
+                  </button>
                 </div>
-                <div>
-                  <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                    Dado (opc.)
-                  </label>
-                  <Input
-                    value={customAbilityFormula}
-                    onChange={(e) => setCustomAbilityFormula(e.target.value)}
-                    placeholder="1d6, 1d8+1"
-                    className="font-mono"
-                  />
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {filteredTemplates.map((tpl) => {
+                    const active = selectedTemplateId === tpl.id;
+                    const visual = getAllyProfileVisual(tpl);
+                    const ProfileIcon = visual.icon;
+                    const shortBook = formatShortBookLabel(tpl.sourceLabel);
+
+                    return (
+                      <div
+                        key={tpl.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => {
+                          setSelectedTemplateId(tpl.id);
+                          setChosenSkills([]);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedTemplateId(tpl.id);
+                            setChosenSkills([]);
+                          }
+                        }}
+                        className={cn(
+                          "group relative flex flex-col justify-between gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer hover:-translate-y-0.5",
+                          active
+                            ? "border-indigo-400 bg-[#232A3E] shadow-lg shadow-indigo-950/40 ring-1 ring-indigo-400/40"
+                            : "border-slate-700/60 bg-[#1B2030] hover:border-indigo-400/60 hover:bg-[#1F2537]"
+                        )}
+                      >
+                        {/* Top Row: Avatar + Title + Book Pill */}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={cn(
+                                "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
+                                visual.boxCls
+                              )}
+                            >
+                              <ProfileIcon className="h-5 w-5" />
+                            </div>
+                            <div className="min-w-0">
+                              <h4 className="text-base font-bold text-white leading-snug truncate">
+                                {tpl.name}
+                              </h4>
+                              <span className="text-[11px] font-medium text-slate-400">
+                                {tpl.kind === "pet" ? "Pet / Companheiro" : "Aliado"}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="shrink-0 whitespace-nowrap rounded-full border border-slate-700 bg-slate-800/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                            {shortBook}
+                          </span>
+                        </div>
+
+                        {/* Passive Bonus */}
+                        <div className="space-y-1">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Bônus Passivo
+                          </span>
+                          <p className="text-sm text-slate-300 leading-relaxed">
+                            {tpl.bonusSummary}
+                          </p>
+                        </div>
+
+                        {/* Active Ability Highlight Bar */}
+                        <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200 min-w-0">
+                              <Zap className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                              <span className="truncate">{tpl.abilityName}</span>
+                            </span>
+                            <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
+                              {tpl.abilityPeCost > 0
+                                ? `${tpl.abilityPeCost} ${resUnit}`
+                                : "Livre"}
+                            </span>
+                          </div>
+                          {tpl.abilityDescription && (
+                            <p className="mt-1 text-[11px] text-amber-100/75 leading-snug line-clamp-2">
+                              {tpl.abilityDescription}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Footer: Combat Stats (if any) + Select Pill */}
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-700/40">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {tpl.defaultCombatStats ? (
+                              <>
+                                <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-300">
+                                  <Heart className="h-3 w-3" />
+                                  PV {tpl.defaultCombatStats.petPv}
+                                </span>
+                                <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-300">
+                                  <Shield className="h-3 w-3" />
+                                  DEF {tpl.defaultCombatStats.petDefense}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-[11px] text-slate-500">
+                                {tpl.requiresSkillChoice
+                                  ? "Requer escolha de perícia"
+                                  : "Pronto para adicionar"}
+                              </span>
+                            )}
+                          </div>
+
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+                              active
+                                ? "bg-indigo-500 text-white"
+                                : "bg-slate-800 text-slate-300 group-hover:bg-indigo-500/20 group-hover:text-indigo-200"
+                            )}
+                          >
+                            {active ? (
+                              <>
+                                <Check className="h-3.5 w-3.5" />
+                                Selecionado
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="h-3.5 w-3.5" />
+                                Selecionar
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-              <div className="sm:col-span-2">
-                <label className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] block mb-1">
-                  Descrição da Habilidade
-                </label>
-                <Textarea
-                  rows={2}
-                  value={customAbilityDesc}
-                  onChange={(e) => setCustomAbilityDesc(e.target.value)}
-                  placeholder="Descreva o efeito da habilidade do aliado..."
-                />
+              )}
+            </div>
+          ) : (
+            /* Custom Ally / Pet Form */
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5">
+              <div className="mx-auto max-w-3xl rounded-2xl border border-slate-700/60 bg-[#1B2030] p-5 space-y-4">
+                <div className="flex items-center gap-3 pb-3 border-b border-slate-700/60">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-400/35 bg-indigo-500/15 text-indigo-300">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-base font-bold text-white">
+                      Criar Aliado ou Pet Customizado
+                    </h4>
+                    <p className="text-xs text-slate-400">
+                      Defina nome, bônus automático em perícia, habilidade ativa e custo de {resUnit}.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                      Nome do Aliado / Pet *
+                    </label>
+                    <Input
+                      required
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      placeholder="Ex: Rex, Dr. Helena, Informante..."
+                      className="rounded-xl border-slate-700 bg-[#141824] text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                      Tipo
+                    </label>
+                    <Select
+                      value={customKind}
+                      onChange={(e) => setCustomKind(e.target.value as AllyType)}
+                      className="rounded-xl border-slate-700 bg-[#141824]"
+                    >
+                      <option value="aliado">Aliado</option>
+                      <option value="pet">Pet / Companheiro</option>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                      Bônus Automático em Perícia (opc.)
+                    </label>
+                    <div className="flex gap-2">
+                      <Select
+                        value={customFlatSkill}
+                        onChange={(e) =>
+                          setCustomFlatSkill(e.target.value as SkillKey | "")
+                        }
+                        className="flex-1 rounded-xl border-slate-700 bg-[#141824]"
+                      >
+                        <option value="">Nenhum</option>
+                        {SKILLS_LIST.map((s) => (
+                          <option key={s.key} value={s.key}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </Select>
+                      <Input
+                        type="number"
+                        value={customFlatValue}
+                        onChange={(e) =>
+                          setCustomFlatValue(Number(e.target.value) || 0)
+                        }
+                        className="w-20 rounded-xl border-slate-700 bg-[#141824] font-mono text-center text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                      Resumo do Bônus Passivo
+                    </label>
+                    <Input
+                      value={customBonusSummary}
+                      onChange={(e) => setCustomBonusSummary(e.target.value)}
+                      placeholder="Ex: +2 em Investigação e acesso a arquivos locais"
+                      className="rounded-xl border-slate-700 bg-[#141824] text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                      Nome da Habilidade Ativa
+                    </label>
+                    <Input
+                      value={customAbilityName}
+                      onChange={(e) => setCustomAbilityName(e.target.value)}
+                      placeholder="Ex: Cobertura Tática"
+                      className="rounded-xl border-slate-700 bg-[#141824] text-white"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                        Custo ({resUnit})
+                      </label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={customAbilityCost}
+                        onChange={(e) =>
+                          setCustomAbilityCost(
+                            Math.max(0, Number(e.target.value) || 0)
+                          )
+                        }
+                        className="rounded-xl border-slate-700 bg-[#141824] font-mono text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                        Dado (opc.)
+                      </label>
+                      <Input
+                        value={customAbilityFormula}
+                        onChange={(e) => setCustomAbilityFormula(e.target.value)}
+                        placeholder="1d6, 1d8+1"
+                        className="rounded-xl border-slate-700 bg-[#141824] font-mono text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                      Descrição da Habilidade
+                    </label>
+                    <Textarea
+                      rows={3}
+                      value={customAbilityDesc}
+                      onChange={(e) => setCustomAbilityDesc(e.target.value)}
+                      placeholder="Descreva o efeito da habilidade do aliado..."
+                      className="rounded-xl border-slate-700 bg-[#141824] text-white"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           )}
 
-          {activeTemplate?.requiresSkillChoice &&
-            chosenSkills.length < activeTemplate.requiresSkillChoice.count && (
-              <p className="inline-flex items-center gap-1.5 text-xs text-amber-300">
-                <AlertTriangle className="h-3.5 w-3.5" />
-                Selecione pelo menos {activeTemplate.requiresSkillChoice.count}{" "}
-                perícia(s) acima.
-              </p>
+          {/* Sticky Bottom Configuration & Action Bar */}
+          <div className="shrink-0 border-t border-slate-700/60 bg-[#141824] px-5 py-3.5 space-y-3">
+            {/* Template-specific quick config (Skill Choice / Pet Ability) */}
+            {selectedTemplateId !== "custom" && activeTemplate?.requiresSkillChoice && (
+              <div className="rounded-xl border border-slate-700/70 bg-[#1B2030] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-200">
+                    {activeTemplate.requiresSkillChoice.prompt}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold",
+                      chosenSkills.length >= activeTemplate.requiresSkillChoice.count
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-amber-500/20 text-amber-300"
+                    )}
+                  >
+                    {chosenSkills.length}/
+                    {activeTemplate.requiresSkillChoice.maxCount ??
+                      activeTemplate.requiresSkillChoice.count}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                  {SKILLS_LIST.filter(
+                    (s) =>
+                      !activeTemplate.requiresSkillChoice?.exclude?.includes(s.key)
+                  ).map((sk) => {
+                    const selected = chosenSkills.includes(sk.key);
+                    return (
+                      <button
+                        key={sk.key}
+                        type="button"
+                        onClick={() =>
+                          toggleChosenSkill(
+                            sk.key,
+                            activeTemplate.requiresSkillChoice?.maxCount ??
+                              activeTemplate.requiresSkillChoice?.count ??
+                              1
+                          )
+                        }
+                        className={cn(
+                          "rounded-lg border px-2.5 py-1 text-xs transition-colors",
+                          selected
+                            ? "border-indigo-400 bg-indigo-500/25 text-white font-semibold"
+                            : "border-slate-700 bg-[#141824] text-slate-300 hover:border-slate-500 hover:text-white"
+                        )}
+                      >
+                        {selected && <Check className="inline h-3 w-3 mr-1" />}
+                        {sk.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#22222A]">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setAddModalOpen(false)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={
-                Boolean(
-                  activeTemplate?.requiresSkillChoice &&
-                    chosenSkills.length <
-                      activeTemplate.requiresSkillChoice.count
-                )
-              }
-            >
-              Adicionar à Ficha
-            </Button>
+            {selectedTemplateId === "companheiro_animal" && (
+              <div className="grid gap-2.5 sm:grid-cols-2 rounded-xl border border-slate-700/70 bg-[#1B2030] p-3">
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                    Nome da Habilidade do Pet (opc.)
+                  </label>
+                  <Input
+                    value={customAbilityName}
+                    onChange={(e) => setCustomAbilityName(e.target.value)}
+                    placeholder="Ex: Faro Aguçado, Investida..."
+                    className="h-9 rounded-lg border-slate-700 bg-[#141824] text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                    Descrição da Habilidade (opc.)
+                  </label>
+                  <Input
+                    value={customAbilityDesc}
+                    onChange={(e) => setCustomAbilityDesc(e.target.value)}
+                    placeholder="Efeito ao gastar 1 PE..."
+                    className="h-9 rounded-lg border-slate-700 bg-[#141824] text-xs text-white"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Main Action Row */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {selectedTemplateId !== "custom" ? (
+                <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <Input
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      placeholder={
+                        activeTemplate
+                          ? `Nome personalizado (opc.) — padrão: ${activeTemplate.name}`
+                          : "Nome personalizado (opcional)"
+                      }
+                      className="h-10 rounded-xl border-slate-700/70 bg-[#1B2030] text-sm text-white placeholder:text-slate-400"
+                    />
+                  </div>
+                  {activeTemplate?.requiresSkillChoice &&
+                    chosenSkills.length < activeTemplate.requiresSkillChoice.count && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-amber-300 shrink-0">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        Escolha {activeTemplate.requiresSkillChoice.count} perícia(s)
+                      </span>
+                    )}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  Preencha pelo menos o nome para adicionar o aliado/pet customizado.
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAddModalOpen(false)}
+                  className="rounded-xl"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={
+                    selectedTemplateId === "custom"
+                      ? !customName.trim()
+                      : Boolean(
+                          activeTemplate?.requiresSkillChoice &&
+                            chosenSkills.length <
+                              activeTemplate.requiresSkillChoice.count
+                        )
+                  }
+                  className="rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white border-0"
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  {selectedTemplateId === "custom"
+                    ? "Adicionar Customizado"
+                    : `Adicionar ${activeTemplate ? activeTemplate.name : "à Ficha"}`}
+                </Button>
+              </div>
+            </div>
           </div>
         </form>
       </Modal>
