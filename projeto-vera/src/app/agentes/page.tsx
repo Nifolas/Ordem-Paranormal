@@ -2,19 +2,26 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  BookOpen,
   Copy,
   DatabaseBackup,
   Download,
   ExternalLink,
   FolderOpen,
+  Lock,
+  LogIn,
   Plus,
   Search,
   Trash2,
   Upload,
   User,
+  UserPlus,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { buildLoginUrl } from "@/lib/auth-guard";
 import { BASE_ORIGINS, getOriginById } from "@/data/origins";
 import { getClassById } from "@/data/classes";
 import { BASE_TRAILS } from "@/data/trails";
@@ -30,6 +37,8 @@ import { cn, ELEMENT_STYLES } from "@/lib/utils";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
 
 export default function AgentesPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const {
     agents,
     homebrew,
@@ -40,6 +49,21 @@ export default function AgentesPage() {
     getBackupSnapshot,
     restoreBackup,
   } = useAppStore();
+
+  const loginForNewAgentUrl = buildLoginUrl({
+    redirect: "/agentes/novo",
+    motivo: "conta-obrigatoria",
+  });
+  const loginForAgentesUrl = buildLoginUrl({
+    redirect: "/agentes",
+    motivo: "conta-obrigatoria",
+    tab: "entrar",
+  });
+  const signupForAgentesUrl = buildLoginUrl({
+    redirect: "/agentes",
+    motivo: "conta-obrigatoria",
+    tab: "criar",
+  });
 
   const [query, setQuery] = useState("");
   const [feedback, setFeedback] = useState<{
@@ -80,10 +104,19 @@ export default function AgentesPage() {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!user) {
+      e.target.value = "";
+      router.push(loginForAgentesUrl);
+      return;
+    }
     try {
       const text = await file.text();
       const parsed = parseImportedAgent(text);
       const created = importAgent(parsed);
+      if (!created) {
+        router.push(loginForAgentesUrl);
+        return;
+      }
       showMsg("ok", `Dossiê "${created.name}" importado com sucesso.`);
     } catch (err) {
       showMsg(
@@ -100,6 +133,11 @@ export default function AgentesPage() {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!user) {
+      e.target.value = "";
+      router.push(loginForAgentesUrl);
+      return;
+    }
     try {
       const text = await file.text();
       const backup = parseImportedBackup(text);
@@ -117,6 +155,108 @@ export default function AgentesPage() {
       e.target.value = "";
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6 space-y-6">
+        <div className="border-b border-[#22222A] pb-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8E8E9E]">
+            01 // ORDO REALITAS · REGISTROS ATIVOS
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
+            Meus Agentes
+          </h1>
+        </div>
+        <Card className="p-10 text-center border-[#292932] bg-[#141418]">
+          <p className="font-mono text-xs text-[#9A9AA6]">
+            Verificando credenciais...
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6 space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[#22222A] pb-5">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8E8E9E]">
+              01 // ORDO REALITAS · REGISTROS ATIVOS
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
+              Meus Agentes
+            </h1>
+          </div>
+
+          <Link href={loginForNewAgentUrl}>
+            <Button variant="primary" size="sm">
+              <Plus className="h-3.5 w-3.5" /> Novo Agente
+            </Button>
+          </Link>
+        </div>
+
+        <Card className="mx-auto max-w-xl rounded-[3px] border-[#292932] bg-[#141418] p-8 sm:p-10 text-center space-y-5">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[3px] border border-[#292932] bg-[#1B1B21] text-[#ECECEF]">
+            <Lock className="h-5 w-5" strokeWidth={1.5} />
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9A9AA6]">
+              CONTA NECESSÁRIA // SINCRONIZAÇÃO NA NUVEM
+            </p>
+            <h2 className="font-display text-xl font-bold tracking-tight text-[#ECECEF]">
+              Entre ou crie uma conta para gerenciar seus agentes
+            </h2>
+            <p className="text-xs leading-relaxed text-[#9A9AA6] max-w-md mx-auto">
+              Para criar, editar e manter suas fichas de agentes salvas com
+              segurança na nuvem, é necessário estar autenticado no V.E.R.A.
+            </p>
+          </div>
+
+          {agents.length > 0 && (
+            <div className="rounded-[3px] border border-[#292932] bg-[#1B1B21] px-4 py-3 text-left text-xs text-[#9A9AA6]">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#ECECEF] mb-1">
+                Dados locais preservados
+              </p>
+              <p className="leading-relaxed">
+                Encontramos{" "}
+                <strong className="text-[#ECECEF]">
+                  {agents.length}{" "}
+                  {agents.length === 1 ? "agente salvo" : "agentes salvos"}
+                </strong>{" "}
+                anteriormente neste navegador. Assim que você entrar ou criar
+                sua conta, poderá importá-los com segurança sem perder nada.
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <Link href={signupForAgentesUrl}>
+              <Button variant="primary">
+                <UserPlus className="h-4 w-4" strokeWidth={1.5} /> Criar Conta
+              </Button>
+            </Link>
+            <Link href={loginForAgentesUrl}>
+              <Button variant="secondary">
+                <LogIn className="h-4 w-4" strokeWidth={1.5} /> Entrar
+              </Button>
+            </Link>
+          </div>
+
+          <div className="border-t border-[#292932] pt-4">
+            <Link
+              href="/compendio"
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#9A9AA6] hover:text-[#ECECEF] underline"
+            >
+              <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Explorar o Compêndio sem login
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6 space-y-6">

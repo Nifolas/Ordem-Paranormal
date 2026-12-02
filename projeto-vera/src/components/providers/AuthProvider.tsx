@@ -58,7 +58,8 @@ interface AuthContextValue {
   signUp: (
     username: string,
     email: string,
-    password: string
+    password: string,
+    redirectPath?: string
   ) => Promise<{ error: string | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   updateDisplayName: (newName: string) => Promise<{ error: string | null }>;
@@ -609,7 +610,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signUp = useCallback(
-    async (displayName: string, email: string, password: string) => {
+    async (
+      displayName: string,
+      email: string,
+      password: string,
+      redirectPath?: string
+    ) => {
       const supabase = createSupabaseBrowserClient();
       if (!supabase) {
         return {
@@ -620,9 +626,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const cleanName = displayName.trim();
       const cleanEmail = email.trim();
+      const safeNext =
+        redirectPath &&
+        redirectPath.startsWith("/") &&
+        !redirectPath.startsWith("//")
+          ? redirectPath
+          : null;
       const redirectTo =
         typeof window !== "undefined"
-          ? `${window.location.origin}/auth/callback`
+          ? safeNext
+            ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
+            : `${window.location.origin}/auth/callback`
           : undefined;
 
       const { data, error } = await supabase.auth.signUp({

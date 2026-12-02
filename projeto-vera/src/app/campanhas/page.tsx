@@ -2,16 +2,23 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  BookOpen,
   Check,
   ExternalLink,
+  Lock,
+  LogIn,
   Plus,
   Shield,
   Sparkles,
   Trash2,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { buildLoginUrl } from "@/lib/auth-guard";
 import { getAgentEffectiveVitals } from "@/lib/ordem-rules";
 import { generateId } from "@/lib/utils";
 import {
@@ -25,6 +32,8 @@ import {
 import { GeneralSymbol } from "@/components/ui/ElementSymbol";
 
 export default function CampanhasPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const {
     campaigns,
     agents,
@@ -38,6 +47,25 @@ export default function CampanhasPage() {
   const [description, setDescription] = useState("");
   const [selectedAgentIds, setSelectedAgentIds] = useState<string[]>([]);
 
+  const loginForCampaignsUrl = buildLoginUrl({
+    redirect: "/campanhas",
+    motivo: "conta-obrigatoria",
+    tab: "entrar",
+  });
+  const signupForCampaignsUrl = buildLoginUrl({
+    redirect: "/campanhas",
+    motivo: "conta-obrigatoria",
+    tab: "criar",
+  });
+
+  const handleOpenCreateModal = () => {
+    if (!user) {
+      router.push(loginForCampaignsUrl);
+      return;
+    }
+    setModalOpen(true);
+  };
+
   const toggleAgent = (id: string) => {
     setSelectedAgentIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -46,6 +74,10 @@ export default function CampanhasPage() {
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      router.push(loginForCampaignsUrl);
+      return;
+    }
     if (!name.trim()) return;
 
     const initialInitiative = selectedAgentIds.map((aid) => {
@@ -62,7 +94,7 @@ export default function CampanhasPage() {
       };
     });
 
-    addCampaign({
+    const created = addCampaign({
       name: name.trim(),
       description: description.trim(),
       agentIds: selectedAgentIds,
@@ -73,11 +105,117 @@ export default function CampanhasPage() {
       clues: [],
     });
 
+    if (!created) {
+      router.push(loginForCampaignsUrl);
+      return;
+    }
+
     setName("");
     setDescription("");
     setSelectedAgentIds([]);
     setModalOpen(false);
   };
+
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+        <div className="border-b border-[#22222A] pb-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8E8E9E]">
+            Operações · Escudo do Mestre
+          </p>
+          <h1 className="inline-flex items-center gap-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
+            Campanhas <GeneralSymbol name="calamidade" className="h-7 w-7 opacity-70" />
+          </h1>
+        </div>
+        <Card className="p-10 text-center border-[#292932] bg-[#141418]">
+          <p className="font-mono text-xs text-[#9A9AA6]">
+            Verificando credenciais...
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[#22222A] pb-5">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8E8E9E]">
+              Operações · Escudo do Mestre
+            </p>
+            <h1 className="inline-flex items-center gap-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
+              Campanhas <GeneralSymbol name="calamidade" className="h-7 w-7 opacity-70" />
+            </h1>
+          </div>
+          <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
+            <Plus className="h-4 w-4" /> Nova Campanha
+          </Button>
+        </div>
+
+        <Card className="mx-auto max-w-xl rounded-[3px] border-[#292932] bg-[#141418] p-8 sm:p-10 text-center space-y-5">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[3px] border border-[#292932] bg-[#1B1B21] text-[#ECECEF]">
+            <Lock className="h-5 w-5" strokeWidth={1.5} />
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9A9AA6]">
+              CONTA NECESSÁRIA // ESCUDO DO MESTRE
+            </p>
+            <h2 className="font-display text-xl font-bold tracking-tight text-[#ECECEF]">
+              Entre ou crie uma conta para gerenciar suas campanhas
+            </h2>
+            <p className="text-xs leading-relaxed text-[#9A9AA6] max-w-md mx-auto">
+              Para criar campanhas, vincular agentes e manter o Escudo do Mestre
+              salvo na nuvem, é necessário estar autenticado no V.E.R.A.
+            </p>
+          </div>
+
+          {campaigns.length > 0 && (
+            <div className="rounded-[3px] border border-[#292932] bg-[#1B1B21] px-4 py-3 text-left text-xs text-[#9A9AA6]">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#ECECEF] mb-1">
+                Dados locais preservados
+              </p>
+              <p className="leading-relaxed">
+                Encontramos{" "}
+                <strong className="text-[#ECECEF]">
+                  {campaigns.length}{" "}
+                  {campaigns.length === 1
+                    ? "campanha salva"
+                    : "campanhas salvas"}
+                </strong>{" "}
+                anteriormente neste navegador. Ao entrar ou criar sua conta,
+                você poderá importá-las com segurança sem perder nada.
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <Link href={signupForCampaignsUrl}>
+              <Button variant="primary">
+                <UserPlus className="h-4 w-4" strokeWidth={1.5} /> Criar Conta
+              </Button>
+            </Link>
+            <Link href={loginForCampaignsUrl}>
+              <Button variant="secondary">
+                <LogIn className="h-4 w-4" strokeWidth={1.5} /> Entrar
+              </Button>
+            </Link>
+          </div>
+
+          <div className="border-t border-[#292932] pt-4">
+            <Link
+              href="/compendio"
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#9A9AA6] hover:text-[#ECECEF] underline"
+            >
+              <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Explorar o Compêndio sem login
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
@@ -96,7 +234,7 @@ export default function CampanhasPage() {
               <Sparkles className="h-3.5 w-3.5 text-yellow-400" /> Carregar Campanha Demo
             </Button>
           )}
-          <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+          <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
             <Plus className="h-4 w-4" /> Nova Campanha
           </Button>
         </div>
@@ -113,7 +251,7 @@ export default function CampanhasPage() {
             com rastreador de iniciativa, dano rápido e pistas da sessão.
           </p>
           <div className="mt-5 flex justify-center gap-2.5">
-            <Button variant="primary" onClick={() => setModalOpen(true)}>
+            <Button variant="primary" onClick={handleOpenCreateModal}>
               <Plus className="h-4 w-4" /> Criar Campanha
             </Button>
             <Button variant="default" onClick={() => loadSampleAgents()}>

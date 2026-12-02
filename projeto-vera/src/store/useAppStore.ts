@@ -71,18 +71,18 @@ interface AppStoreState {
   pushRoll: (roll: Omit<RollRecord, "id" | "timestamp">) => RollRecord;
   clearRollHistory: () => void;
 
-  // Agents
+  // Agents (exigem sessão autenticada: activeScopeId !== null)
   loadSampleAgents: () => Agent[];
-  addAgent: (agent: Agent) => void;
+  addAgent: (agent: Agent) => boolean;
   updateAgent: (id: string, updater: (prev: Agent) => Agent) => void;
   duplicateAgent: (id: string) => Agent | null;
   deleteAgent: (id: string) => void;
-  importAgent: (agent: Agent) => Agent;
+  importAgent: (agent: Agent) => Agent | null;
 
-  // Campaigns
+  // Campaigns (exigem sessão autenticada: activeScopeId !== null)
   addCampaign: (
     campaign: Omit<Campaign, "id" | "createdAt" | "updatedAt">
-  ) => Campaign;
+  ) => Campaign | null;
   updateCampaign: (id: string, updater: (prev: Campaign) => Campaign) => void;
   deleteCampaign: (id: string) => void;
   sendThreatToCampaignInitiative: (
@@ -323,6 +323,7 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
       clearRollHistory: () => set({ rollHistory: [] }),
 
       loadSampleAgents: () => {
+        if (!get().activeScopeId) return [];
         const seeds = createSeedAgents();
         const existingIds = new Set(get().agents.map((a) => a.id));
         const toAdd = seeds.filter((s) => !existingIds.has(s.id));
@@ -382,10 +383,13 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
         return get().agents;
       },
 
-      addAgent: (agent) =>
+      addAgent: (agent) => {
+        if (!get().activeScopeId) return false;
         set((state) => ({
           agents: [migrateAgentSkillList(agent), ...state.agents],
-        })),
+        }));
+        return true;
+      },
 
       updateAgent: (id, updater) =>
         set((state) => ({
@@ -397,6 +401,7 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
         })),
 
       duplicateAgent: (id) => {
+        if (!get().activeScopeId) return null;
         const original = get().agents.find((a) => a.id === id);
         if (!original) return null;
         const now = new Date().toISOString();
@@ -421,6 +426,7 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
         })),
 
       importAgent: (rawAgent) => {
+        if (!get().activeScopeId) return null;
         const now = new Date().toISOString();
         const exists = get().agents.some((a) => a.id === rawAgent.id);
         const imported: Agent = migrateAgentSkillList({
@@ -434,6 +440,7 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
       },
 
       addCampaign: (campaignInput) => {
+        if (!get().activeScopeId) return null;
         const now = new Date().toISOString();
         const created: Campaign = {
           enabledSources: ["livro_basico", "sobrevivendo_ao_horror", "homebrew"],

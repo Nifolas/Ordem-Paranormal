@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { buildLoginUrl } from "@/lib/auth-guard";
 import { uploadOptimizedImage } from "@/lib/supabase/storage-upload";
 import { BASE_ORIGINS } from "@/data/origins";
 import { ALL_CLASSES, getClassById } from "@/data/classes";
@@ -109,7 +110,19 @@ const PATENTES: Patente[] = [
 
 export default function NovoAgenteWizardPage() {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const { homebrew, addAgent } = useAppStore();
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace(
+        buildLoginUrl({
+          redirect: "/agentes/novo",
+          motivo: "conta-obrigatoria",
+        })
+      );
+    }
+  }, [authLoading, user, router]);
 
   const [step, setStep] = useState(1);
 
@@ -424,8 +437,6 @@ export default function NovoAgenteWizardPage() {
     });
   };
 
-  const { user } = useAuth();
-
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -620,7 +631,26 @@ export default function NovoAgenteWizardPage() {
       updatedAt: now,
     };
 
-    addAgent(newAgent);
+    if (!user) {
+      router.replace(
+        buildLoginUrl({
+          redirect: "/agentes/novo",
+          motivo: "conta-obrigatoria",
+        })
+      );
+      return;
+    }
+
+    const created = addAgent(newAgent);
+    if (!created) {
+      router.replace(
+        buildLoginUrl({
+          redirect: "/agentes/novo",
+          motivo: "conta-obrigatoria",
+        })
+      );
+      return;
+    }
     router.push(`/agente/${newAgent.id}`);
   };
 
@@ -630,6 +660,23 @@ export default function NovoAgenteWizardPage() {
       : step === 4
       ? attrValidation.valid
       : true;
+
+  if (authLoading || !user) {
+    return (
+      <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md items-center justify-center px-4 py-12">
+        <Card className="w-full rounded-[3px] border-[#292932] bg-[#141418] p-6 text-center space-y-2">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9A9AA6]">
+            ORDO REALITAS // CREDENCIAIS
+          </p>
+          <p className="text-sm font-medium text-[#ECECEF]">
+            {authLoading
+              ? "Verificando sessão..."
+              : "Redirecionando para o login..."}
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">

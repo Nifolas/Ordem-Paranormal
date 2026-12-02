@@ -14,6 +14,8 @@ import {
   Users,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { buildLoginUrl } from "@/lib/auth-guard";
 import { BASE_ORIGINS } from "@/data/origins";
 import { BASE_TRAILS } from "@/data/trails";
 import { BASE_RITUALS } from "@/data/rituals";
@@ -31,6 +33,7 @@ import { Button, Card } from "@/components/ui/primitives";
 
 export default function LandingPage() {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const {
     agents,
     campaigns,
@@ -38,6 +41,14 @@ export default function LandingPage() {
     homebrew,
     loadSampleAgents,
   } = useAppStore();
+
+  const newAgentHref =
+    !authLoading && !user
+      ? buildLoginUrl({
+          redirect: "/agentes/novo",
+          motivo: "conta-obrigatoria",
+        })
+      : "/agentes/novo";
 
   const modules = [
     {
@@ -112,9 +123,9 @@ export default function LandingPage() {
             </div>
 
             <div className="flex flex-wrap gap-2.5 pt-1">
-              <Link href="/agentes/novo">
+              <Link href={newAgentHref}>
                 <Button variant="primary" size="lg">
-                  <Plus className="h-4 w-4" strokeWidth={1.75} /> {agents.length === 0 ? "Criar meu primeiro agente" : "Novo agente"}
+                  <Plus className="h-4 w-4" strokeWidth={1.75} /> {user && agents.length > 0 ? "Novo agente" : "Criar meu primeiro agente"}
                 </Button>
               </Link>
               <Link href="/agentes">
@@ -129,7 +140,7 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            {agents.length === 0 && (
+            {!authLoading && user && agents.length === 0 && (
               <button
                 type="button"
                 onClick={() => { loadSampleAgents(); router.push("/agentes"); }}

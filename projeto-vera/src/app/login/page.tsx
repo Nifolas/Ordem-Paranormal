@@ -3,10 +3,11 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, CheckCircle2, Lock, Mail, User } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, Lock, Mail, User } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button, Card, Input } from "@/components/ui/primitives";
+import { sanitizeInternalRedirect } from "@/lib/auth-guard";
 import { cn } from "@/lib/utils";
 
 type AuthTab = "entrar" | "criar";
@@ -16,7 +17,16 @@ function LoginFormContent() {
   const searchParams = useSearchParams();
   const { user, loading, supabaseConfigured, signIn, signUp } = useAuth();
 
-  const [tab, setTab] = useState<AuthTab>("entrar");
+  const redirectTarget = sanitizeInternalRedirect(
+    searchParams.get("redirect"),
+    "/agentes"
+  );
+  const isAccountRequired =
+    searchParams.get("motivo") === "conta-obrigatoria";
+  const initialTab: AuthTab =
+    searchParams.get("tab") === "criar" ? "criar" : "entrar";
+
+  const [tab, setTab] = useState<AuthTab>(initialTab);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,6 +36,10 @@ function LoginFormContent() {
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    const requestedTab = searchParams.get("tab");
+    if (requestedTab === "criar" || requestedTab === "entrar") {
+      setTab(requestedTab);
+    }
     if (searchParams.get("error") === "auth_callback") {
       setErrorMsg(
         "Não foi possível concluir a confirmação da sessão. Tente entrar novamente."
@@ -35,9 +49,9 @@ function LoginFormContent() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/agentes");
+      router.replace(redirectTarget);
     }
-  }, [loading, user, router]);
+  }, [loading, user, router, redirectTarget]);
 
   const switchTab = (next: AuthTab) => {
     setTab(next);
@@ -75,7 +89,7 @@ function LoginFormContent() {
         setErrorMsg(error);
         return;
       }
-      router.push("/agentes");
+      router.push(redirectTarget);
       return;
     }
 
@@ -97,7 +111,8 @@ function LoginFormContent() {
     const { error, needsEmailConfirmation } = await signUp(
       username,
       cleanEmail,
-      password
+      password,
+      redirectTarget
     );
     setSubmitting(false);
 
@@ -116,7 +131,7 @@ function LoginFormContent() {
       return;
     }
 
-    router.push("/agentes");
+    router.push(redirectTarget);
   };
 
   return (
@@ -134,6 +149,20 @@ function LoginFormContent() {
             </h1>
           </div>
         </div>
+
+        {/* Aviso limpo quando redirecionado por bloqueio de conta obrigatória */}
+        {isAccountRequired && (
+          <div className="flex items-start gap-2.5 rounded-[3px] border border-[#3E3E4B] bg-[#1B1B21] px-3.5 py-2.5 text-xs text-[#ECECEF]">
+            <Info
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A9AA6]"
+              strokeWidth={1.75}
+            />
+            <p className="leading-relaxed">
+              Crie uma conta ou entre para criar e salvar seus agentes e
+              campanhas na nuvem.
+            </p>
+          </div>
+        )}
 
         {/* Aviso discreto se .env.local ainda não tiver Supabase */}
         {!supabaseConfigured && (
@@ -323,13 +352,17 @@ function LoginFormContent() {
           </Button>
         </form>
 
-        <div className="border-t border-[#292932] pt-3.5 text-center">
+        <div className="border-t border-[#292932] pt-3.5 text-center space-y-1">
           <Link
-            href="/agentes"
+            href="/compendio"
             className="font-mono text-[11px] text-[#9A9AA6] hover:text-[#ECECEF] underline"
           >
-            Continuar como visitante neste navegador
+            Continuar como visitante (apenas consulta ao Compêndio)
           </Link>
+          <p className="text-[11px] text-[#6E6E7A]">
+            O modo visitante permite consultar regras e bestiário, sem criação
+            de agentes ou campanhas.
+          </p>
         </div>
       </Card>
     </div>
