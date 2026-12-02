@@ -9,6 +9,7 @@ import {
   Dices,
   FileText,
   Flame,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -33,6 +34,8 @@ import type {
 } from "@/types/ordem";
 import { BASE_RITUALS } from "@/data/rituals";
 import { BASE_ITEMS } from "@/data/equipment";
+import { EditAttackModal } from "@/components/sheet/edit/EditAttackModal";
+import { EditRitualModal } from "@/components/sheet/edit/EditRitualModal";
 import { getAgentSkillList, SKILLS_BY_KEY, SKILLS_LIST } from "@/data/skills";
 import {
   calculateCombatStats,
@@ -205,6 +208,8 @@ export function RightTabsColumn({
     {}
   );
   const [ritModalOpen, setRitModalOpen] = useState(false);
+  const [editingAttack, setEditingAttack] = useState<AgentAttack | null>(null);
+  const [editingRitual, setEditingRitual] = useState<AgentRitual | null>(null);
   const [costPrompt, setCostPrompt] = useState<ParanormalCostPrompt | null>(
     null
   );
@@ -413,7 +418,8 @@ export function RightTabsColumn({
     const attrKey = atk.attributeOverride ?? skillState?.attribute ?? "FOR";
     const attrVal = agent.attributes[attrKey];
     const skillBonus = (skillState?.training ?? 0) + (skillState?.bonus ?? 0);
-    const totalBonus = skillBonus + atk.attackBonus;
+    const totalBonus =
+      skillBonus + atk.attackBonus + (combatStats.itemAttackBonus ?? 0);
     const allyAtkDice = getAllyAttackDiceBonus(agent);
 
     const res = rollOrdemTest({
@@ -474,9 +480,16 @@ export function RightTabsColumn({
         agent.organization,
         agent.patente
       );
+      const totalFlatDamageBonus =
+        orgBonus + (atk.damageBonus ?? 0) + (combatStats.itemDamageBonus ?? 0);
+      const baseFormulaWithBonus =
+        totalFlatDamageBonus > 0
+          ? `${atk.damageFormula}+${totalFlatDamageBonus}`
+          : totalFlatDamageBonus < 0
+          ? `${atk.damageFormula}${totalFlatDamageBonus}`
+          : atk.damageFormula;
       const res = rollWeaponDamage({
-        baseFormula:
-          orgBonus > 0 ? `${atk.damageFormula}+${orgBonus}` : atk.damageFormula,
+        baseFormula: baseFormulaWithBonus,
         extraTerms,
         isCritical,
         critMultiplier: atk.critMultiplier,
@@ -1016,6 +1029,15 @@ export function RightTabsColumn({
                           >
                             <Crosshair className="h-3 w-3" />
                             {atk.ammoEnabled ? "Munição ON" : "Munição"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingAttack(atk)}
+                            className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-[#ECECEF] transition-colors"
+                            title="Editar ataque"
+                            aria-label={`Editar ataque ${atk.name}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                           </button>
                           <button
                             type="button"
@@ -1620,21 +1642,32 @@ export function RightTabsColumn({
                                 </div>
                               </div>
 
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onUpdate((prev) => ({
-                                    ...prev,
-                                    rituals: prev.rituals.filter(
-                                      (r) => r.id !== ritual.id
-                                    ),
-                                  }))
-                                }
-                                className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-red-400 transition-colors"
-                                title="Esquecer ritual"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                              <div className="flex items-center gap-0.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingRitual(ritual)}
+                                  className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-[#ECECEF] transition-colors"
+                                  title="Editar ritual"
+                                  aria-label={`Editar ritual ${ritual.name}`}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdate((prev) => ({
+                                      ...prev,
+                                      rituals: prev.rituals.filter(
+                                        (r) => r.id !== ritual.id
+                                      ),
+                                    }))
+                                  }
+                                  className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-red-400 transition-colors"
+                                  title="Esquecer ritual"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </div>
 
                             <div
@@ -2209,6 +2242,32 @@ export function RightTabsColumn({
           </div>
         )}
       </Modal>
+
+      <EditAttackModal
+        attack={editingAttack}
+        onClose={() => setEditingAttack(null)}
+        onSave={(updated) =>
+          onUpdate((prev) => ({
+            ...prev,
+            attacks: prev.attacks.map((a) =>
+              a.id === updated.id ? updated : a
+            ),
+          }))
+        }
+      />
+
+      <EditRitualModal
+        ritual={editingRitual}
+        onClose={() => setEditingRitual(null)}
+        onSave={(updated) =>
+          onUpdate((prev) => ({
+            ...prev,
+            rituals: prev.rituals.map((r) =>
+              r.id === updated.id ? updated : r
+            ),
+          }))
+        }
+      />
     </Card>
   );
 }

@@ -10,7 +10,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient | nul
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
-  if (!url || !key) {
+  if (!url || !key || key.includes("COLE_AQUI")) {
     return null;
   }
 

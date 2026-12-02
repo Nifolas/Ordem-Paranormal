@@ -196,6 +196,44 @@ export function Navbar() {
               <span className="hidden sm:inline">Ajuda</span>
             </Button>
 
+            {/* Indicador discreto de sincronização na nuvem (apenas logado) */}
+            {!loading && user && (
+              <span
+                title={
+                  syncStatus === "syncing"
+                    ? "Salvando alterações na nuvem..."
+                    : syncStatus === "error"
+                    ? "Erro ao sincronizar na nuvem (salvo localmente)"
+                    : syncStatus === "local"
+                    ? "Sessão local"
+                    : "Salvo na nuvem"
+                }
+                className="hidden lg:inline-flex items-center gap-1.5 rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]"
+              >
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    syncStatus === "syncing"
+                      ? "bg-amber-400 animate-pulse"
+                      : syncStatus === "error"
+                      ? "bg-red-400"
+                      : syncStatus === "local"
+                      ? "bg-[#6E6E7A]"
+                      : "bg-emerald-400"
+                  )}
+                />
+                <span>
+                  {syncStatus === "syncing"
+                    ? "Salvando..."
+                    : syncStatus === "error"
+                    ? "Erro ao salvar"
+                    : syncStatus === "local"
+                    ? "Local"
+                    : "Salvo na nuvem"}
+                </span>
+              </span>
+            )}
+
             {/* Aba / Menu de Login ou Conta (no lugar do antigo Rolador) */}
             {!loading && user ? (
               <button

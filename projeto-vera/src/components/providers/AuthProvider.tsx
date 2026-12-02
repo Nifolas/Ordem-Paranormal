@@ -10,17 +10,27 @@ import React, {
   useState,
 } from "react";
 import type { User } from "@supabase/supabase-js";
+import type { Agent, Campaign } from "@/types/ordem";
 import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
 import {
-  fetchUserAgents,
-  fetchUserCampaigns,
-  fetchUserProfile,
-  syncUserAgentsToCloud,
-  syncUserCampaignsToCloud,
-  upsertUserProfile,
+  buildAgentStubFromSummary,
+  buildCampaignStubFromSummary,
+  deleteAgentRecord,
+  deleteCampaignRecord,
+  deleteHomebrewRecord,
+  fetchAgentSummaries,
+  fetchCampaignSummaries,
+  fetchFullAgentById,
+  fetchFullCampaignById,
+  fetchUserHomebrews,
+  flattenHomebrewState,
+  upsertAgentRecord,
+  upsertCampaignRecord,
+  upsertHomebrewRecord,
+  type FlatHomebrewRecord,
 } from "@/lib/supabase/cloud-sync";
 import {
   clearGuestScopedStorage,
@@ -28,12 +38,14 @@ import {
 } from "@/services/storage";
 import { useAppStore } from "@/store/useAppStore";
 
-export type SyncStatus = "cloud" | "local" | "syncing";
+export type SyncStatus = "cloud" | "local" | "syncing" | "error";
 
 export interface PendingGuestImport {
   agentCount: number;
   campaignCount: number;
 }
+
+const SYNC_DEBOUNCE_MS = 1800;
 
 interface AuthContextValue {
   user: User | null;
@@ -52,6 +64,10 @@ interface AuthContextValue {
   updateDisplayName: (newName: string) => Promise<{ error: string | null }>;
   importGuestData: () => void;
   dismissGuestImport: () => void;
+  /** Carrega sob demanda o JSONB completo de um agente (com cache em memória na sessão). */
+  ensureAgentLoaded: (agentId: string) => Promise<boolean>;
+  /** Carrega sob demanda o JSONB completo de uma campanha (com cache em memória na sessão). */
+  ensureCampaignLoaded: (campaignId: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -82,8 +98,7 @@ function translateAuthError(message: string): string {
   return message || "Não foi possível concluir a autenticação.";
 }
 
-function deriveUsername(user: User | null, profileName?: string | null): string {
-  if (profileName?.trim()) return profileName.trim();
+function deriveUsername(user: User | null): string {
   const metaName =
     (user?.user_metadata?.username as string | undefined) ||
     (user?.user_metadata?.full_name as string | undefined) ||
@@ -91,6 +106,10 @@ function deriveUsername(user: User | null, profileName?: string | null): string 
   if (metaName?.trim()) return metaName.trim();
   if (user?.email) return user.email.split("@")[0];
   return "Agente";
+}
+
+function isFullAgentCached(agent: Agent): boolean {
+  return Boolean(agent.skills && Object.keys(agent.skills).length > 0);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -104,106 +123,266 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pendingGuestImport, setPendingGuestImport] =
     useState<PendingGuestImport | null>(null);
 
-  const cloudAgentIdsRef = useRef<Set<string>>(new Set());
-  const cloudCampaignIdsRef = useRef<Set<string>>(new Set());
-  const suppressAutoSyncRef = useRef<boolean>(false);
-  const debounceTimerRef = useRef<number | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
+  const suppressAutoSyncRef = useRef<boolean>(false);
+  const hydratedAgentIdsRef = useRef<Set<string>>(new Set());
+  const hydratedCampaignIdsRef = useRef<Set<string>>(new Set());
 
-  const hydrateForUser = useCallback(async (nextUser: User | null) => {
-    const store = useAppStore.getState();
+  // Timers de debounce independentes por ID (evita re-enviar tudo ao editar 1 ficha)
+  const agentTimersRef = useRef<Map<string, number>>(new Map());
+  const campaignTimersRef = useRef<Map<string, number>>(new Map());
+  const homebrewTimersRef = useRef<Map<string, number>>(new Map());
+  const inFlightOpsRef = useRef<number>(0);
 
-    if (!nextUser) {
-      activeUserIdRef.current = null;
-      cloudAgentIdsRef.current = new Set();
-      cloudCampaignIdsRef.current = new Set();
-      setUser(null);
-      setUsername("");
-      setPendingGuestImport(null);
-      setSyncStatus("local");
-      suppressAutoSyncRef.current = true;
-      store.switchStorageScope(null);
-      suppressAutoSyncRef.current = false;
-      setLoading(false);
-      return;
-    }
-
-    // Troca imediata de memória para evitar qualquer resquício de outra conta
-    if (activeUserIdRef.current !== nextUser.id) {
-      store.clearSessionMemory();
-    }
-
-    activeUserIdRef.current = nextUser.id;
-    setUser(nextUser);
-    setUsername(deriveUsername(nextUser));
-
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      suppressAutoSyncRef.current = true;
-      store.switchStorageScope(nextUser.id);
-      suppressAutoSyncRef.current = false;
-      setSyncStatus("local");
-      setLoading(false);
-      return;
-    }
-
-    setSyncStatus("syncing");
-    const [profile, cloudAgents, cloudCampaigns] = await Promise.all([
-      fetchUserProfile(supabase, nextUser.id),
-      fetchUserAgents(supabase, nextUser.id),
-      fetchUserCampaigns(supabase, nextUser.id),
-    ]);
-
-    // Confirma se o usuário ainda é o mesmo após o await
-    if (activeUserIdRef.current !== nextUser.id) return;
-
-    const resolvedName = deriveUsername(nextUser, profile?.username);
-    setUsername(resolvedName);
-
-    cloudAgentIdsRef.current = new Set((cloudAgents ?? []).map((a) => a.id));
-    cloudCampaignIdsRef.current = new Set(
-      (cloudCampaigns ?? []).map((c) => c.id)
-    );
-
-    suppressAutoSyncRef.current = true;
-    store.switchStorageScope(nextUser.id, {
-      agents: cloudAgents,
-      campaigns: cloudCampaigns,
-      homebrew: profile?.homebrew_data?.homebrew ?? null,
-      handouts: profile?.homebrew_data?.handouts ?? null,
-    });
-    suppressAutoSyncRef.current = false;
-
-    // Verifica se existem fichas/campanhas criadas como visitante para migração opcional
-    const guestData = readScopedStorage(null);
-    const currentState = useAppStore.getState();
-    const existingAgentIds = new Set(currentState.agents.map((a) => a.id));
-    const existingCampIds = new Set(currentState.campaigns.map((c) => c.id));
-    const newGuestAgents = guestData.agents.filter(
-      (a) => !existingAgentIds.has(a.id)
-    ).length;
-    const newGuestCamps = guestData.campaigns.filter(
-      (c) => !existingCampIds.has(c.id)
-    ).length;
-
-    if (newGuestAgents > 0 || newGuestCamps > 0) {
-      setPendingGuestImport({
-        agentCount: newGuestAgents,
-        campaignCount: newGuestCamps,
-      });
-    } else {
-      setPendingGuestImport(null);
-    }
-
-    setSyncStatus("cloud");
-    setLoading(false);
+  const clearAllPendingTimers = useCallback(() => {
+    for (const t of agentTimersRef.current.values()) window.clearTimeout(t);
+    for (const t of campaignTimersRef.current.values()) window.clearTimeout(t);
+    for (const t of homebrewTimersRef.current.values()) window.clearTimeout(t);
+    agentTimersRef.current.clear();
+    campaignTimersRef.current.clear();
+    homebrewTimersRef.current.clear();
   }, []);
 
-  // Inicialização da sessão e listener de autenticação
+  const runCloudWrite = useCallback(
+    async (userId: string, task: () => Promise<boolean>) => {
+      inFlightOpsRef.current += 1;
+      setSyncStatus("syncing");
+      const ok = await task();
+      inFlightOpsRef.current = Math.max(0, inFlightOpsRef.current - 1);
+      if (activeUserIdRef.current !== userId) return;
+      if (!ok) {
+        setSyncStatus("error");
+      } else if (inFlightOpsRef.current === 0) {
+        setSyncStatus("cloud");
+      }
+    },
+    []
+  );
+
+  const scheduleAgentUpsert = useCallback(
+    (userId: string, agentId: string) => {
+      const prevTimer = agentTimersRef.current.get(agentId);
+      if (prevTimer !== undefined) window.clearTimeout(prevTimer);
+
+      setSyncStatus("syncing");
+      const timer = window.setTimeout(() => {
+        agentTimersRef.current.delete(agentId);
+        if (activeUserIdRef.current !== userId) return;
+        const supabase = createSupabaseBrowserClient();
+        if (!supabase) return;
+        const latest = useAppStore
+          .getState()
+          .agents.find((a) => a.id === agentId);
+        if (!latest || !isFullAgentCached(latest)) return;
+
+        void runCloudWrite(userId, async () => {
+          const res = await upsertAgentRecord(supabase, userId, latest);
+          // Se converteu Base64 -> URL do bucket vera-assets, atualiza o avatar em memória sem loop
+          if (
+            res.ok &&
+            res.avatarUrl &&
+            latest.avatar?.startsWith("data:image/")
+          ) {
+            suppressAutoSyncRef.current = true;
+            useAppStore
+              .getState()
+              .updateAgent(agentId, (prev) => ({ ...prev, avatar: res.avatarUrl! }));
+            suppressAutoSyncRef.current = false;
+          }
+          return res.ok;
+        });
+      }, SYNC_DEBOUNCE_MS);
+
+      agentTimersRef.current.set(agentId, timer);
+    },
+    [runCloudWrite]
+  );
+
+  const scheduleCampaignUpsert = useCallback(
+    (userId: string, campaignId: string) => {
+      const prevTimer = campaignTimersRef.current.get(campaignId);
+      if (prevTimer !== undefined) window.clearTimeout(prevTimer);
+
+      setSyncStatus("syncing");
+      const timer = window.setTimeout(() => {
+        campaignTimersRef.current.delete(campaignId);
+        if (activeUserIdRef.current !== userId) return;
+        const supabase = createSupabaseBrowserClient();
+        if (!supabase) return;
+        const latest = useAppStore
+          .getState()
+          .campaigns.find((c) => c.id === campaignId);
+        if (!latest) return;
+
+        void runCloudWrite(userId, () =>
+          upsertCampaignRecord(supabase, userId, latest)
+        );
+      }, SYNC_DEBOUNCE_MS);
+
+      campaignTimersRef.current.set(campaignId, timer);
+    },
+    [runCloudWrite]
+  );
+
+  const scheduleHomebrewUpsert = useCallback(
+    (userId: string, record: FlatHomebrewRecord) => {
+      const prevTimer = homebrewTimersRef.current.get(record.id);
+      if (prevTimer !== undefined) window.clearTimeout(prevTimer);
+
+      setSyncStatus("syncing");
+      const timer = window.setTimeout(() => {
+        homebrewTimersRef.current.delete(record.id);
+        if (activeUserIdRef.current !== userId) return;
+        const supabase = createSupabaseBrowserClient();
+        if (!supabase) return;
+        void runCloudWrite(userId, () =>
+          upsertHomebrewRecord(supabase, userId, record)
+        );
+      }, SYNC_DEBOUNCE_MS);
+
+      homebrewTimersRef.current.set(record.id, timer);
+    },
+    [runCloudWrite]
+  );
+
+  const hydrateForUser = useCallback(
+    async (nextUser: User | null) => {
+      clearAllPendingTimers();
+      const store = useAppStore.getState();
+
+      if (!nextUser) {
+        activeUserIdRef.current = null;
+        hydratedAgentIdsRef.current = new Set();
+        hydratedCampaignIdsRef.current = new Set();
+        setUser(null);
+        setUsername("");
+        setPendingGuestImport(null);
+        setSyncStatus("local");
+        suppressAutoSyncRef.current = true;
+        store.switchStorageScope(null);
+        suppressAutoSyncRef.current = false;
+        setLoading(false);
+        return;
+      }
+
+      if (activeUserIdRef.current !== nextUser.id) {
+        store.clearSessionMemory();
+      }
+
+      activeUserIdRef.current = nextUser.id;
+      hydratedAgentIdsRef.current = new Set();
+      hydratedCampaignIdsRef.current = new Set();
+      setUser(nextUser);
+      setUsername(deriveUsername(nextUser));
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        suppressAutoSyncRef.current = true;
+        store.switchStorageScope(nextUser.id);
+        suppressAutoSyncRef.current = false;
+        setSyncStatus("local");
+        setLoading(false);
+        return;
+      }
+
+      setSyncStatus("syncing");
+      // Busca parcial leve nas listagens (sem baixar jsonb `data` de agentes/campanhas)
+      const [agentSummaries, campaignSummaries, cloudHomebrews] =
+        await Promise.all([
+          fetchAgentSummaries(supabase, nextUser.id),
+          fetchCampaignSummaries(supabase, nextUser.id),
+          fetchUserHomebrews(supabase, nextUser.id),
+        ]);
+
+      if (activeUserIdRef.current !== nextUser.id) return;
+
+      const localCache = readScopedStorage(nextUser.id);
+      const localAgentsById = new Map(localCache.agents.map((a) => [a.id, a]));
+      const localCampsById = new Map(localCache.campaigns.map((c) => [c.id, c]));
+
+      const mergedAgents: Agent[] | null =
+        agentSummaries !== null
+          ? agentSummaries.map((row) => {
+              const cached = localAgentsById.get(row.id);
+              if (
+                cached &&
+                isFullAgentCached(cached) &&
+                (!row.updated_at ||
+                  !cached.updatedAt ||
+                  cached.updatedAt >= row.updated_at)
+              ) {
+                hydratedAgentIdsRef.current.add(row.id);
+                return {
+                  ...cached,
+                  name: row.name || cached.name,
+                  nex: typeof row.nex === "number" ? row.nex : cached.nex,
+                  avatar: row.avatar_url ?? cached.avatar,
+                };
+              }
+              return buildAgentStubFromSummary(row);
+            })
+          : null;
+
+      const mergedCampaigns: Campaign[] | null =
+        campaignSummaries !== null
+          ? campaignSummaries.map((row) => {
+              const cached = localCampsById.get(row.id);
+              if (
+                cached &&
+                (!row.updated_at ||
+                  !cached.updatedAt ||
+                  cached.updatedAt >= row.updated_at)
+              ) {
+                hydratedCampaignIdsRef.current.add(row.id);
+                return {
+                  ...cached,
+                  name: row.name || cached.name,
+                  description: row.description ?? cached.description,
+                };
+              }
+              return buildCampaignStubFromSummary(row);
+            })
+          : null;
+
+      suppressAutoSyncRef.current = true;
+      store.switchStorageScope(nextUser.id, {
+        agents: mergedAgents,
+        campaigns: mergedCampaigns,
+        homebrew: cloudHomebrews,
+      });
+      suppressAutoSyncRef.current = false;
+
+      // Detecta dados locais de visitante para oferecer importação segura sem duplicatas
+      const guestData = readScopedStorage(null);
+      const currentState = useAppStore.getState();
+      const existingAgentIds = new Set(currentState.agents.map((a) => a.id));
+      const existingCampIds = new Set(currentState.campaigns.map((c) => c.id));
+      const newGuestAgents = guestData.agents.filter(
+        (a) => !existingAgentIds.has(a.id)
+      ).length;
+      const newGuestCamps = guestData.campaigns.filter(
+        (c) => !existingCampIds.has(c.id)
+      ).length;
+
+      if (newGuestAgents > 0 || newGuestCamps > 0) {
+        setPendingGuestImport({
+          agentCount: newGuestAgents,
+          campaignCount: newGuestCamps,
+        });
+      } else {
+        setPendingGuestImport(null);
+      }
+
+      setSyncStatus("cloud");
+      setLoading(false);
+    },
+    [clearAllPendingTimers]
+  );
+
+  // Sessão inicial e listener do Supabase Auth
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
-      // Sem Supabase configurado: carrega namespace de visitante normalmente
       suppressAutoSyncRef.current = true;
       useAppStore.getState().switchStorageScope(null);
       suppressAutoSyncRef.current = false;
@@ -243,7 +422,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrateForUser]);
 
-  // Auto-save na nuvem com debounce de 1000ms quando logado
+  // Diff por registro: debounce de 1.800ms para upserts + delete imediato no Supabase
   useEffect(() => {
     if (!user || !supabaseConfigured) return;
 
@@ -251,62 +430,163 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (suppressAutoSyncRef.current) return;
       if (state.activeScopeId !== user.id) return;
 
-      const changed =
-        state.agents !== prevState.agents ||
-        state.campaigns !== prevState.campaigns ||
-        state.homebrew !== prevState.homebrew ||
-        state.handouts !== prevState.handouts;
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return;
 
-      if (!changed) return;
+      // 1) Agentes (upsert debounced por ID; delete imediato)
+      if (state.agents !== prevState.agents) {
+        const prevById = new Map(prevState.agents.map((a) => [a.id, a]));
+        const nextById = new Map(state.agents.map((a) => [a.id, a]));
 
-      if (debounceTimerRef.current !== null) {
-        window.clearTimeout(debounceTimerRef.current);
+        for (const [id, agent] of nextById) {
+          const prev = prevById.get(id);
+          if (prev !== agent && isFullAgentCached(agent)) {
+            hydratedAgentIdsRef.current.add(id);
+            scheduleAgentUpsert(user.id, id);
+          }
+        }
+
+        for (const id of prevById.keys()) {
+          if (!nextById.has(id)) {
+            const pending = agentTimersRef.current.get(id);
+            if (pending !== undefined) {
+              window.clearTimeout(pending);
+              agentTimersRef.current.delete(id);
+            }
+            hydratedAgentIdsRef.current.delete(id);
+            void runCloudWrite(user.id, () =>
+              deleteAgentRecord(supabase, user.id, id)
+            );
+          }
+        }
       }
 
-      debounceTimerRef.current = window.setTimeout(async () => {
-        const supabase = createSupabaseBrowserClient();
-        if (!supabase || activeUserIdRef.current !== user.id) return;
+      // 2) Campanhas (upsert debounced por ID; delete imediato)
+      if (state.campaigns !== prevState.campaigns) {
+        const prevById = new Map(prevState.campaigns.map((c) => [c.id, c]));
+        const nextById = new Map(state.campaigns.map((c) => [c.id, c]));
 
-        const latest = useAppStore.getState();
-        if (latest.activeScopeId !== user.id) return;
-
-        setSyncStatus("syncing");
-        const [nextAgentIds, nextCampIds] = await Promise.all([
-          syncUserAgentsToCloud(
-            supabase,
-            user.id,
-            latest.agents,
-            cloudAgentIdsRef.current
-          ),
-          syncUserCampaignsToCloud(
-            supabase,
-            user.id,
-            latest.campaigns,
-            cloudCampaignIdsRef.current
-          ),
-          upsertUserProfile(supabase, user.id, {
-            homebrew_data: {
-              homebrew: latest.homebrew,
-              handouts: latest.handouts,
-            },
-          }),
-        ]);
-
-        cloudAgentIdsRef.current = nextAgentIds;
-        cloudCampaignIdsRef.current = nextCampIds;
-        if (activeUserIdRef.current === user.id) {
-          setSyncStatus("cloud");
+        for (const [id, camp] of nextById) {
+          const prev = prevById.get(id);
+          if (prev !== camp) {
+            hydratedCampaignIdsRef.current.add(id);
+            scheduleCampaignUpsert(user.id, id);
+          }
         }
-      }, 1000);
+
+        for (const id of prevById.keys()) {
+          if (!nextById.has(id)) {
+            const pending = campaignTimersRef.current.get(id);
+            if (pending !== undefined) {
+              window.clearTimeout(pending);
+              campaignTimersRef.current.delete(id);
+            }
+            hydratedCampaignIdsRef.current.delete(id);
+            void runCloudWrite(user.id, () =>
+              deleteCampaignRecord(supabase, user.id, id)
+            );
+          }
+        }
+      }
+
+      // 3) Homebrews (upsert debounced por ID; delete imediato)
+      if (state.homebrew !== prevState.homebrew) {
+        const prevFlat = new Map(
+          flattenHomebrewState(prevState.homebrew).map((r) => [r.id, r])
+        );
+        const nextFlat = new Map(
+          flattenHomebrewState(state.homebrew).map((r) => [r.id, r])
+        );
+
+        for (const [id, rec] of nextFlat) {
+          const prev = prevFlat.get(id);
+          if (!prev || prev.data !== rec.data) {
+            scheduleHomebrewUpsert(user.id, rec);
+          }
+        }
+
+        for (const id of prevFlat.keys()) {
+          if (!nextFlat.has(id)) {
+            const pending = homebrewTimersRef.current.get(id);
+            if (pending !== undefined) {
+              window.clearTimeout(pending);
+              homebrewTimersRef.current.delete(id);
+            }
+            void runCloudWrite(user.id, () =>
+              deleteHomebrewRecord(supabase, user.id, id)
+            );
+          }
+        }
+      }
     });
 
     return () => {
       unsubscribe();
-      if (debounceTimerRef.current !== null) {
-        window.clearTimeout(debounceTimerRef.current);
-      }
+      clearAllPendingTimers();
     };
-  }, [user, supabaseConfigured]);
+  }, [
+    user,
+    supabaseConfigured,
+    scheduleAgentUpsert,
+    scheduleCampaignUpsert,
+    scheduleHomebrewUpsert,
+    runCloudWrite,
+    clearAllPendingTimers,
+  ]);
+
+  const ensureAgentLoaded = useCallback(
+    async (agentId: string): Promise<boolean> => {
+      const store = useAppStore.getState();
+      const existing = store.agents.find((a) => a.id === agentId);
+      if (
+        existing &&
+        isFullAgentCached(existing) &&
+        (!user || hydratedAgentIdsRef.current.has(agentId))
+      ) {
+        return true;
+      }
+
+      if (!user) return Boolean(existing);
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return Boolean(existing);
+
+      const full = await fetchFullAgentById(supabase, user.id, agentId);
+      if (!full) return Boolean(existing && isFullAgentCached(existing));
+
+      hydratedAgentIdsRef.current.add(agentId);
+      suppressAutoSyncRef.current = true;
+      useAppStore.getState().upsertHydratedAgent(full);
+      suppressAutoSyncRef.current = false;
+      return true;
+    },
+    [user]
+  );
+
+  const ensureCampaignLoaded = useCallback(
+    async (campaignId: string): Promise<boolean> => {
+      const store = useAppStore.getState();
+      const existing = store.campaigns.find((c) => c.id === campaignId);
+      if (existing && (!user || hydratedCampaignIdsRef.current.has(campaignId))) {
+        return true;
+      }
+
+      if (!user) return Boolean(existing);
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return Boolean(existing);
+
+      const full = await fetchFullCampaignById(supabase, user.id, campaignId);
+      if (!full) return Boolean(existing);
+
+      hydratedCampaignIdsRef.current.add(campaignId);
+      suppressAutoSyncRef.current = true;
+      useAppStore.getState().upsertHydratedCampaign(full);
+      suppressAutoSyncRef.current = false;
+      return true;
+    },
+    [user]
+  );
 
   const signIn = useCallback(async (email: string, password: string) => {
     const supabase = createSupabaseBrowserClient();
@@ -360,12 +640,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: translateAuthError(error.message) };
       }
 
-      if (data.user) {
-        await upsertUserProfile(supabase, data.user.id, {
-          username: cleanName,
-        });
-      }
-
       const needsEmailConfirmation = Boolean(data.user && !data.session);
       return { error: null, needsEmailConfirmation };
     },
@@ -373,15 +647,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    if (debounceTimerRef.current !== null) {
-      window.clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
+    clearAllPendingTimers();
 
-    // Limpa imediatamente o estado em memória para evitar qualquer vazamento na tela
     activeUserIdRef.current = null;
-    cloudAgentIdsRef.current = new Set();
-    cloudCampaignIdsRef.current = new Set();
+    hydratedAgentIdsRef.current = new Set();
+    hydratedCampaignIdsRef.current = new Set();
     setUser(null);
     setUsername("");
     setPendingGuestImport(null);
@@ -399,11 +669,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // Carrega o namespace isolado de visitante após sair
     suppressAutoSyncRef.current = true;
     useAppStore.getState().switchStorageScope(null);
     suppressAutoSyncRef.current = false;
-  }, []);
+  }, [clearAllPendingTimers]);
 
   const updateDisplayName = useCallback(
     async (newName: string) => {
@@ -426,7 +695,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: translateAuthError(error.message) };
       }
 
-      await upsertUserProfile(supabase, user.id, { username: clean });
       setUsername(clean);
       return { error: null };
     },
@@ -459,6 +727,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateDisplayName,
       importGuestData,
       dismissGuestImport,
+      ensureAgentLoaded,
+      ensureCampaignLoaded,
     }),
     [
       user,
@@ -473,6 +743,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateDisplayName,
       importGuestData,
       dismissGuestImport,
+      ensureAgentLoaded,
+      ensureCampaignLoaded,
     ]
   );
 

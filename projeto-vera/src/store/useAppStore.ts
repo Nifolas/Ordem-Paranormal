@@ -55,6 +55,8 @@ interface AppStoreState {
     }
   ) => void;
   clearSessionMemory: () => void;
+  upsertHydratedAgent: (agent: Agent) => void;
+  upsertHydratedCampaign: (campaign: Campaign) => void;
   importGuestDataIntoCurrentAccount: (guest: ScopedPersistedData) => {
     importedAgents: number;
     importedCampaigns: number;
@@ -218,6 +220,27 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
       rollHistory: [],
       activeToasts: [],
       quickRollerOpen: false,
+    }),
+
+  upsertHydratedAgent: (incoming) =>
+    set((state) => {
+      const migrated = migrateAgentSkillList(incoming);
+      const exists = state.agents.some((a) => a.id === migrated.id);
+      return {
+        agents: exists
+          ? state.agents.map((a) => (a.id === migrated.id ? migrated : a))
+          : [migrated, ...state.agents],
+      };
+    }),
+
+  upsertHydratedCampaign: (incoming) =>
+    set((state) => {
+      const exists = state.campaigns.some((c) => c.id === incoming.id);
+      return {
+        campaigns: exists
+          ? state.campaigns.map((c) => (c.id === incoming.id ? incoming : c))
+          : [incoming, ...state.campaigns],
+      };
     }),
 
   importGuestDataIntoCurrentAccount: (guest) => {

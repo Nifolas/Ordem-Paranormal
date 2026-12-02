@@ -27,6 +27,8 @@ import {
   Zap,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { uploadOptimizedImage } from "@/lib/supabase/storage-upload";
 import { BASE_ORIGINS } from "@/data/origins";
 import { ALL_CLASSES, getClassById } from "@/data/classes";
 import {
@@ -422,14 +424,25 @@ export default function NovoAgenteWizardPage() {
     });
   };
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const { user } = useAuth();
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") setAvatar(reader.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const { url } = await uploadOptimizedImage({
+        file,
+        userId: user?.id ?? null,
+        folder: "avatars",
+        assetId: generateId("draft"),
+        maxDim: 512,
+      });
+      setAvatar(url);
+    } catch {
+      // Ignora imagem inválida
+    } finally {
+      e.target.value = "";
+    }
   };
 
   const handleFinish = () => {

@@ -1,5 +1,8 @@
 "use client";
 
+import { EditInventoryItemModal } from "@/components/sheet/edit/EditInventoryItemModal";
+import { buildSyncedAttackFromWeapon } from "@/components/sheet/edit/item-editor-helpers";
+
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -11,6 +14,8 @@ import {
   Search,
   Swords,
   Trash2,
+  Copy,
+  Pencil,
   Weight,
   Wrench,
 } from "lucide-react";
@@ -73,6 +78,9 @@ export function InventoryTab({
     "todos"
   );
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [editingItemModal, setEditingItemModal] = useState<InventoryItem | null>(
+    null
+  );
   const [editingModsItemId, setEditingModsItemId] = useState<string | null>(
     null
   );
@@ -902,6 +910,37 @@ export function InventoryTab({
 
                           <button
                             type="button"
+                            onClick={() => setEditingItemModal(item)}
+                            className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-[#ECECEF] transition-colors"
+                            title="Editar item"
+                            aria-label={`Editar item ${item.name}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const copy: InventoryItem = {
+                                ...JSON.parse(JSON.stringify(item)),
+                                id: generateId("item"),
+                                name: `${item.name} (Cópia)`,
+                                linkedAttackId: undefined,
+                              };
+                              onUpdate((prev) => ({
+                                ...prev,
+                                inventory: [copy, ...prev.inventory],
+                              }));
+                            }}
+                            className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-[#ECECEF] transition-colors"
+                            title="Duplicar item"
+                            aria-label={`Duplicar item ${item.name}`}
+                          >
+                            <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() =>
                               onUpdate((prev) => ({
                                 ...prev,
@@ -1085,6 +1124,57 @@ export function InventoryTab({
           </div>
         )}
       </Modal>
+
+      <EditInventoryItemModal
+        item={editingItemModal}
+        onClose={() => setEditingItemModal(null)}
+        onSave={(updated, { syncCombat }) =>
+          onUpdate((prev) => {
+            if (!syncCombat) {
+              return {
+                ...prev,
+                inventory: prev.inventory.map((i) =>
+                  i.id === updated.id ? updated : i
+                ),
+              };
+            }
+
+            const prevItem = prev.inventory.find((i) => i.id === updated.id);
+            const existingAttack =
+              prev.attacks.find(
+                (a) =>
+                  (updated.linkedAttackId && a.id === updated.linkedAttackId) ||
+                  (prevItem?.linkedAttackId &&
+                    a.id === prevItem.linkedAttackId) ||
+                  (prevItem &&
+                    a.name.toLowerCase() === prevItem.name.toLowerCase())
+              ) ?? undefined;
+
+            const syncedAttack = buildSyncedAttackFromWeapon(
+              updated,
+              existingAttack
+            );
+            const itemWithLink: InventoryItem = {
+              ...updated,
+              linkedAttackId: syncedAttack.id,
+            };
+
+            const nextAttacks = existingAttack
+              ? prev.attacks.map((a) =>
+                  a.id === existingAttack.id ? syncedAttack : a
+                )
+              : [syncedAttack, ...prev.attacks];
+
+            return {
+              ...prev,
+              inventory: prev.inventory.map((i) =>
+                i.id === itemWithLink.id ? itemWithLink : i
+              ),
+              attacks: nextAttacks,
+            };
+          })
+        }
+      />
     </div>
   );
 }

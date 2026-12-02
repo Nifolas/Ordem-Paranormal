@@ -307,14 +307,152 @@ export function calculateItemFinalCategory(
   item: InventoryItem,
   organization?: OrganizationId
 ): ItemCategory {
-  const modCount = item.modifications?.length ?? 0;
-  const curseCount = item.curses?.length ?? 0;
-  const curseCategoryAdd = curseCount > 0 ? 2 + (curseCount - 1) : 0;
+  if (
+    item.categoryOverride !== null &&
+    item.categoryOverride !== undefined &&
+    Number.isFinite(item.categoryOverride)
+  ) {
+    return Math.max(0, Math.min(4, item.categoryOverride)) as ItemCategory;
+  }
+  const modAdd = (item.modifications ?? []).reduce(
+    (sum, m) => sum + (typeof m.categoryIncrease === "number" ? m.categoryIncrease : 1),
+    0
+  );
+  const curses = item.curses ?? [];
+  const curseCategoryAdd = curses.reduce((sum, c, idx) => {
+    if (typeof c.categoryIncrease === "number") return sum + c.categoryIncrease;
+    return sum + (idx === 0 ? 2 : 1);
+  }, 0);
   const reduction = item.categoryReduction ?? 0;
   const orgDelta = getOrganizationCategoryDelta(item, organization);
   const raw =
-    item.category + modCount + curseCategoryAdd - reduction + orgDelta;
+    item.category + modAdd + curseCategoryAdd - reduction + orgDelta;
   return Math.max(0, Math.min(4, raw)) as ItemCategory;
+}
+
+export interface EquippedItemBonuses {
+  skillBonuses: Partial<Record<SkillKey, number>>;
+  skillSources: Partial<Record<SkillKey, string[]>>;
+  defense: number;
+  dodge: number;
+  block: number;
+  carry: number;
+  maxPv: number;
+  maxPe: number;
+  maxSan: number;
+  displacement: number;
+  ritualDt: number;
+  attack: number;
+  damage: number;
+  rdByType: Record<string, number>;
+}
+
+/**
+ * Agrega todos os modificadores mecânicos ativos de itens EQUIPADOS/VESTIDOS:
+ * Vestimentas/Utensílios (perícia principal + função adicional) e lista livre `sheetBonuses`.
+ */
+export function getEquippedItemBonuses(
+  inventory: readonly InventoryItem[] | undefined
+): EquippedItemBonuses {
+  const out: EquippedItemBonuses = {
+    skillBonuses: {},
+    skillSources: {},
+    defense: 0,
+    dodge: 0,
+    block: 0,
+    carry: 0,
+    maxPv: 0,
+    maxPe: 0,
+    maxSan: 0,
+    displacement: 0,
+    ritualDt: 0,
+    attack: 0,
+    damage: 0,
+    rdByType: {},
+  };
+
+  if (!Array.isArray(inventory)) return out;
+
+  const addSkill = (key: SkillKey, val: number, sourceLabel: string) => {
+    if (!val) return;
+    out.skillBonuses[key] = (out.skillBonuses[key] ?? 0) + val;
+    const sign = val > 0 ? `+${val}` : `${val}`;
+    out.skillSources[key] = [
+      ...(out.skillSources[key] ?? []),
+      `${sourceLabel} (${sign})`,
+    ];
+  };
+
+  for (const item of inventory) {
+    if (!item.equipped) continue;
+
+    if (item.accessorySkill && (item.accessorySkillBonus ?? 0) !== 0) {
+      addSkill(item.accessorySkill, item.accessorySkillBonus ?? 0, item.name);
+    }
+    if (item.accessoryExtraSkill && (item.accessoryExtraSkillBonus ?? 0) !== 0) {
+      addSkill(
+        item.accessoryExtraSkill,
+        item.accessoryExtraSkillBonus ?? 0,
+        item.name
+      );
+    }
+
+    for (const bonus of item.sheetBonuses ?? []) {
+      const val = Number(bonus.value) || 0;
+      if (val === 0) continue;
+      switch (bonus.target) {
+        case "skill":
+          if (bonus.skillKey) {
+            addSkill(
+              bonus.skillKey,
+              val,
+              bonus.note ? `${item.name} · ${bonus.note}` : item.name
+            );
+          }
+          break;
+        case "defense":
+          out.defense += val;
+          break;
+        case "dodge":
+          out.dodge += val;
+          break;
+        case "block":
+          out.block += val;
+          break;
+        case "carry":
+          out.carry += val;
+          break;
+        case "max_pv":
+          out.maxPv += val;
+          break;
+        case "max_pe":
+          out.maxPe += val;
+          break;
+        case "max_san":
+          out.maxSan += val;
+          break;
+        case "displacement":
+          out.displacement += val;
+          break;
+        case "ritual_dt":
+          out.ritualDt += val;
+          break;
+        case "attack":
+          out.attack += val;
+          break;
+        case "damage":
+          out.damage += val;
+          break;
+        case "rd": {
+          const dt = (bonus.damageType?.trim() || "Geral");
+          out.rdByType[dt] = (out.rdByType[dt] ?? 0) + val;
+          break;
+        }
+      }
+    }
+  }
+
+  return out;
 }
 
 /**
@@ -561,6 +699,11 @@ export function getPassiveSkillModifiers(
     flatBonus += 5;
   }
 
+  const itemBonuses = getEquippedItemBonuses(agent.inventory);
+  if (itemBonuses.skillBonuses[skillKey]) {
+    flatBonus += itemBonuses.skillBonuses[skillKey] ?? 0;
+  }
+
   return { flatBonus, diceModifier };
 }
 
@@ -694,8 +837,9 @@ export function getAgentEffectiveVitals(agent: Agent) {
     }
   }
 
-  const autoMaxPv = auto.maxPv + bonusPv;
-  const autoMaxSan = auto.maxSan + bonusSan;
+  const itemBonuses = getEquippedItemBonuses(agent.inventory);
+  const autoMaxPv = Math.max(1, auto.maxPv + bonusPv + itemBonuses.maxPv);
+  const autoMaxSan = Math.max(1, auto.maxSan + bonusSan + itemBonuses.maxSan);
   const missionPePenalty = Math.max(0, agent.missionPeMaxPenalty ?? 0);
   const retainedPeTotal = (agent.retainedRituals ?? []).reduce(
     (sum, r) => sum + Math.max(0, r.peCost),
@@ -703,11 +847,11 @@ export function getAgentEffectiveVitals(agent: Agent) {
   );
   const autoMaxPe = Math.max(
     1,
-    auto.maxPe + bonusPe - missionPePenalty - retainedPeTotal
+    auto.maxPe + bonusPe + itemBonuses.maxPe - missionPePenalty - retainedPeTotal
   );
   const autoMaxPd = Math.max(
     1,
-    auto.maxPd + bonusPe - missionPePenalty - retainedPeTotal
+    auto.maxPd + bonusPe + itemBonuses.maxPe - missionPePenalty - retainedPeTotal
   );
   const calculatedPeLimit = auto.peLimit + bonusPeLimit;
   const effectivePeLimit =
@@ -818,7 +962,7 @@ export function calculateLoadAndCategories(params: {
     .reduce(
       (sum, item) => sum + (item.carryBonus ?? 0) * Math.max(1, item.quantity),
       0
-    );
+    ) + getEquippedItemBonuses(inventory).carry;
 
   const baseMaxSpaces = forAttr > 0 ? forAttr * 5 : 2;
   const extraCarry = extraCarryFromItems + extraCapacityBonus;
@@ -983,9 +1127,10 @@ export function calculateCombatStats(agent: Agent) {
   const accessoryBonus =
     Number(equippedParanormalAccessory) +
     (Number(agent.defense?.paranormalAccessoryBonus) || 0);
+  const itemBonuses = getEquippedItemBonuses(agent.inventory);
   const abilityBonus =
     (Number(agent.defense?.abilityBonus) || 0) + (Number(originDefenseBonus) || 0);
-  const otherBonus = Number(agent.defense?.otherBonus) || 0;
+  const otherBonus = (Number(agent.defense?.otherBonus) || 0) + itemBonuses.defense;
 
   const vulnerableDefensePenalty = agent.status?.vulneravel ? -2 : 0;
   const disorientedDefensePenalty = agent.status?.desorientado ? -3 : 0;
@@ -1027,7 +1172,8 @@ export function calculateCombatStats(agent: Agent) {
   const dodge =
     Number(defense) +
     Number(reflexosBonus) +
-    (Number(agent.defense.dodgeBonus) || 0);
+    (Number(agent.defense.dodgeBonus) || 0) +
+    itemBonuses.dodge;
 
   const fortitudeFromList = Array.isArray(agent.skillList)
     ? agent.skillList.find((s) => s.id === "fortitude")
@@ -1052,7 +1198,8 @@ export function calculateCombatStats(agent: Agent) {
     Number(fortitudeTraining) +
     Number(fortitudeOther) +
     Number(cascaGrossaBlockBonus) +
-    (Number(agent.defense.blockBonus) || 0);
+    (Number(agent.defense.blockBonus) || 0) +
+    itemBonuses.block;
 
   const lutaFromList = Array.isArray(agent.skillList)
     ? agent.skillList.find((s) => s.id === "luta")
@@ -1084,7 +1231,8 @@ export function calculateCombatStats(agent: Agent) {
     10 +
     basePeLimit +
     (Number(effAttrs.PRE) || 0) +
-    (Number(agent.ritualDTBonus) || 0);
+    (Number(agent.ritualDTBonus) || 0) +
+    itemBonuses.ritualDt;
 
   return {
     defense,
@@ -1100,6 +1248,10 @@ export function calculateCombatStats(agent: Agent) {
     canCounterAttack,
     peLimit,
     ritualDT,
+    itemDisplacementBonus: itemBonuses.displacement,
+    itemAttackBonus: itemBonuses.attack,
+    itemDamageBonus: itemBonuses.damage,
+    itemRdByType: itemBonuses.rdByType,
   };
 }
 

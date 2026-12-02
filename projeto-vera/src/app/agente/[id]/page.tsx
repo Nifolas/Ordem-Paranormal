@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use, useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Backpack,
@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuth } from "@/components/providers/AuthProvider";
 import {
   formatSkillDisplayName,
   getAgentSkillList,
@@ -45,12 +46,41 @@ export default function AgenteSheetPage({
 }) {
   const { id } = use(params);
   const { agents, updateAgent, pushRoll, quickDiceMod } = useAppStore();
+  const { ensureAgentLoaded, loading: authLoading } = useAuth();
 
   const [mobileTab, setMobileTab] = useState<MobileTabId>("habilidades");
   const [workspaceTab, setWorkspaceTab] =
     useState<SheetWorkspaceTab>("habilidades");
+  const [loadingFullSheet, setLoadingFullSheet] = useState(false);
 
   const agent = agents.find((a) => a.id === id);
+  const isAgentHydrated = Boolean(
+    agent && agent.skills && Object.keys(agent.skills).length > 0
+  );
+
+  useEffect(() => {
+    if (authLoading || isAgentHydrated) return;
+    let active = true;
+    setLoadingFullSheet(true);
+    void ensureAgentLoaded(id).finally(() => {
+      if (active) setLoadingFullSheet(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, authLoading, isAgentHydrated, ensureAgentLoaded]);
+
+  if (authLoading || loadingFullSheet) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <Card className="p-8 space-y-2">
+          <p className="font-mono text-xs uppercase tracking-wider text-[#9A9AA6]">
+            Carregando dossiê completo...
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   if (!agent) {
     return (

@@ -354,6 +354,8 @@ export interface AgentAbility {
   name: string;
   source: AbilitySource;
   peCost: number;
+  actionType?: string;
+  prerequisites?: string;
   element?: ParanormalElement;
   description: string;
   affinityDescription?: string;
@@ -385,7 +387,9 @@ export interface AgentRitual {
   duration: string;
   resistance: string;
   peCost: number;
+  dtBonus?: number;
   description: string;
+  notes?: string;
   discente?: string;
   discenteCost?: number;
   discentePrereq?: string;
@@ -442,6 +446,7 @@ export interface AppliedModification {
   id: string;
   name: string;
   description: string;
+  categoryIncrease?: number;
 }
 
 export interface AppliedCurse {
@@ -449,31 +454,75 @@ export interface AppliedCurse {
   name: string;
   element: ParanormalElement;
   description: string;
+  categoryIncrease?: number;
+}
+
+export type ItemSheetBonusTarget =
+  | "skill"
+  | "defense"
+  | "dodge"
+  | "block"
+  | "carry"
+  | "max_pv"
+  | "max_pe"
+  | "max_san"
+  | "displacement"
+  | "ritual_dt"
+  | "attack"
+  | "damage"
+  | "rd";
+
+export interface ItemSheetBonus {
+  id: string;
+  target: ItemSheetBonusTarget;
+  skillKey?: SkillKey;
+  damageType?: string;
+  value: number;
+  note?: string;
 }
 
 export interface InventoryItem {
   id: string;
   name: string;
+  subtitle?: string;
   type: InventoryItemType;
   category: ItemCategory;
   categoryReduction?: number;
+  /** Sobrescrita manual da categoria final (aprovada pelo mestre). */
+  categoryOverride?: ItemCategory | null;
   spaces: number;
   quantity: number;
   equipped: boolean;
   description: string;
+  masterNotes?: string;
   defenseBonus?: number;
   rdBonus?: number;
   isShield?: boolean;
+  protectionClass?: "Leve" | "Pesada" | "Escudo";
+  protectionPenalty?: string;
   carryBonus?: number;
   damageFormula?: string;
+  damageBonus?: number;
+  attackBonus?: number;
+  attackAttribute?: AttributeKey;
   damageType?: string;
   threatRange?: number;
   critMultiplier?: number;
   skill?: SkillKey;
+  linkedAttackId?: string;
   weaponCategory?: "Simples" | "Tática" | "Pesada";
-  weaponSubtype?: "Corpo a corpo" | "Disparo" | "Fogo";
+  weaponSubtype?: "Corpo a corpo" | "Disparo" | "Fogo" | "Arremesso";
   weaponGrip?: string;
   weaponRange?: "Corpo a Corpo" | "Curto" | "Médio" | "Longo" | "Extremo" | "3 m" | "4,5 m";
+  /** Vestimenta / Utensílio: perícia principal e função adicional */
+  accessorySkill?: SkillKey;
+  accessorySkillBonus?: number;
+  accessoryExtraSkill?: SkillKey;
+  accessoryExtraSkillBonus?: number;
+  /** Item Amaldiçoado / Paranormal: custo ou condição de uso */
+  paranormalCostNote?: string;
+  /** Bônus mecânicos ativos na ficha enquanto o item está equipado/vestido */
+  sheetBonuses?: ItemSheetBonus[];
   modifications?: AppliedModification[];
   curses?: AppliedCurse[];
   element?: ParanormalElement;
@@ -508,6 +557,7 @@ export interface AgentAttack {
   attributeOverride?: AttributeKey;
   attackBonus: number;
   damageFormula: string;
+  damageBonus?: number;
   extraDamageFormula?: string;
   extraDamageMultipliesOnCrit?: boolean;
   damageType: string;

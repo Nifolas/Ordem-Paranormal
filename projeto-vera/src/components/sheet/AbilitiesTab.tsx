@@ -1,5 +1,7 @@
 "use client";
 
+import { EditAbilityModal } from "@/components/sheet/edit/EditAbilityModal";
+
 import React, { useMemo, useState } from "react";
 import {
   ChevronDown,
@@ -165,6 +167,8 @@ export function AbilitiesTab({
     description: string;
   }>({ name: "", peCost: 0, description: "" });
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [editingAbilityModal, setEditingAbilityModal] =
+    useState<AgentAbility | null>(null);
 
   const originDef = useMemo(
     () => getOriginById(agent.originId, homebrew.origins),
@@ -604,7 +608,7 @@ export function AbilitiesTab({
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => startEdit(ab)}
+                      onClick={() => setEditingAbilityModal(ab)}
                       className="inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-[10px] text-[#8E8E9E] hover:bg-[#16161C] hover:text-[#F4F4F5]"
                     >
                       <Edit3 className="h-3 w-3" /> Editar
@@ -1124,6 +1128,19 @@ export function AbilitiesTab({
           }));
           setExpandedIds((prev) => ({ ...prev, [ability.id]: true }));
         }}
+      />
+
+      <EditAbilityModal
+        ability={editingAbilityModal}
+        onClose={() => setEditingAbilityModal(null)}
+        onSave={(updated) =>
+          onUpdate((prev) => ({
+            ...prev,
+            abilities: prev.abilities.map((a) =>
+              a.id === updated.id ? updated : a
+            ),
+          }))
+        }
       />
     </div>
   );

@@ -27,6 +27,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { sortThreatsCanonically } from "@/lib/element-order";
 import {
   calculateCombatStats,
@@ -87,6 +88,7 @@ export default function EscudoDoMestrePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const { ensureCampaignLoaded, loading: authLoading } = useAuth();
   const {
     campaigns,
     agents,
@@ -96,6 +98,11 @@ export default function EscudoDoMestrePage({
     updateAgent,
     pushRoll,
   } = useAppStore();
+
+  React.useEffect(() => {
+    if (authLoading) return;
+    void ensureCampaignLoaded(id);
+  }, [id, authLoading, ensureCampaignLoaded]);
 
   const [manageAgentsOpen, setManageAgentsOpen] = useState(false);
   const [addCombatantOpen, setAddCombatantOpen] = useState(false);

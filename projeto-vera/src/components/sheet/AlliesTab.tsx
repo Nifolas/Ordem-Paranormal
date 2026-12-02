@@ -1,5 +1,7 @@
 "use client";
 
+import { EditAllyModal } from "@/components/sheet/edit/EditAllyModal";
+
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -16,6 +18,7 @@ import {
   Sparkles,
   Swords,
   Trash2,
+  Pencil,
   Upload,
   Users,
   Zap,
@@ -84,6 +87,7 @@ export function AlliesTab({
   const resUnit = vitals.usingPd ? "PD" : "PE";
 
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editingAlly, setEditingAlly] = useState<AgentAlly | null>(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState<
     AllyTemplateId | "custom"
   >("acolito");
@@ -468,6 +472,15 @@ export function AlliesTab({
                       {ally.helping && !isDead
                         ? "Ajudando"
                         : "Inativo"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingAlly(ally)}
+                      className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-[#ECECEF] transition-colors"
+                      title="Editar aliado"
+                      aria-label={`Editar aliado ${ally.name}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                     </button>
                     <button
                       type="button"
@@ -1222,6 +1235,19 @@ export function AlliesTab({
           </div>
         </form>
       </Modal>
+
+      <EditAllyModal
+        ally={editingAlly}
+        onClose={() => setEditingAlly(null)}
+        onSave={(updated) =>
+          onUpdate((prev) => ({
+            ...prev,
+            allies: (prev.allies ?? []).map((a) =>
+              a.id === updated.id ? updated : a
+            ),
+          }))
+        }
+      />
     </div>
   );
 }

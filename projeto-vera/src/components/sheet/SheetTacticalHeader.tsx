@@ -49,6 +49,8 @@ import {
 import { exportAgentToJson } from "@/services/storage";
 import { cn, ELEMENT_STYLES, formatSigned } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { uploadOptimizedImage } from "@/lib/supabase/storage-upload";
 import { InterludeModal } from "./InterludeModal";
 import {
   Button,
@@ -211,16 +213,25 @@ export function SheetTacticalHeader({
         o.id === agent.originId || o.id === normalizeCatalogId(agent.originId)
     )?.id ?? agent.originId;
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const { user } = useAuth();
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onUpdate((prev) => ({ ...prev, avatar: reader.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const { url } = await uploadOptimizedImage({
+        file,
+        userId: user?.id ?? null,
+        folder: "avatars",
+        assetId: agent.id,
+        maxDim: 512,
+      });
+      onUpdate((prev) => ({ ...prev, avatar: url }));
+    } catch {
+      // Ignora erro de imagem inválida/muito grande sem quebrar a ficha
+    } finally {
+      e.target.value = "";
+    }
   };
 
   const handleNexChange = (nextNex: number) => {
