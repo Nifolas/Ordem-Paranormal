@@ -55,6 +55,23 @@ function RollCard({
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E] truncate">
               {record.actorName}
             </span>
+            {record.ritualVersion && (
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase leading-none",
+                  elemStyle
+                    ? elemStyle.badge
+                    : "border-[#32323E] bg-[#16161C] text-[#D4D4D8]"
+                )}
+              >
+                {record.ritualVersion}
+              </span>
+            )}
+            {record.damageType && (
+              <span className="inline-flex items-center rounded-[2px] border border-[#292932] bg-[#16161C] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#9A9AA6]">
+                {record.damageType}
+              </span>
+            )}
             {record.isNat20 && (
               <span className="inline-flex items-center gap-0.5 rounded-sm bg-amber-500/10 px-1.5 py-0.2 font-mono text-[10px] font-bold text-amber-300 border border-amber-500/30">
                 <Sparkles className="h-2.5 w-2.5" /> 20 NAT
@@ -144,6 +161,13 @@ function RollCard({
           <span className="ml-auto font-mono text-[10px] text-[#6E6E7E]">
             {record.formula}
           </span>
+        </div>
+      )}
+
+      {typeof record.halfTotal === "number" && (
+        <div className="mt-2 flex items-center justify-between rounded-[2px] border border-[#292932] bg-[#16161C] px-2.5 py-1 font-mono text-[11px] text-[#9A9AA6]">
+          <span>Resistência reduz à metade</span>
+          <strong className="text-[#ECECEF]">Metade: {record.halfTotal}</strong>
         </div>
       )}
 

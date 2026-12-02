@@ -36,6 +36,11 @@ import { BASE_RITUALS } from "@/data/rituals";
 import { BASE_ITEMS } from "@/data/equipment";
 import { EditAttackModal } from "@/components/sheet/edit/EditAttackModal";
 import { EditRitualModal } from "@/components/sheet/edit/EditRitualModal";
+import {
+  applyDamageBonusToFormula,
+  resolveRitualDamage,
+  ritualVersionLabel,
+} from "@/lib/ritual-damage";
 import { getAgentSkillList, SKILLS_BY_KEY, SKILLS_LIST } from "@/data/skills";
 import {
   calculateCombatStats,
@@ -50,6 +55,7 @@ import {
   getOrganizationWeaponDamageBonus,
   normalizeItemCategoryType,
   reloadAttackAmmo,
+  rollDiceFormula,
   rollOrdemTest,
   rollWeaponDamage,
 } from "@/lib/ordem-rules";
@@ -679,6 +685,42 @@ export function RightTabsColumn({
         peSpent: cost,
         dt: 20 + cost,
       });
+    }
+  };
+
+  const handleRollRitualDamage = (ritual: AgentRitual, version: RitualVersion) => {
+    const spec = resolveRitualDamage(ritual, version);
+    if (!spec) return;
+    const extraBonus =
+      (ritual.damageBonus ?? 0) + (combatStats.itemDamageBonus ?? 0);
+    const effectiveFormula = applyDamageBonusToFormula(spec.damage, extraBonus);
+
+    try {
+      const res = rollDiceFormula({ formula: effectiveFormula });
+      const verLabel = ritualVersionLabel(version);
+      const halfTotal = spec.halfOnResist ? Math.floor(res.total / 2) : undefined;
+      pushRoll({
+        actorName: agent.name,
+        actorId: agent.id,
+        label: ritual.name,
+        kind: "ritual",
+        element: ritual.element,
+        ritualVersion: verLabel,
+        damageType: spec.damageType,
+        halfTotal,
+        formula: res.effectiveFormula,
+        diceRolled: res.diceRolled,
+        mode: "sum",
+        bonus: res.bonus,
+        total: res.total,
+        details: `${res.breakdown}${spec.damageType ? ` • Dano ${spec.damageType}` : ""}${
+          extraBonus !== 0
+            ? ` (inclui ${extraBonus > 0 ? `+${extraBonus}` : extraBonus} extra)`
+            : ""
+        }`,
+      });
+    } catch {
+      // Fórmula inválida editada manualmente — ignora silenciosamente sem travar a UI
     }
   };
 
@@ -1694,6 +1736,7 @@ export function RightTabsColumn({
                                   superiorCost: superiorInfo?.peCost,
                                 });
                                 const active = version === ver;
+                                const vDamage = resolveRitualDamage(ritual, ver);
                                 return (
                                   <button
                                     key={ver}
@@ -1705,13 +1748,20 @@ export function RightTabsColumn({
                                       }))
                                     }
                                     className={cn(
-                                      "rounded-sm py-1.5 font-mono text-[11px] font-medium transition-colors tabular-nums",
+                                      "rounded-sm py-1.5 px-1 font-mono text-[11px] font-medium transition-colors tabular-nums flex flex-col items-center justify-center leading-tight",
                                       active
                                         ? "bg-[#1C1C24] text-[#F4F4F5] border border-[#32323E]"
                                         : "border border-transparent text-[#8E8E9E] hover:text-[#D4D4D8]"
                                     )}
                                   >
-                                    {ver} · {vCost} {resUnit}
+                                    <span>
+                                      {ver === "Verdadeira" ? "Verdadeiro" : ver} · {vCost} {resUnit}
+                                    </span>
+                                    {vDamage && (
+                                      <span className="mt-0.5 text-[9px] text-[#9A9AA6]">
+                                        {vDamage.damage}
+                                      </span>
+                                    )}
                                   </button>
                                 );
                               })}
@@ -1817,6 +1867,46 @@ export function RightTabsColumn({
                                       </Button>
                                     );
                                   })()}
+                                {(() => {
+                                  const activeDamage = resolveRitualDamage(
+                                    ritual,
+                                    version
+                                  );
+                                  if (!activeDamage) return null;
+                                  const extraBonus =
+                                    (ritual.damageBonus ?? 0) +
+                                    (combatStats.itemDamageBonus ?? 0);
+                                  const displayFormula =
+                                    applyDamageBonusToFormula(
+                                      activeDamage.damage,
+                                      extraBonus
+                                    );
+                                  return (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() =>
+                                        handleRollRitualDamage(ritual, version)
+                                      }
+                                      className={cn(
+                                        "font-mono",
+                                        ELEMENT_STYLES[ritual.element]?.badge
+                                      )}
+                                      title={`Rolar dano ${displayFormula}${
+                                        activeDamage.damageType
+                                          ? ` (${activeDamage.damageType})`
+                                          : ""
+                                      }${
+                                        activeDamage.halfOnResist
+                                          ? " · Metade se resistir"
+                                          : ""
+                                      }`}
+                                    >
+                                      <Dices className="h-3.5 w-3.5" /> Rolar{" "}
+                                      {displayFormula}
+                                    </Button>
+                                  );
+                                })()}
                                 <Button
                                   size="sm"
                                   variant="primary"

@@ -1516,12 +1516,12 @@ export function rollDiceFormula(params: {
     rng = Math.random,
   } = params;
 
-  const cleaned = formula.replace(/\s+/g, "").toLowerCase();
+  const cleaned = formula.replace(/\s+/g, "").replace(/×/g, "x").toLowerCase();
   if (!cleaned) {
     throw new Error("Fórmula de dados vazia.");
   }
 
-  const tokenRegex = /([+-]?)(\d*d\d+|\d+)/g;
+  const tokenRegex = /([+-]?)(\d*d\d+(?:[x*]\d+)?|\d+)/g;
   const tokens: { sign: 1 | -1; raw: string }[] = [];
   let matchedLength = 0;
   let match: RegExpExecArray | null;
@@ -1547,21 +1547,27 @@ export function rollDiceFormula(params: {
     const signPrefix = token.sign === -1 ? "-" : idx === 0 ? "" : "+";
 
     if (token.raw.includes("d")) {
-      const [countStr, sidesStr] = token.raw.split("d");
+      const [dicePart, multPart] = token.raw.split(/[x*]/);
+      const [countStr, sidesStr] = dicePart.split("d");
       const baseCount = countStr === "" ? 1 : parseInt(countStr, 10);
       const sides = parseInt(sidesStr, 10);
+      const termMult = multPart ? parseInt(multPart, 10) : 1;
 
       if (
         !Number.isFinite(baseCount) ||
         !Number.isFinite(sides) ||
+        !Number.isFinite(termMult) ||
         baseCount <= 0 ||
-        sides <= 0
+        sides <= 0 ||
+        termMult <= 0
       ) {
         throw new Error(`Dado inválido na fórmula: "${token.raw}"`);
       }
 
       const finalCount = baseCount * multiplier;
-      effectiveParts.push(`${signPrefix}${finalCount}d${sides}`);
+      effectiveParts.push(
+        `${signPrefix}${finalCount}d${sides}${termMult > 1 ? `x${termMult}` : ""}`
+      );
 
       const termRolls: number[] = [];
       let termSum = 0;
@@ -1572,8 +1578,10 @@ export function rollDiceFormula(params: {
         termSum += val;
       }
 
-      total += token.sign * termSum;
-      breakdownParts.push(`${signPrefix}[${termRolls.join(", ")}]`);
+      total += token.sign * termSum * termMult;
+      breakdownParts.push(
+        `${signPrefix}[${termRolls.join(", ")}]${termMult > 1 ? `×${termMult}` : ""}`
+      );
     } else {
       const num = parseInt(token.raw, 10);
       flatBonus += token.sign * num;

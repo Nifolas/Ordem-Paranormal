@@ -12,6 +12,7 @@ import type {
   Threat,
   TrailDefinition,
 } from "@/types/ordem";
+import { attachCatalogDamage } from "@/lib/ritual-damage";
 import {
   ENTREGA1_CLASS_POWERS,
   ENTREGA1_CONDITIONS,
@@ -199,7 +200,7 @@ export const COMMUNITY_RITUALS: AgentRitual[] = [
   ...ENTREGA7_RITUALS,
   ...ENTREGA8_RITUALS,
   ...ENTREGA9_RITUALS,
-];
+].map(attachCatalogDamage);
 
 export const COMMUNITY_CURSED_ITEMS: InventoryItem[] = [
   ...ENTREGA1_CURSED_ITEMS,

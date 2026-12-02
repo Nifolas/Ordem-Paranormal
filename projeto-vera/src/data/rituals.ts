@@ -1,5 +1,6 @@
 import type { AgentRitual, ContentSource, ParanormalElement } from "@/types/ordem";
 import { getOfficialSuperiorForm } from "@/data/supplements/rituaisSuperiores";
+import { attachCatalogDamage } from "@/lib/ritual-damage";
 
 /**
  * LOTE 5 — Todos os 79 Rituais (1º ao 4º Círculo — Livro Básico v1.2 + Arquivos Secretos).
@@ -155,7 +156,7 @@ const RAW_RITUALS: RawRitual[] = [
 export const BASE_RITUALS: AgentRitual[] = RAW_RITUALS.map((r) => {
   const basePe = CIRCLE_BASE_PE[r.circulo];
   const superiorInfo = getOfficialSuperiorForm(r.nome);
-  return {
+  return attachCatalogDamage({
     id: r.id,
     name: r.nome,
     element: r.elemento,
@@ -173,5 +174,5 @@ export const BASE_RITUALS: AgentRitual[] = RAW_RITUALS.map((r) => {
     verdadeiraCost: parseAddonPe(r.verdadeiro, basePe),
     ...(superiorInfo ? { superiorInfo } : {}),
     source: r.source,
-  };
+  });
 });

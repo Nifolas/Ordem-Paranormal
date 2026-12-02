@@ -366,6 +366,21 @@ export interface AgentAbility {
 
 export type RitualVersion = "Normal" | "Discente" | "Verdadeira" | "Superior";
 
+export interface RitualDamageSpec {
+  /** Fórmula consolidada da versão (ex.: "3d8+3", "2d6+2d8", "3d10x10", "100"). */
+  damage: string;
+  /** Tipo de dano (ex.: "Sangue", "Morte", "Conhecimento", "Energia", "Medo", "Mental", "Fogo", "Impacto"). */
+  damageType?: string;
+  /** Indica se sucesso no teste de resistência reduz o dano à metade. */
+  halfOnResist?: boolean;
+}
+
+export interface RitualDamageByVersion {
+  normal?: RitualDamageSpec;
+  discente?: RitualDamageSpec;
+  verdadeiro?: RitualDamageSpec;
+}
+
 export interface SuperiorRitualInfo {
   id?: string;
   execution?: string;
@@ -388,6 +403,10 @@ export interface AgentRitual {
   resistance: string;
   peCost: number;
   dtBonus?: number;
+  /** Bônus numérico extra aplicado ao dano rolado deste ritual. */
+  damageBonus?: number;
+  /** Dano estruturado por versão (Normal, Discente, Verdadeiro). */
+  damageByVersion?: RitualDamageByVersion;
   description: string;
   notes?: string;
   discente?: string;
@@ -968,6 +987,25 @@ export interface HandoutDocument {
   updatedAt: string;
 }
 
+export interface ActiveCombatRitual {
+  id: string;
+  ritualId?: string;
+  nome: string;
+  elemento: string;
+  circulo: number;
+  forma: "Padrao" | "Discente" | "Verdadeiro";
+  casterParticipantId: string;
+  casterAgentId?: string;
+  casterName: string;
+  alvo?: string;
+  duracaoTipo: "sustentada" | "rodadas" | "cena" | "permanente";
+  rodadasTotais?: number;
+  rodadasRestantes?: number;
+  custoSustentacao: number;
+  rodadaInicio: number;
+  ativo: boolean;
+}
+
 export interface Campaign {
   id: string;
   name: string;
@@ -979,6 +1017,7 @@ export interface Campaign {
   membraneState?: MembraneState;
   scene?: SceneTrackerState;
   initiative: InitiativeEntry[];
+  activeRituals?: ActiveCombatRitual[];
   activeTurnIndex: number;
   round: number;
   gmNotes: string;
@@ -1012,6 +1051,12 @@ export interface RollRecord {
   mode?: "highest" | "lowest" | "sum";
   bonus: number;
   total: number;
+  /** Versão do ritual rolado (ex.: "Normal", "Discente", "Verdadeiro"). */
+  ritualVersion?: string;
+  /** Tipo de dano rolado (ex.: "Morte", "Energia", "Mental"). */
+  damageType?: string;
+  /** Valor de referência para resistência que reduz à metade (Math.floor(total / 2)). */
+  halfTotal?: number;
   isNat20?: boolean;
   isNat1?: boolean;
   isCriticalThreat?: boolean;

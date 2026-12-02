@@ -49,6 +49,7 @@ import { ElementSymbol } from "@/components/ui/ElementSymbol";
 import { getCreatureImage } from "@/lib/asset-map";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import type {
+  ActiveCombatRitual,
   Agent,
   InitiativeEntry,
   MembraneState,
@@ -63,6 +64,7 @@ import {
   toggleSourceList,
 } from "@/components/SourceToggles";
 import { SpecialScenesPanel } from "@/components/campaign/SpecialScenesPanel";
+import { ActiveCombatRitualsPanel } from "@/components/campaign/ActiveCombatRitualsPanel";
 import { DocumentStudio } from "@/components/documents/DocumentStudio";
 import {
   Badge,
@@ -120,6 +122,7 @@ export default function EscudoDoMestrePage({
   const [customPv, setCustomPv] = useState(30);
   const [newClueTitle, setNewClueTitle] = useState("");
   const [newClueContent, setNewClueContent] = useState("");
+  const [lastTurnNotices, setLastTurnNotices] = useState<string[]>([]);
   const [lastInfiniteCard, setLastInfiniteCard] = useState<{
     total: number;
     dice: [number, number];
@@ -296,15 +299,119 @@ export default function EscudoDoMestrePage({
 
   const handleNextTurn = () => {
     if (campaign.initiative.length === 0) return;
-    updateCampaign(campaign.id, (prev) => {
-      const nextIndex = (prev.activeTurnIndex + 1) % prev.initiative.length;
-      const wrapped = nextIndex === 0;
-      return {
-        ...prev,
-        activeTurnIndex: nextIndex,
-        round: wrapped ? prev.round + 1 : prev.round,
-      };
+
+    const nextIndex = (campaign.activeTurnIndex + 1) % campaign.initiative.length;
+    const wrapped = nextIndex === 0;
+    const nextEntry = campaign.initiative[nextIndex];
+    const currentRituals = campaign.activeRituals ?? [];
+    const notices: string[] = [];
+
+    // Processa rituais ativos do conjurador cujo turno acaba de iniciar
+    const updatedRituals: ActiveCombatRitual[] = currentRituals.map((rit) => {
+      if (!rit.ativo || rit.casterParticipantId !== nextEntry.id) return rit;
+
+      if (rit.duracaoTipo === "rodadas") {
+        const remaining = (rit.rodadasRestantes ?? rit.rodadasTotais ?? 1) - 1;
+        if (remaining <= 0) {
+          notices.push(
+            `Expirado: ${rit.nome} (${rit.casterName}) encerrou a duração.`
+          );
+          return { ...rit, rodadasRestantes: 0, ativo: false };
+        }
+        notices.push(
+          `${rit.nome} (${rit.casterName}): ${remaining} ${
+            remaining === 1 ? "rodada restante" : "rodadas restantes"
+          }.`
+        );
+        return { ...rit, rodadasRestantes: remaining };
+      }
+
+      if (rit.duracaoTipo === "sustentada" && rit.custoSustentacao > 0) {
+        const linkedAgent = rit.casterAgentId
+          ? agents.find((a) => a.id === rit.casterAgentId)
+          : undefined;
+
+        if (linkedAgent) {
+          const usingPd = (linkedAgent.optionalRules ?? []).includes(
+            "jogando_sem_sanidade"
+          );
+          const resLabel = usingPd ? "PD" : "PE";
+          const currentRes = usingPd
+            ? linkedAgent.status.pd?.current ?? linkedAgent.status.pe.current
+            : linkedAgent.status.pe.current;
+
+          if (currentRes >= rit.custoSustentacao) {
+            updateAgent(linkedAgent.id, (prev) => {
+              if (usingPd && prev.status.pd) {
+                return {
+                  ...prev,
+                  status: {
+                    ...prev.status,
+                    pd: {
+                      ...prev.status.pd,
+                      current: Math.max(
+                        0,
+                        prev.status.pd.current - rit.custoSustentacao
+                      ),
+                    },
+                  },
+                };
+              }
+              return {
+                ...prev,
+                status: {
+                  ...prev.status,
+                  pe: {
+                    ...prev.status.pe,
+                    current: Math.max(
+                      0,
+                      prev.status.pe.current - rit.custoSustentacao
+                    ),
+                  },
+                },
+              };
+            });
+            notices.push(
+              `Sustentação: -${rit.custoSustentacao} ${resLabel} de ${linkedAgent.name} (${rit.nome}).`
+            );
+            pushRoll({
+              actorName: linkedAgent.name,
+              actorId: linkedAgent.id,
+              campaignId: campaign.id,
+              label: `Sustentação: ${rit.nome}`,
+              kind: "ritual",
+              formula: `-${rit.custoSustentacao} ${resLabel}`,
+              diceRolled: [],
+              bonus: 0,
+              total: Math.max(0, currentRes - rit.custoSustentacao),
+              details: `Desconto automático no turno de ${linkedAgent.name} (${resLabel} restante: ${Math.max(
+                0,
+                currentRes - rit.custoSustentacao
+              )}).`,
+            });
+          } else {
+            notices.push(
+              `Aviso: ${linkedAgent.name} sem ${resLabel} suficiente (${currentRes}/${rit.custoSustentacao}) para sustentar ${rit.nome}.`
+            );
+          }
+        } else {
+          notices.push(
+            `Sustentação (${rit.casterName}): ${rit.nome} exige ${rit.custoSustentacao} PE neste turno.`
+          );
+        }
+      }
+
+      return rit;
     });
+
+    setLastTurnNotices(notices);
+
+    updateCampaign(campaign.id, (prev) => ({
+      ...prev,
+      activeTurnIndex: nextIndex,
+      round: wrapped ? prev.round + 1 : prev.round,
+      activeRituals: updatedRituals,
+    }));
   };
 
   const handleSortInitiative = () => {
@@ -886,8 +993,9 @@ export default function EscudoDoMestrePage({
           </div>
         ) : (
       <div className="grid gap-4 lg:grid-cols-12 items-start">
-        {/* Initiative Tracker (5 cols) */}
-        <Card className="lg:col-span-5 p-4 space-y-4">
+        {/* Initiative Tracker + Active Combat Rituals (5 cols) */}
+        <div className="lg:col-span-5 space-y-4">
+        <Card className="p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#242432] pb-3">
             <div className="flex items-center gap-2">
               <Swords className="h-4 w-4 text-red-400" />
@@ -1066,6 +1174,45 @@ export default function EscudoDoMestrePage({
             </>
           )}
         </Card>
+
+        <ActiveCombatRitualsPanel
+          initiative={campaign.initiative}
+          activeTurnIndex={campaign.activeTurnIndex}
+          round={campaign.round}
+          partyAgents={partyAgents}
+          activeRituals={campaign.activeRituals ?? []}
+          lastTurnNotices={lastTurnNotices}
+          onDismissNotices={() => setLastTurnNotices([])}
+          onAddRitual={(ritual) =>
+            updateCampaign(campaign.id, (prev) => ({
+              ...prev,
+              activeRituals: [ritual, ...(prev.activeRituals ?? [])],
+            }))
+          }
+          onToggleRitual={(ritId) =>
+            updateCampaign(campaign.id, (prev) => ({
+              ...prev,
+              activeRituals: (prev.activeRituals ?? []).map((r) =>
+                r.id === ritId ? { ...r, ativo: !r.ativo } : r
+              ),
+            }))
+          }
+          onRemoveRitual={(ritId) =>
+            updateCampaign(campaign.id, (prev) => ({
+              ...prev,
+              activeRituals: (prev.activeRituals ?? []).filter(
+                (r) => r.id !== ritId
+              ),
+            }))
+          }
+          onClearInactive={() =>
+            updateCampaign(campaign.id, (prev) => ({
+              ...prev,
+              activeRituals: (prev.activeRituals ?? []).filter((r) => r.ativo),
+            }))
+          }
+        />
+        </div>
 
         {/* Live Session Roll Feed (3 cols) */}
         <Card className="lg:col-span-3 p-4 space-y-3">

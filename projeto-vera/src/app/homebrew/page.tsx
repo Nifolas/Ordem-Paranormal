@@ -130,6 +130,13 @@ export default function HomebrewPage() {
   const [rDesc, setRDesc] = useState("");
   const [rDiscente, setRDiscente] = useState("");
   const [rVerdadeira, setRVerdadeira] = useState("");
+  const [rNormalDmg, setRNormalDmg] = useState("");
+  const [rNormalDmgType, setRNormalDmgType] = useState("");
+  const [rDiscenteDmg, setRDiscenteDmg] = useState("");
+  const [rDiscenteDmgType, setRDiscenteDmgType] = useState("");
+  const [rVerdadeiroDmg, setRVerdadeiroDmg] = useState("");
+  const [rVerdadeiroDmgType, setRVerdadeiroDmgType] = useState("");
+  const [rHalfOnResist, setRHalfOnResist] = useState(false);
 
   // Origin state
   const [oName, setOName] = useState("");
@@ -269,6 +276,37 @@ export default function HomebrewPage() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!rName.trim()) return;
+                const dmgByVersion: {
+                  normal?: { damage: string; damageType?: string; halfOnResist?: boolean };
+                  discente?: { damage: string; damageType?: string; halfOnResist?: boolean };
+                  verdadeiro?: { damage: string; damageType?: string; halfOnResist?: boolean };
+                } = {};
+                if (rNormalDmg.trim()) {
+                  dmgByVersion.normal = {
+                    damage: rNormalDmg.trim(),
+                    damageType: rNormalDmgType.trim() || rElement,
+                    halfOnResist: rHalfOnResist,
+                  };
+                }
+                if (rDiscenteDmg.trim()) {
+                  dmgByVersion.discente = {
+                    damage: rDiscenteDmg.trim(),
+                    damageType: rDiscenteDmgType.trim() || rElement,
+                    halfOnResist: rHalfOnResist,
+                  };
+                }
+                if (rVerdadeiroDmg.trim()) {
+                  dmgByVersion.verdadeiro = {
+                    damage: rVerdadeiroDmg.trim(),
+                    damageType: rVerdadeiroDmgType.trim() || rElement,
+                    halfOnResist: rHalfOnResist,
+                  };
+                }
+                const hasDmg =
+                  Boolean(dmgByVersion.normal) ||
+                  Boolean(dmgByVersion.discente) ||
+                  Boolean(dmgByVersion.verdadeiro);
+
                 addHomebrewRitual({
                   id: generateId("hb-rit"),
                   name: rName.trim(),
@@ -285,12 +323,20 @@ export default function HomebrewPage() {
                   discenteCost: rDiscente.trim() ? rPe + 2 : undefined,
                   verdadeira: rVerdadeira.trim() || undefined,
                   verdadeiraCost: rVerdadeira.trim() ? rPe + 5 : undefined,
+                  damageByVersion: hasDmg ? dmgByVersion : undefined,
                   source: "homebrew",
                 });
                 setRName("");
                 setRDesc("");
                 setRDiscente("");
                 setRVerdadeira("");
+                setRNormalDmg("");
+                setRNormalDmgType("");
+                setRDiscenteDmg("");
+                setRDiscenteDmgType("");
+                setRVerdadeiroDmg("");
+                setRVerdadeiroDmgType("");
+                setRHalfOnResist(false);
                 notify("Ritual Homebrew salvo e integrado à Ficha!");
               }}
               className="space-y-3"
@@ -378,6 +424,59 @@ export default function HomebrewPage() {
                 value={rVerdadeira}
                 onChange={(e) => setRVerdadeira(e.target.value)}
               />
+              <div className="rounded-[3px] border border-[#292932] bg-[#101014] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
+                    Dano por Versão (opcional)
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#9A9AA6] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={rHalfOnResist}
+                      onChange={(e) => setRHalfOnResist(e.target.checked)}
+                    />
+                    <span>Metade se resistir</span>
+                  </label>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Input
+                    placeholder="Normal: fórmula (ex.: 2d8+2)"
+                    value={rNormalDmg}
+                    onChange={(e) => setRNormalDmg(e.target.value)}
+                    className="h-8 font-mono text-xs"
+                  />
+                  <Input
+                    placeholder={`Normal: tipo (padrão ${rElement})`}
+                    value={rNormalDmgType}
+                    onChange={(e) => setRNormalDmgType(e.target.value)}
+                    className="h-8 text-xs"
+                  />
+                  <Input
+                    placeholder="Discente: fórmula (ex.: 4d8+4)"
+                    value={rDiscenteDmg}
+                    onChange={(e) => setRDiscenteDmg(e.target.value)}
+                    className="h-8 font-mono text-xs"
+                  />
+                  <Input
+                    placeholder={`Discente: tipo (padrão ${rElement})`}
+                    value={rDiscenteDmgType}
+                    onChange={(e) => setRDiscenteDmgType(e.target.value)}
+                    className="h-8 text-xs"
+                  />
+                  <Input
+                    placeholder="Verdadeiro: fórmula (ex.: 8d8+8)"
+                    value={rVerdadeiroDmg}
+                    onChange={(e) => setRVerdadeiroDmg(e.target.value)}
+                    className="h-8 font-mono text-xs"
+                  />
+                  <Input
+                    placeholder={`Verdadeiro: tipo (padrão ${rElement})`}
+                    value={rVerdadeiroDmgType}
+                    onChange={(e) => setRVerdadeiroDmgType(e.target.value)}
+                    className="h-8 text-xs"
+                  />
+                </div>
+              </div>
               <Button type="submit" variant="primary" className="w-full">
                 <Plus className="h-4 w-4" /> Salvar Ritual Homebrew
               </Button>
