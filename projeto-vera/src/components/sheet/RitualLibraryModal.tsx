@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { sortRitualsCanonically } from "@/lib/element-order";
 import {
   ArrowLeft,
   Check,
@@ -193,7 +194,7 @@ export function RitualLibraryModal({
 
   const filteredRituals = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return allLibraryRituals.filter((r) => {
+    const matched = allLibraryRituals.filter((r) => {
       if (elementFilter !== "Todos" && r.element !== elementFilter) {
         return false;
       }
@@ -213,6 +214,7 @@ export function RitualLibraryModal({
         `${r.circle}º`.includes(q)
       );
     });
+    return sortRitualsCanonically(matched);
   }, [allLibraryRituals, search, elementFilter, circleFilter, sourceFilter]);
 
   const handleClose = () => {

@@ -51,7 +51,16 @@ import {
   SURVIVOR_STAGES,
 } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
-import { BOOK_COVERS } from "@/lib/asset-map";
+import {
+  sortPowersCanonically,
+  sortRitualsCanonically,
+} from "@/lib/element-order";
+import {
+  BOOK_GROUP_META,
+  BookSelectorGrid,
+  getContentBookGroup,
+} from "@/components/wizard/BookSelectorGrid";
+import { OriginOptionCard } from "@/components/wizard/OriginOptionCard";
 import { CLASS_VISUALS, RESOURCE_ICONS } from "@/lib/ui-icons";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import type {
@@ -313,16 +322,24 @@ export default function NovoAgenteWizardPage() {
         (p) => !p.classId || p.classId === effectiveClassId
       ),
     ];
-    return all.filter((p) => enabledSources.includes(p.source ?? "livro_basico"));
+    const filtered = all.filter((p) =>
+      enabledSources.includes(p.source ?? "livro_basico")
+    );
+    return sortPowersCanonically(filtered);
   }, [effectiveClassId, homebrew.powers, enabledSources]);
 
   const availableRituals = useMemo(() => {
     const maxCircle = milestones.maxRitualCircle;
-    return [...homebrew.rituals, ...COMMUNITY_RITUALS, ...BASE_RITUALS].filter(
+    const filtered = [
+      ...homebrew.rituals,
+      ...COMMUNITY_RITUALS,
+      ...BASE_RITUALS,
+    ].filter(
       (r) =>
         r.circle <= Math.max(1, maxCircle) &&
         enabledSources.includes(r.source ?? "livro_basico")
     );
+    return sortRitualsCanonically(filtered);
   }, [homebrew.rituals, milestones.maxRitualCircle, enabledSources]);
 
   const initialRitualQuota = useMemo(() => {
@@ -1008,22 +1025,6 @@ export default function NovoAgenteWizardPage() {
 
       {/* ================= STEP 2: ORIGEM ================= */}
       {step === 2 && (() => {
-        const getBookGroup = (
-          src?: ContentSource
-        ):
-          | "livro_basico"
-          | "sobrevivendo_ao_horror"
-          | "arquivos_secretos"
-          | "suplementos"
-          | "homebrew" => {
-          const s = src ?? "livro_basico";
-          if (s === "livro_basico") return "livro_basico";
-          if (s === "sobrevivendo_ao_horror") return "sobrevivendo_ao_horror";
-          if (s === "arquivos_secretos") return "arquivos_secretos";
-          if (s === "homebrew") return "homebrew";
-          return "suplementos";
-        };
-
         const q = originSearch.trim().toLowerCase();
         const searchMatchedOrigins = filteredOrigins.filter((origin) => {
           if (!q) return true;
@@ -1038,82 +1039,26 @@ export default function NovoAgenteWizardPage() {
           );
         });
 
-        const originGroupMeta: {
-          id:
-            | "livro_basico"
-            | "sobrevivendo_ao_horror"
-            | "arquivos_secretos"
-            | "suplementos"
-            | "homebrew";
-          label: string;
-          subtitle: string;
-          recommended?: boolean;
-          icon: React.ComponentType<{ className?: string }>;
-          iconCls: string;
-          cover?: string;
-        }[] = [
-          {
-            id: "livro_basico",
-            label: "Livro Básico",
-            subtitle: "Origens clássicas do sistema oficial — ideais para seu primeiro agente.",
-            recommended: true,
-            icon: BookOpen,
-            iconCls: "text-emerald-400",
-            cover: BOOK_COVERS.livro_basico,
-          },
-          {
-            id: "sobrevivendo_ao_horror",
-            label: "Sobrevivendo ao Horror",
-            subtitle: "Suplemento oficial focado em investigação e terror de sobrevivência.",
-            icon: Skull,
-            iconCls: "text-rose-400",
-            cover: BOOK_COVERS.sobrevivendo_ao_horror,
-          },
-          {
-            id: "arquivos_secretos",
-            label: "Arquivos Secretos",
-            subtitle: "Origens temáticas das edições oficiais de Arquivos Secretos.",
-            icon: FileText,
-            iconCls: "text-amber-400",
-            cover: BOOK_COVERS.arquivos_secretos,
-          },
-          {
-            id: "suplementos",
-            label: "Suplementos",
-            subtitle: "Grimório do Cataclisma e expansões da comunidade habilitadas na ficha.",
-            icon: Compass,
-            iconCls: "text-purple-400",
-            cover: BOOK_COVERS.suplementos,
-          },
-          {
-            id: "homebrew",
-            label: "Homebrew",
-            subtitle: "Origens personalizadas criadas por você.",
-            icon: Sparkles,
-            iconCls: "text-pink-400",
-          },
-        ];
-
         const countsByGroup = {
           todas: searchMatchedOrigins.length,
           livro_basico: searchMatchedOrigins.filter(
-            (o) => getBookGroup(o.source) === "livro_basico"
+            (o) => getContentBookGroup(o.source) === "livro_basico"
           ).length,
           sobrevivendo_ao_horror: searchMatchedOrigins.filter(
-            (o) => getBookGroup(o.source) === "sobrevivendo_ao_horror"
+            (o) => getContentBookGroup(o.source) === "sobrevivendo_ao_horror"
           ).length,
           arquivos_secretos: searchMatchedOrigins.filter(
-            (o) => getBookGroup(o.source) === "arquivos_secretos"
+            (o) => getContentBookGroup(o.source) === "arquivos_secretos"
           ).length,
           suplementos: searchMatchedOrigins.filter(
-            (o) => getBookGroup(o.source) === "suplementos"
+            (o) => getContentBookGroup(o.source) === "suplementos"
           ).length,
           homebrew: searchMatchedOrigins.filter(
-            (o) => getBookGroup(o.source) === "homebrew"
+            (o) => getContentBookGroup(o.source) === "homebrew"
           ).length,
         };
 
-        const visibleGroups = originGroupMeta
+        const visibleGroups = BOOK_GROUP_META
           .filter((g) =>
             originBookTab === "todas"
               ? countsByGroup[g.id] > 0
@@ -1122,150 +1067,25 @@ export default function NovoAgenteWizardPage() {
           .map((g) => ({
             ...g,
             items: searchMatchedOrigins.filter(
-              (o) => getBookGroup(o.source) === g.id
+              (o) => getContentBookGroup(o.source) === g.id
             ),
           }));
 
-        const renderOriginCard = (origin: (typeof filteredOrigins)[number]) => {
-          const selected = selectedOrigin.id === origin.id;
-          const isExpanded = Boolean(expandedOriginIds[origin.id]);
-          const isLongPower = origin.powerDescription.length > 155;
-
-          return (
-            <div
-              key={origin.id}
-              onClick={() => setOriginId(origin.id)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setOriginId(origin.id);
-                }
-              }}
-              className={cn(
-                "w-full cursor-pointer rounded-[3px] border border-l-2 px-4 py-3 text-left transition-colors space-y-2",
-                selected
-                  ? "border-[#ECECEF] border-l-[#ECECEF] bg-[#1B1B21]"
-                  : "border-[#292932] border-l-[#3E3E4B] bg-[#141418] hover:border-[#3E3E4B] hover:bg-[#191920]"
-              )}
-            >
-              {/* Header Row: Name + Discrete Book Stamp + 2 Trained Skills */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 flex-wrap min-w-0">
-                  <span
-                    className={cn(
-                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border font-mono text-[10px]",
-                      selected
-                        ? "border-[#ECECEF] bg-[#ECECEF] text-[#0D0D10]"
-                        : "border-[#3E3E4B] bg-[#141418] text-transparent"
-                    )}
-                  >
-                    <Check className="h-3 w-3" strokeWidth={2} />
-                  </span>
-                  <h3 className="font-display text-sm font-semibold text-[#ECECEF]">
-                    {origin.name}
-                  </h3>
-                  <SourceBadge source={origin.source} />
-                  <button
-                    type="button"
-                    aria-label={`${isExpanded ? "Recolher" : "Expandir"} ${origin.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setExpandedOriginIds((prev) => ({
-                        ...prev,
-                        [origin.id]: !isExpanded,
-                      }));
-                    }}
-                    className="rounded-[2px] p-1 text-[#9A9AA6] hover:bg-[#22222A] hover:text-[#ECECEF] transition-colors"
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "h-3.5 w-3.5 transition-transform",
-                        isExpanded && "rotate-180"
-                      )}
-                      strokeWidth={1.5}
-                    />
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {origin.trainedSkills.map((sk) => (
-                    <span
-                      key={sk}
-                      className="inline-flex items-center rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] leading-none font-medium uppercase tracking-wider text-[#ECECEF]"
-                    >
-                      {SKILLS_BY_KEY[sk]?.name ?? sk}
-                    </span>
-                  ))}
-                  {origin.trainedSkillNotes?.map((note, idx) => (
-                    <span
-                      key={idx}
-                      className="inline-flex items-center rounded-[2px] border border-[#292932] bg-transparent px-2 py-0.5 font-mono text-[10px] leading-none font-medium uppercase tracking-wider text-[#9A9AA6]"
-                    >
-                      {note}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {isExpanded && origin.prerequisites && (
-                <p className="font-mono text-[11px] text-amber-300">
-                  Pré-requisito: {origin.prerequisites}
-                </p>
-              )}
-
-              {/* Power Name + Short Summary with Expandable Full Text */}
-              {isExpanded && <div className="rounded-md border border-[#1E1E26] bg-[#0A0A0E] px-3.5 py-2.5 space-y-1">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-purple-300">
-                      PODER · {origin.powerName}
-                    </span>
-                    {(origin.powerPeCost ?? 0) > 0 && (
-                      <span className="font-mono text-[10px] text-amber-300">
-                        ({origin.powerPeCost} PE)
-                      </span>
-                    )}
-                  </div>
-
-                  {isLongPower && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setExpandedOriginIds((prev) => ({
-                          ...prev,
-                          [origin.id]: !isExpanded,
-                        }));
-                      }}
-                      className="inline-flex items-center gap-1 font-mono text-[10px] text-zinc-400 hover:text-zinc-100"
-                    >
-                      {isExpanded ? (
-                        <>
-                          Recolher <ChevronUp className="h-3 w-3" />
-                        </>
-                      ) : (
-                        <>
-                          Ler texto completo <ChevronDown className="h-3 w-3" />
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-
-                <p
-                  className={cn(
-                    "text-[13px] text-[#D4D4D8] leading-relaxed",
-                    !isExpanded && isLongPower && "line-clamp-2"
-                  )}
-                >
-                  {origin.powerDescription}
-                </p>
-              </div>}
-            </div>
-          );
-        };
+        const renderOriginCard = (origin: (typeof filteredOrigins)[number]) => (
+          <OriginOptionCard
+            key={origin.id}
+            origin={origin}
+            selected={selectedOrigin.id === origin.id}
+            expanded={Boolean(expandedOriginIds[origin.id])}
+            onSelect={() => setOriginId(origin.id)}
+            onToggleExpand={() =>
+              setExpandedOriginIds((prev) => ({
+                ...prev,
+                [origin.id]: !prev[origin.id],
+              }))
+            }
+          />
+        );
 
         return (
           <Card className="p-6 space-y-5">
@@ -1294,76 +1114,12 @@ export default function NovoAgenteWizardPage() {
               </div>
             </div>
 
-            {/* Book / Category Tabs with Real Covers, Counters & "Recomendado" Stamp */}
-            <div className="flex flex-wrap items-stretch gap-2.5">
-              {originGroupMeta.map((g) => {
-                const count = countsByGroup[g.id];
-                if (count === 0 && g.id === "homebrew") return null;
-                const active = originBookTab === g.id;
-                const Icon = g.icon;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setOriginBookTab(g.id)}
-                    className={cn(
-                      "group flex w-[124px] sm:w-[132px] flex-col items-center gap-2 rounded-[3px] border p-2 text-left transition-colors",
-                      active
-                        ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
-                        : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
-                    )}
-                  >
-                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2px] border border-[#292932] bg-[#0D0D10]">
-                      {g.cover ? (
-                        <>
-                          <img
-                            src={g.cover}
-                            alt={g.label}
-                            loading="lazy"
-                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                          />
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                        </>
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#1B1B21]">
-                          <Icon className={cn("h-6 w-6", g.iconCls)} />
-                        </div>
-                      )}
-                      {g.recommended && (
-                        <span className="absolute left-1.5 top-1.5 rounded-[2px] border border-emerald-500/40 bg-[#0D0D10]/85 px-1.5 py-0.5 font-mono text-[9px] leading-none font-semibold uppercase tracking-wider text-emerald-300">
-                          Recomendado
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex w-full flex-col items-center gap-0.5 text-center">
-                      <span className="text-[11px] font-semibold leading-tight">
-                        {g.label}
-                      </span>
-                      <span className="font-mono text-[10px] leading-none text-[#6E6E7A]">
-                        {count} origens
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => setOriginBookTab("todas")}
-                className={cn(
-                  "inline-flex h-fit self-start items-center gap-1.5 rounded-[3px] border px-3 py-2 text-xs font-medium transition-colors",
-                  originBookTab === "todas"
-                    ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
-                    : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
-                )}
-              >
-                <Layers className="h-3.5 w-3.5 text-[#9A9AA6]" strokeWidth={1.5} />
-                <span>Todas</span>
-                <span className="font-mono text-[10px] text-[#6E6E7A]">
-                  ({countsByGroup.todas})
-                </span>
-              </button>
-            </div>
+            <BookSelectorGrid
+              activeTab={originBookTab}
+              onSelectTab={setOriginBookTab}
+              counts={countsByGroup}
+              itemLabelPlural="origens"
+            />
 
             {/* Origins Grouped by Section Headers */}
             {visibleGroups.every((g) => g.items.length === 0) ? (
@@ -1560,92 +1316,26 @@ export default function NovoAgenteWizardPage() {
             </div>
 
             {trilhaUnlocked ? (() => {
-              const getTrailBookGroup = (
-                src?: ContentSource
-              ):
-                | "livro_basico"
-                | "sobrevivendo_ao_horror"
-                | "arquivos_secretos"
-                | "suplementos"
-                | "homebrew" => {
-                const s = src ?? "livro_basico";
-                if (s === "livro_basico") return "livro_basico";
-                if (s === "sobrevivendo_ao_horror") return "sobrevivendo_ao_horror";
-                if (s === "arquivos_secretos") return "arquivos_secretos";
-                if (s === "homebrew") return "homebrew";
-                return "suplementos";
-              };
-
-              const trailSourceMeta: {
-                id:
-                  | "livro_basico"
-                  | "sobrevivendo_ao_horror"
-                  | "arquivos_secretos"
-                  | "suplementos"
-                  | "homebrew";
-                label: string;
-                recommended?: boolean;
-                icon: React.ComponentType<{ className?: string }>;
-                iconCls: string;
-                cover?: string;
-              }[] = [
-                {
-                  id: "livro_basico",
-                  label: "Livro Básico",
-                  recommended: true,
-                  icon: BookOpen,
-                  iconCls: "text-emerald-400",
-                  cover: BOOK_COVERS.livro_basico,
-                },
-                {
-                  id: "sobrevivendo_ao_horror",
-                  label: "Sobrevivendo ao Horror",
-                  icon: Skull,
-                  iconCls: "text-rose-400",
-                  cover: BOOK_COVERS.sobrevivendo_ao_horror,
-                },
-                {
-                  id: "arquivos_secretos",
-                  label: "Arquivos Secretos",
-                  icon: FileText,
-                  iconCls: "text-amber-400",
-                  cover: BOOK_COVERS.arquivos_secretos,
-                },
-                {
-                  id: "suplementos",
-                  label: "Suplementos",
-                  icon: Compass,
-                  iconCls: "text-purple-400",
-                  cover: BOOK_COVERS.suplementos,
-                },
-                {
-                  id: "homebrew",
-                  label: "Homebrew",
-                  icon: Sparkles,
-                  iconCls: "text-pink-400",
-                },
-              ];
-
               const trailCounts = {
                 todas: availableTrails.length,
                 livro_basico: availableTrails.filter(
-                  (t) => getTrailBookGroup(t.source) === "livro_basico"
+                  (t) => getContentBookGroup(t.source) === "livro_basico"
                 ).length,
                 sobrevivendo_ao_horror: availableTrails.filter(
-                  (t) => getTrailBookGroup(t.source) === "sobrevivendo_ao_horror"
+                  (t) => getContentBookGroup(t.source) === "sobrevivendo_ao_horror"
                 ).length,
                 arquivos_secretos: availableTrails.filter(
-                  (t) => getTrailBookGroup(t.source) === "arquivos_secretos"
+                  (t) => getContentBookGroup(t.source) === "arquivos_secretos"
                 ).length,
                 suplementos: availableTrails.filter(
-                  (t) => getTrailBookGroup(t.source) === "suplementos"
+                  (t) => getContentBookGroup(t.source) === "suplementos"
                 ).length,
                 homebrew: availableTrails.filter(
-                  (t) => getTrailBookGroup(t.source) === "homebrew"
+                  (t) => getContentBookGroup(t.source) === "homebrew"
                 ).length,
               };
 
-              const visibleTrailGroups = trailSourceMeta
+              const visibleTrailGroups = BOOK_GROUP_META
                 .filter((g) =>
                   trailBookTab === "todas"
                     ? trailCounts[g.id] > 0
@@ -1654,82 +1344,19 @@ export default function NovoAgenteWizardPage() {
                 .map((g) => ({
                   ...g,
                   items: availableTrails.filter(
-                    (t) => getTrailBookGroup(t.source) === g.id
+                    (t) => getContentBookGroup(t.source) === g.id
                   ),
                 }));
 
               return (
                 <div className="space-y-4">
-                  {/* Book cards for filtering trails */}
-                  <div className="flex flex-wrap items-stretch gap-2.5">
-                    {trailSourceMeta.map((g) => {
-                      const count = trailCounts[g.id];
-                      if (count === 0) return null;
-                      const active = trailBookTab === g.id;
-                      const Icon = g.icon;
-                      return (
-                        <button
-                          key={g.id}
-                          type="button"
-                          onClick={() => setTrailBookTab(g.id)}
-                          className={cn(
-                            "group flex w-[124px] sm:w-[132px] flex-col items-center gap-2 rounded-[3px] border p-2 text-left transition-colors",
-                            active
-                              ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
-                              : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
-                          )}
-                        >
-                          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2px] border border-[#292932] bg-[#0D0D10]">
-                            {g.cover ? (
-                              <>
-                                <img
-                                  src={g.cover}
-                                  alt={g.label}
-                                  loading="lazy"
-                                  className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                                />
-                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                              </>
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-[#1B1B21]">
-                                <Icon className={cn("h-6 w-6", g.iconCls)} />
-                              </div>
-                            )}
-                            {g.recommended && (
-                              <span className="absolute left-1.5 top-1.5 rounded-[2px] border border-emerald-500/40 bg-[#0D0D10]/85 px-1.5 py-0.5 font-mono text-[9px] leading-none font-semibold uppercase tracking-wider text-emerald-300">
-                                Recomendado
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex w-full flex-col items-center gap-0.5 text-center">
-                            <span className="text-[11px] font-semibold leading-tight">
-                              {g.label}
-                            </span>
-                            <span className="font-mono text-[10px] leading-none text-[#6E6E7A]">
-                              {count} trilhas
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-
-                    <button
-                      type="button"
-                      onClick={() => setTrailBookTab("todas")}
-                      className={cn(
-                        "inline-flex h-fit self-start items-center gap-1.5 rounded-[3px] border px-3 py-2 text-xs font-medium transition-colors",
-                        trailBookTab === "todas"
-                          ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
-                          : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
-                      )}
-                    >
-                      <Layers className="h-3.5 w-3.5 text-[#9A9AA6]" strokeWidth={1.5} />
-                      <span>Todas</span>
-                      <span className="font-mono text-[10px] text-[#6E6E7A]">
-                        ({trailCounts.todas})
-                      </span>
-                    </button>
-                  </div>
+                  <BookSelectorGrid
+                    activeTab={trailBookTab}
+                    onSelectTab={setTrailBookTab}
+                    counts={trailCounts}
+                    itemLabelPlural="trilhas"
+                    hideEmptyAll
+                  />
 
                   <div className="space-y-5">
                     {visibleTrailGroups.map((group) => {

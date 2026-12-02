@@ -1,24 +1,29 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
-  Dices,
+  ChevronDown,
+  Cloud,
+  HardDrive,
   HelpCircle,
+  LogOut,
   Map,
   Menu,
   Sparkles,
+  User,
   Users,
   X,
 } from "lucide-react";
-import { useAppStore } from "@/store/useAppStore";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/BrandLogo";
 import { BeginnerGuideModal } from "@/components/guide/BeginnerGuideModal";
 import { Button } from "@/components/ui/primitives";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 const NAV_ITEMS = [
   {
@@ -49,19 +54,78 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, username, loading, syncStatus, signOut } = useAuth();
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
-  const { setQuickRollerOpen, quickRollerOpen, quickDiceMod, rollHistory } =
-    useAppStore();
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(
+    null
+  );
+  const accountBtnRef = useRef<HTMLButtonElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
 
   const isNavItemActive = (matches: readonly string[]) =>
     matches.some(
       (prefix) => pathname === prefix || pathname.startsWith(prefix)
     );
 
+  const isLoginActive = pathname === "/login" || pathname === "/conta";
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+
+    const updatePosition = () => {
+      const rect = accountBtnRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setMenuPos({
+        top: rect.bottom + 6,
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
+    };
+
+    updatePosition();
+
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        accountMenuRef.current?.contains(target) ||
+        accountBtnRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setAccountMenuOpen(false);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAccountMenuOpen(false);
+    };
+
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [accountMenuOpen]);
+
+  const handleSignOut = async () => {
+    setAccountMenuOpen(false);
+    setMobileOpen(false);
+    await signOut();
+    router.push("/");
+  };
+
+  const initials = (username || "AG").slice(0, 2).toUpperCase();
+
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#09090B]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#292932] bg-[#0D0D10]/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-8 h-full">
             <Link
@@ -71,14 +135,14 @@ export function Navbar() {
               <BrandLogo className="w-7 h-7 shrink-0 transition-opacity group-hover:opacity-90" />
               <div className="leading-none">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-display text-sm font-bold tracking-[0.22em] text-[#F4F4F5]">
+                  <span className="font-display text-sm font-bold tracking-[0.22em] text-[#ECECEF]">
                     V.E.R.A.
                   </span>
-                  <span className="rounded-sm border border-white/10 bg-[#141419] px-1 py-0.5 font-mono text-[9px] font-medium tracking-wider text-zinc-400">
+                  <span className="rounded-[2px] border border-[#292932] bg-[#141418] px-1 py-0.5 font-mono text-[9px] leading-none font-medium tracking-wider text-[#9A9AA6]">
                     v1.2
                   </span>
                 </div>
-                <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500 mt-0.5">
+                <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-[#6E6E7A] mt-0.5">
                   Registros Anômalos
                 </span>
               </div>
@@ -96,19 +160,20 @@ export function Navbar() {
                     className={cn(
                       "relative flex h-full items-center gap-2 px-3.5 text-xs font-medium tracking-wide transition-colors",
                       active
-                        ? "text-[#F4F4F5]"
-                        : "text-zinc-400 hover:text-zinc-100"
+                        ? "text-[#ECECEF]"
+                        : "text-[#9A9AA6] hover:text-[#ECECEF]"
                     )}
                   >
                     <Icon
                       className={cn(
                         "h-4 w-4 transition-colors",
-                        active ? "text-white" : "text-zinc-400"
+                        active ? "text-[#ECECEF]" : "text-[#9A9AA6]"
                       )}
+                      strokeWidth={1.5}
                     />
                     <span>{item.label}</span>
                     {active && (
-                      <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#F4F4F5]" />
+                      <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#ECECEF]" />
                     )}
                   </Link>
                 );
@@ -118,62 +183,80 @@ export function Navbar() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
+
             {/* Botão Discreto de Ajuda / Guia do Iniciante */}
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setGuideOpen(true)}
-              className="text-xs text-zinc-300 hover:text-white"
+              className="text-xs text-[#9A9AA6] hover:text-[#ECECEF]"
               title="Abrir Guia do Iniciante & Glossário de Ordem Paranormal"
             >
-              <HelpCircle className="h-4 w-4 text-sky-400" />
+              <HelpCircle className="h-4 w-4" strokeWidth={1.5} />
               <span className="hidden sm:inline">Ajuda</span>
             </Button>
 
-            {/* Botão de Destaque: Rolador */}
-            <Button
-              variant={quickRollerOpen ? "primary" : "default"}
-              size="sm"
-              onClick={() => setQuickRollerOpen(!quickRollerOpen)}
-              className={cn(
-                "font-mono text-xs",
-                !quickRollerOpen &&
-                  "border-white/20 bg-[#16161E] hover:border-white/40 text-zinc-100"
-              )}
-            >
-              <Dices className="h-4 w-4 text-amber-400" />
-              <span className="hidden sm:inline font-sans font-semibold">
-                Rolador
-              </span>
-              {quickDiceMod !== 0 && (
-                <span className="rounded-sm bg-[#16161C] border border-white/20 px-1.5 py-0.2 text-[10px] text-[#F4F4F5]">
-                  {quickDiceMod > 0 ? `+${quickDiceMod}d20` : `${quickDiceMod}d20`}
+            {/* Aba / Menu de Login ou Conta (no lugar do antigo Rolador) */}
+            {!loading && user ? (
+              <button
+                ref={accountBtnRef}
+                type="button"
+                onClick={() => setAccountMenuOpen((prev) => !prev)}
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
+                className={cn(
+                  "inline-flex h-8 items-center gap-2 rounded-[3px] border px-2.5 text-xs font-medium transition-colors",
+                  accountMenuOpen || isLoginActive
+                    ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
+                    : "border-[#292932] bg-[#141418] text-[#ECECEF] hover:border-[#3E3E4B]"
+                )}
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] border border-[#292932] bg-[#1B1B21] font-mono text-[10px] font-semibold text-[#ECECEF]">
+                  {initials}
                 </span>
-              )}
-              {rollHistory.length > 0 && quickDiceMod === 0 && (
-                <span className="text-[10px] opacity-75">
-                  [{rollHistory.length}]
+                <span className="hidden sm:inline max-w-[120px] truncate">
+                  {username}
                 </span>
-              )}
-            </Button>
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 text-[#9A9AA6] transition-transform",
+                    accountMenuOpen && "rotate-180"
+                  )}
+                  strokeWidth={1.5}
+                />
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-[3px] border px-3 text-xs font-medium transition-colors",
+                  isLoginActive
+                    ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
+                    : "border-[#292932] bg-[#141418] text-[#ECECEF] hover:border-[#3E3E4B] hover:bg-[#1B1B21]"
+                )}
+              >
+                <User className="h-3.5 w-3.5 text-[#9A9AA6]" strokeWidth={1.5} />
+                <span>Login</span>
+              </Link>
+            )}
 
             <button
               type="button"
-              className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/10 bg-[#101014] text-[#D4D4D8] hover:text-[#F4F4F5]"
+              className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-[3px] border border-[#292932] bg-[#141418] text-[#9A9AA6] hover:text-[#ECECEF]"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="Menu"
             >
               {mobileOpen ? (
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               ) : (
-                <Menu className="h-4 w-4" />
+                <Menu className="h-4 w-4" strokeWidth={1.5} />
               )}
             </button>
           </div>
         </div>
 
         {mobileOpen && (
-          <div className="md:hidden border-t border-white/10 bg-[#101014] px-4 py-2 space-y-1">
+          <div className="md:hidden border-t border-[#292932] bg-[#141418] px-4 py-2 space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = isNavItemActive(item.matches);
@@ -183,20 +266,107 @@ export function Navbar() {
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium",
+                    "flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-xs font-medium",
                     active
-                      ? "bg-[#16161C] text-[#F4F4F5] border border-white/15"
-                      : "text-zinc-400 hover:bg-[#16161C] hover:text-[#F4F4F5]"
+                      ? "bg-[#1B1B21] text-[#ECECEF] border border-[#292932]"
+                      : "text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
                   )}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" strokeWidth={1.5} />
                   {item.label}
                 </Link>
               );
             })}
+            <Link
+              href={user ? "/conta" : "/login"}
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                "flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-xs font-medium",
+                isLoginActive
+                  ? "bg-[#1B1B21] text-[#ECECEF] border border-[#292932]"
+                  : "text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
+              )}
+            >
+              <User className="h-4 w-4" strokeWidth={1.5} />
+              {user ? `Minha Conta (${username})` : "Login"}
+            </Link>
           </div>
         )}
       </header>
+
+      {/* Menu Dropdown da Conta via Portal (z-[100]) */}
+      {accountMenuOpen &&
+        user &&
+        menuPos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={accountMenuRef}
+            role="menu"
+            style={{
+              position: "fixed",
+              top: `${menuPos.top}px`,
+              right: `${menuPos.right}px`,
+            }}
+            className="z-[100] w-60 rounded-[3px] border border-[#292932] bg-[#141418] p-1.5 shadow-2xl shadow-black/60"
+          >
+            <div className="border-b border-[#292932] px-2.5 py-2 space-y-1">
+              <p className="truncate text-xs font-semibold text-[#ECECEF]">
+                {username}
+              </p>
+              <p className="truncate font-mono text-[10px] text-[#6E6E7A]">
+                {user.email}
+              </p>
+              <div className="flex items-center gap-1.5 pt-0.5 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
+                {syncStatus === "local" ? (
+                  <>
+                    <HardDrive className="h-3 w-3 text-[#9A9AA6]" strokeWidth={1.5} />
+                    <span>Sessão local</span>
+                  </>
+                ) : (
+                  <>
+                    <Cloud
+                      className={cn(
+                        "h-3 w-3",
+                        syncStatus === "syncing"
+                          ? "text-amber-300"
+                          : "text-emerald-400"
+                      )}
+                      strokeWidth={1.5}
+                    />
+                    <span>
+                      {syncStatus === "syncing"
+                        ? "Sincronizando..."
+                        : "Conectado na nuvem"}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="py-1 space-y-0.5">
+              <Link
+                href="/conta"
+                role="menuitem"
+                onClick={() => setAccountMenuOpen(false)}
+                className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-xs text-[#ECECEF] hover:bg-[#1B1B21] transition-colors"
+              >
+                <User className="h-3.5 w-3.5 text-[#9A9AA6]" strokeWidth={1.5} />
+                <span>Minha Conta</span>
+              </Link>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleSignOut()}
+                className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-xs text-red-400 hover:bg-[#1B1B21] transition-colors"
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>Sair</span>
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
 
       <BeginnerGuideModal
         open={guideOpen}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { sortPowersCanonically } from "@/lib/element-order";
 import {
   AlertTriangle,
   Check,
@@ -172,11 +173,11 @@ export function AbilitiesCatalogModal({
       ];
     }
     if (tab === "paranormais") {
-      return [
+      return sortPowersCanonically([
         ...BASE_PARANORMAL_POWERS,
         ...community.filter((p) => p.category === "paranormal"),
         ...hbPowers.filter((p) => p.category === "paranormal"),
-      ];
+      ]);
     }
     if (tab === "versatilidade") {
       return [

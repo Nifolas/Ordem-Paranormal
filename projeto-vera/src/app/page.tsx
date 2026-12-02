@@ -7,7 +7,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  Dices,
   FolderOpen,
   Plus,
   Shield,
@@ -38,7 +37,6 @@ export default function LandingPage() {
     threats,
     homebrew,
     loadSampleAgents,
-    setQuickRollerOpen,
   } = useAppStore();
 
   const modules = [
@@ -129,9 +127,6 @@ export default function LandingPage() {
                   <BookOpen className="h-4 w-4" strokeWidth={1.5} /> Explorar compêndio
                 </Button>
               </Link>
-              <Button variant="ghost" size="lg" onClick={() => setQuickRollerOpen(true)}>
-                <Dices className="h-4 w-4 text-[#9A9AA6]" strokeWidth={1.5} /> Rolar dados
-              </Button>
             </div>
 
             {agents.length === 0 && (

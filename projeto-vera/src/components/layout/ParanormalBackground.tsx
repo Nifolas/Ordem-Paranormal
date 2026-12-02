@@ -183,7 +183,6 @@ export function ParanormalBackground() {
         </div>
       ))}
 
-      <div className="vera-background-vignette absolute inset-0" />
     </div>
   );
 }

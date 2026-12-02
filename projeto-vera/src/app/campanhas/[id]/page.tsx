@@ -27,6 +27,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
+import { sortThreatsCanonically } from "@/lib/element-order";
 import {
   calculateCombatStats,
   getAgentEffectiveVitals,
@@ -100,7 +101,13 @@ export default function EscudoDoMestrePage({
   const [addCombatantOpen, setAddCombatantOpen] = useState(false);
   const [inspectThreat, setInspectThreat] = useState<Threat | null>(null);
   const [sceneTab, setSceneTab] = useState<CampaignSceneTab>("combate");
-  const [selectedThreatId, setSelectedThreatId] = useState(threats[0]?.id ?? "");
+  const sortedThreats = React.useMemo(
+    () => sortThreatsCanonically(threats),
+    [threats]
+  );
+  const [selectedThreatId, setSelectedThreatId] = useState(
+    sortedThreats[0]?.id ?? ""
+  );
   const [customName, setCustomName] = useState("");
   const [customInit, setCustomInit] = useState(12);
   const [customPv, setCustomPv] = useState(30);
@@ -817,7 +824,7 @@ export default function EscudoDoMestrePage({
               <SpecialScenesPanel
                 campaign={campaign}
                 partyAgents={partyAgents}
-                threats={threats}
+                threats={sortedThreats}
                 activeSceneTab={sceneTab}
               />
             </div>
@@ -1376,9 +1383,9 @@ export default function EscudoDoMestrePage({
                   value={selectedThreatId}
                   onChange={(e) => setSelectedThreatId(e.target.value)}
                 >
-                  {threats.map((t) => (
+                  {sortedThreats.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.name} (VD {t.vd} • {t.element} • {t.pv} PV)
+                      [{t.element}] {t.name} (VD {t.vd} • {t.pv} PV)
                     </option>
                   ))}
                 </Select>

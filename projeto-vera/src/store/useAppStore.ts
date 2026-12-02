@@ -1,7 +1,6 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 import type {
   Agent,
   AgentAbility,
@@ -24,11 +23,17 @@ import {
 } from "@/data/threats";
 import { createSeedAgents } from "@/data/seed-agents";
 import { migrateAgentSkillList } from "@/data/skills";
-import { localStorageRepository, STORAGE_KEY } from "@/services/storage";
+import {
+  readScopedStorage,
+  writeScopedStorage,
+  type ScopedPersistedData,
+} from "@/services/storage";
 import { generateId } from "@/lib/utils";
 import { getAgentEffectiveVitals } from "@/lib/ordem-rules";
 
 interface AppStoreState {
+  activeScopeId: string | null;
+  storageHydrated: boolean;
   agents: Agent[];
   campaigns: Campaign[];
   threats: Threat[];
@@ -38,6 +43,22 @@ interface AppStoreState {
   activeToasts: RollRecord[];
   quickRollerOpen: boolean;
   quickDiceMod: number; // global +1d20 / -1d20 quick modifier
+
+  // Account / Storage Scope Isolation
+  switchStorageScope: (
+    scopeId: string | null,
+    cloudOverride?: {
+      agents?: Agent[] | null;
+      campaigns?: Campaign[] | null;
+      homebrew?: Partial<HomebrewState> | null;
+      handouts?: HandoutDocument[] | null;
+    }
+  ) => void;
+  clearSessionMemory: () => void;
+  importGuestDataIntoCurrentAccount: (guest: ScopedPersistedData) => {
+    importedAgents: number;
+    importedCampaigns: number;
+  };
 
   // UI Controls
   setQuickRollerOpen: (open: boolean) => void;
@@ -118,9 +139,77 @@ const DEFAULT_HOMEBREW: HomebrewState = {
   curses: [],
 };
 
-export const useAppStore = create<AppStoreState>()(
-  persist(
-    (set, get) => ({
+function mergeUniqueById<T extends { id: string }>(
+  primary: T[],
+  secondary: T[]
+): T[] {
+  const seen = new Set(primary.map((item) => item.id));
+  return [...primary, ...secondary.filter((item) => !seen.has(item.id))];
+}
+
+export const useAppStore = create<AppStoreState>()((set, get) => ({
+  activeScopeId: null,
+  storageHydrated: false,
+  agents: [],
+  campaigns: [],
+  threats: BASE_THREATS,
+  homebrew: DEFAULT_HOMEBREW,
+  handouts: [],
+  rollHistory: [],
+  activeToasts: [],
+  quickRollerOpen: false,
+  quickDiceMod: 0,
+
+  switchStorageScope: (scopeId, cloudOverride) => {
+    const local = readScopedStorage(scopeId);
+    const localAgents = local.agents.map(migrateAgentSkillList);
+    const cloudAgents = cloudOverride?.agents
+      ? cloudOverride.agents.map(migrateAgentSkillList)
+      : null;
+
+    const finalAgents =
+      cloudAgents !== null
+        ? cloudAgents.length > 0
+          ? mergeUniqueById(cloudAgents, localAgents)
+          : localAgents
+        : localAgents;
+
+    const finalCampaigns =
+      cloudOverride?.campaigns !== undefined && cloudOverride.campaigns !== null
+        ? cloudOverride.campaigns.length > 0
+          ? mergeUniqueById(cloudOverride.campaigns, local.campaigns)
+          : local.campaigns
+        : local.campaigns;
+
+    const finalHomebrew: HomebrewState = {
+      ...DEFAULT_HOMEBREW,
+      ...(local.homebrew ?? {}),
+      ...(cloudOverride?.homebrew ?? {}),
+    };
+
+    const finalHandouts =
+      cloudOverride?.handouts && cloudOverride.handouts.length > 0
+        ? mergeUniqueById(cloudOverride.handouts, local.handouts)
+        : local.handouts;
+
+    const mergedThreats = mergePersistedThreatsWithBase(local.threats ?? []);
+
+    set({
+      activeScopeId: scopeId,
+      storageHydrated: true,
+      agents: finalAgents,
+      campaigns: finalCampaigns,
+      threats: mergedThreats.length > 0 ? mergedThreats : BASE_THREATS,
+      homebrew: finalHomebrew,
+      handouts: finalHandouts,
+      rollHistory: local.rollHistory ?? [],
+      activeToasts: [],
+    });
+  },
+
+  clearSessionMemory: () =>
+    set({
+      activeScopeId: null,
       agents: [],
       campaigns: [],
       threats: BASE_THREATS,
@@ -129,7 +218,57 @@ export const useAppStore = create<AppStoreState>()(
       rollHistory: [],
       activeToasts: [],
       quickRollerOpen: false,
-      quickDiceMod: 0,
+    }),
+
+  importGuestDataIntoCurrentAccount: (guest) => {
+    const state = get();
+    const guestAgents = guest.agents.map(migrateAgentSkillList);
+    const existingAgentIds = new Set(state.agents.map((a) => a.id));
+    const newAgents = guestAgents.filter((a) => !existingAgentIds.has(a.id));
+
+    const existingCampIds = new Set(state.campaigns.map((c) => c.id));
+    const newCampaigns = guest.campaigns.filter(
+      (c) => !existingCampIds.has(c.id)
+    );
+
+    const mergeList = <T extends { id: string }>(
+      cur: T[] | undefined,
+      inc?: T[]
+    ): T[] => {
+      const base = cur ?? [];
+      if (!inc || inc.length === 0) return base;
+      const seen = new Set(base.map((x) => x.id));
+      return [...base, ...inc.filter((x) => !seen.has(x.id))];
+    };
+
+    set({
+      agents: [...newAgents, ...state.agents],
+      campaigns: [...newCampaigns, ...state.campaigns],
+      handouts: mergeList(state.handouts, guest.handouts),
+      homebrew: {
+        weapons: mergeList(state.homebrew.weapons, guest.homebrew?.weapons),
+        items: mergeList(state.homebrew.items, guest.homebrew?.items),
+        rituals: mergeList(state.homebrew.rituals, guest.homebrew?.rituals),
+        abilities: mergeList(
+          state.homebrew.abilities,
+          guest.homebrew?.abilities
+        ),
+        origins: mergeList(state.homebrew.origins, guest.homebrew?.origins),
+        trails: mergeList(state.homebrew.trails, guest.homebrew?.trails),
+        powers: mergeList(state.homebrew.powers, guest.homebrew?.powers),
+        modifications: mergeList(
+          state.homebrew.modifications,
+          guest.homebrew?.modifications
+        ),
+        curses: mergeList(state.homebrew.curses, guest.homebrew?.curses),
+      },
+    });
+
+    return {
+      importedAgents: newAgents.length,
+      importedCampaigns: newCampaigns.length,
+    };
+  },
 
       setQuickRollerOpen: (open) => set({ quickRollerOpen: open }),
       setQuickDiceMod: (mod) =>
@@ -538,34 +677,31 @@ export const useAppStore = create<AppStoreState>()(
           handouts: backup.handouts ?? [],
           rollHistory: backup.rollHistory ?? [],
         }),
-    }),
-    {
-      name: STORAGE_KEY,
-      storage: createJSONStorage(() => localStorageRepository),
-      merge: (persistedState, currentState) => {
-        const persisted = (persistedState as Partial<AppStoreState>) ?? {};
-        const persistedThreats = persisted.threats ?? [];
-        const mergedThreats = mergePersistedThreatsWithBase(persistedThreats);
-        return {
-          ...currentState,
-          ...persisted,
-          agents: (persisted.agents ?? []).map(migrateAgentSkillList),
-          threats: mergedThreats.length > 0 ? mergedThreats : BASE_THREATS,
-          homebrew: {
-            ...DEFAULT_HOMEBREW,
-            ...(persisted.homebrew ?? {}),
-          },
-          handouts: persisted.handouts ?? [],
-        };
-      },
-      partialize: (state) => ({
-        agents: state.agents,
-        campaigns: state.campaigns,
-        threats: state.threats,
-        homebrew: state.homebrew,
-        handouts: state.handouts,
-        rollHistory: state.rollHistory,
-      }),
-    }
-  )
-);
+}));
+
+// Persiste automaticamente apenas no namespace do usuário atual (ou visitante),
+// impedindo qualquer vazamento entre contas diferentes no mesmo navegador.
+if (typeof window !== "undefined") {
+  useAppStore.subscribe((state, prevState) => {
+    if (!state.storageHydrated) return;
+    const dataChanged =
+      state.agents !== prevState.agents ||
+      state.campaigns !== prevState.campaigns ||
+      state.threats !== prevState.threats ||
+      state.homebrew !== prevState.homebrew ||
+      state.handouts !== prevState.handouts ||
+      state.rollHistory !== prevState.rollHistory ||
+      state.activeScopeId !== prevState.activeScopeId;
+
+    if (!dataChanged) return;
+
+    writeScopedStorage(state.activeScopeId, {
+      agents: state.agents,
+      campaigns: state.campaigns,
+      threats: state.threats,
+      homebrew: state.homebrew,
+      handouts: state.handouts,
+      rollHistory: state.rollHistory,
+    });
+  });
+}

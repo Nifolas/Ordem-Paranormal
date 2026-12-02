@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { sortByElementThenName } from "@/lib/element-order";
 import {
   Backpack,
   Check,
@@ -247,7 +248,7 @@ export function InventoryCatalogModal({
   const filteredItems = useMemo(() => {
     if (activeTab === "custom") return [];
     const q = search.trim().toLowerCase();
-    return allLibraryItems.filter((item) => {
+    const matched = allLibraryItems.filter((item) => {
       const catKey = normalizeItemCategoryType(item);
       if (activeTab !== "todos" && catKey !== activeTab) return false;
       if (
@@ -278,6 +279,10 @@ export function InventoryCatalogModal({
         (item.element?.toLowerCase().includes(q) ?? false)
       );
     });
+    if (activeTab === "amaldicoado") {
+      return sortByElementThenName(matched);
+    }
+    return matched;
   }, [
     allLibraryItems,
     activeTab,

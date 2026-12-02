@@ -41,6 +41,11 @@ import {
   groupBestiaryThreats,
   type BestiaryGroup,
 } from "@/lib/bestiary-groups";
+import {
+  sortBestiaryGroupsCanonically,
+  sortByElementThenName,
+  sortThreatsCanonically,
+} from "@/lib/element-order";
 import { downloadTransparentImage, slugifyFilename } from "@/lib/token-download";
 import { CreatureAssetsPopup } from "@/components/bestiary/CreatureAssetsPopup";
 import { CreatureDetailModal } from "@/components/bestiary/CreatureDetailModal";
@@ -160,14 +165,13 @@ export default function AmeacasPage() {
   const combinedThreats = useMemo(() => {
     const storeIds = new Set(threats.map((t) => t.id));
     const communityExtra = COMMUNITY_THREATS.filter((ct) => !storeIds.has(ct.id));
-    return filterByEnabledSources(
-      [...threats, ...communityExtra],
-      enabledSources
+    return sortThreatsCanonically(
+      filterByEnabledSources([...threats, ...communityExtra], enabledSources)
     );
   }, [threats, enabledSources]);
 
   const groupedCombinedThreats = useMemo(
-    () => groupBestiaryThreats(combinedThreats),
+    () => sortBestiaryGroupsCanonically(groupBestiaryThreats(combinedThreats)),
     [combinedThreats]
   );
 
@@ -192,7 +196,10 @@ export default function AmeacasPage() {
   );
 
   const visibleRelics = useMemo(
-    () => filterByEnabledSources(COMMUNITY_RELICS, enabledSources),
+    () =>
+      sortByElementThenName(
+        filterByEnabledSources(COMMUNITY_RELICS, enabledSources)
+      ),
     [enabledSources]
   );
 

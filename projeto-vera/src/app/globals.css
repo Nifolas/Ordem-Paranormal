@@ -6,13 +6,16 @@
   --bg-base: #0d0d10;
   --bg-panel: #141418;
   --bg-elevated: #1b1b21;
+  --bg-elevated-hover: #23232b;
   --bg-input: #1b1b21;
   --border-hairline: #292932;
   --border-hover: #3e3e4b;
   --text-primary: #ececef;
   --text-body: #9a9aa6;
   --text-muted: #6e6e7a;
-  --ambient-glow: transparent;
+  --btn-primary-bg: #ececef;
+  --btn-primary-hover: #ffffff;
+  --btn-primary-text: #0d0d10;
   --diagram-line: rgba(236, 236, 239, 0.16);
   --diagram-line-strong: rgba(236, 236, 239, 0.34);
   --element-sangue: #c81e1e;
@@ -46,111 +49,191 @@ html[data-theme="paper"] .vera-theme-light-image { display: block; }
 html[data-theme="paper"],
 html[data-theme="paper"] body {
   color-scheme: light;
-  --bg-base: #f4f3ef;
+  --bg-base: #f2f3f5;
   --bg-panel: #ffffff;
-  --bg-elevated: #eae8e1;
-  --bg-input: #faf9f6;
-  --border-hairline: #d4d2c9;
-  --border-hover: #aba89d;
-  --text-primary: #18181b;
-  --text-body: #3f3f46;
-  --text-muted: #63636e;
-  --ambient-glow: transparent;
+  --bg-elevated: #e7e9ee;
+  --bg-elevated-hover: #dce0e8;
+  --bg-input: #ffffff;
+  --border-hairline: #d4d7df;
+  --border-hover: #9fa5b4;
+  --text-primary: #14161c;
+  --text-body: #3e434f;
+  --text-muted: #666d7c;
+  --btn-primary-bg: #18181b;
+  --btn-primary-hover: #27272a;
+  --btn-primary-text: #ffffff;
   --diagram-line: rgba(39, 39, 42, 0.22);
   --diagram-line-strong: rgba(39, 39, 42, 0.42);
 }
 
-/* Mapeamento global de superfícies legadas para o carvão neutro / papel */
-[class*="bg-[#141824]"],
-[class*="bg-[#181C27]"],
-[class*="bg-[#181c27]"] {
-  background-color: var(--bg-panel) !important;
-}
-[class*="bg-[#1B2030]"],
-[class*="bg-[#1B202E]"],
-[class*="bg-[#232A3E]"],
-[class*="bg-[#1F2537]"] {
-  background-color: var(--bg-elevated) !important;
-}
-
-/* Compatibilidade visual para as classes de cor já usadas nas telas. */
-[class*="bg-[#09090B]"],
-[class*="bg-[#09090b]"] {
+/* Mapeamento global de superfícies (dossiê atual + legadas) para carvão neutro / claro.
+   Usamos [class~="..."] para casar apenas a classe exata (sem capturar prefixos hover:). */
+[class~="bg-[#0D0D10]"],
+[class~="bg-[#0d0d10]"],
+[class~="bg-[#09090B]"],
+[class~="bg-[#09090b]"] {
   background-color: var(--bg-base) !important;
 }
 
-[class*="bg-[#09090B]/"],
-[class*="bg-[#09090b]/"] {
+[class~="bg-[#0D0D10]/95"],
+[class~="bg-[#0D0D10]/90"],
+[class~="bg-[#0D0D10]/85"],
+[class~="bg-[#09090B]/95"],
+[class~="bg-[#09090B]/90"] {
   background-color: color-mix(in srgb, var(--bg-base) 94%, transparent) !important;
 }
 
-[class*="bg-[#0C0C10]"],
-[class*="bg-[#0c0c10]"],
-[class*="bg-[#101014]"],
-[class*="bg-[#0D0D11]"],
-[class*="bg-[#0D0D14]"],
-[class*="bg-[#0B0B0F]"],
-[class*="bg-[#0A0A0E]"],
-[class*="bg-[#121218]"],
-[class*="bg-[#121217]"],
-[class*="bg-[#141419]"],
-[class*="bg-[#14141A]"],
-[class*="bg-[#14141B]"],
-[class*="bg-[#1A1A22]"],
-[class*="bg-[#1C1C24]"],
-[class*="bg-zinc-950"] {
+[class~="bg-[#141418]"],
+[class~="bg-[#141418]/95"],
+[class~="bg-[#141418]/90"],
+[class~="bg-[#141824]"],
+[class~="bg-[#181C27]"],
+[class~="bg-[#181c27]"],
+[class~="bg-[#0C0C10]"],
+[class~="bg-[#0c0c10]"],
+[class~="bg-[#101014]"],
+[class~="bg-[#0D0D11]"],
+[class~="bg-[#0D0D14]"],
+[class~="bg-[#0B0B0F]"],
+[class~="bg-[#0A0A0E]"],
+[class~="bg-[#121218]"],
+[class~="bg-[#121217]"],
+[class~="bg-[#141419]"],
+[class~="bg-[#14141A]"],
+[class~="bg-[#14141B]"],
+[class~="bg-[#1A1A22]"],
+[class~="bg-[#1C1C24]"],
+[class~="bg-zinc-950"] {
   background-color: var(--bg-panel) !important;
 }
 
-[class*="bg-[#16161C]"],
-[class*="bg-[#1F2433]"],
-[class*="bg-[#16161E]"],
-[class*="bg-[#181822]"],
-[class*="bg-[#181824]"],
-[class*="bg-[#14141C]"],
-[class*="bg-[#111117]"],
-[class*="bg-[#12121A]"],
-[class*="bg-zinc-900"] {
+[class~="bg-[#1B1B21]"],
+[class~="bg-[#1b1b21]"],
+[class~="bg-[#191920]"],
+[class~="bg-[#22222A]"],
+[class~="bg-[#23232B]"],
+[class~="bg-[#1B2030]"],
+[class~="bg-[#1B202E]"],
+[class~="bg-[#232A3E]"],
+[class~="bg-[#1F2537]"],
+[class~="bg-[#16161C]"],
+[class~="bg-[#1F2433]"],
+[class~="bg-[#16161E]"],
+[class~="bg-[#181822]"],
+[class~="bg-[#181824]"],
+[class~="bg-[#14141C]"],
+[class~="bg-[#111117]"],
+[class~="bg-[#12121A]"],
+[class~="bg-zinc-900"] {
   background-color: var(--bg-elevated) !important;
 }
 
-[class*="bg-[#212636]"],
+[class~="bg-[#212636]"],
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
   background-color: var(--bg-input) !important;
 }
 
-[class*="text-[#F4F4F5]"],
-[class*="text-[#f4f4f5]"],
+/* Botões e selos primários (osso no escuro -> grafite escuro no claro) */
+[class~="bg-[#ECECEF]"],
+[class~="bg-[#ececef]"] {
+  background-color: var(--btn-primary-bg) !important;
+}
+
+html[data-theme="paper"] [class~="bg-[#ECECEF]"]:hover,
+html[data-theme="paper"] [class~="bg-[#ececef]"]:hover {
+  background-color: var(--btn-primary-hover) !important;
+}
+
+[class~="text-[#0D0D10]"],
+[class~="text-[#0d0d10]"] {
+  color: var(--btn-primary-text) !important;
+}
+
+/* Tipografia semântica */
+[class~="text-[#ECECEF]"],
+[class~="text-[#ececef]"],
+[class~="text-[#F4F4F5]"],
+[class~="text-[#f4f4f5]"],
 .text-zinc-50,
 .text-zinc-100 {
   color: var(--text-primary) !important;
 }
 
-[class*="text-[#D4D4D8]"],
-[class*="text-[#d4d4d8]"],
-[class*="text-[#A1A1AA]"],
+[class~="text-[#9A9AA6]"],
+[class~="text-[#9a9aa6]"],
+[class~="text-[#D4D4D8]"],
+[class~="text-[#d4d4d8]"],
+[class~="text-[#A1A1AA]"],
 .text-zinc-200,
 .text-zinc-300 {
   color: var(--text-body) !important;
 }
 
-[class*="text-[#8E8E9E]"],
-[class*="text-[#8e8e9e]"],
-[class*="text-[#6E6E7E]"],
-[class*="text-[#6e6e7e]"],
+[class~="text-[#6E6E7A]"],
+[class~="text-[#6e6e7a]"],
+[class~="text-[#8E8E9E]"],
+[class~="text-[#8e8e9e]"],
+[class~="text-[#6E6E7E]"],
+[class~="text-[#6e6e7e]"],
 .text-zinc-400,
 .text-zinc-500,
 .text-zinc-600 {
   color: var(--text-muted) !important;
 }
 
-[class*="border-[#22222A]"],
-[class*="border-[#22222a]"],
-[class*="border-[#32323E]"],
-[class*="border-white/"] {
+/* Bordas estruturais */
+[class~="border-[#292932]"],
+[class~="border-[#22222A]"],
+[class~="border-[#22222a]"],
+[class~="border-[#2C2C38]"],
+[class~="border-[#32323E]"],
+[class~="border-white/10"],
+[class~="border-white/15"],
+[class~="border-white/20"] {
   border-color: var(--border-hairline) !important;
+}
+
+[class~="border-[#3E3E4B]"] {
+  border-color: var(--border-hover) !important;
+}
+
+html[data-theme="paper"] [class~="border-[#ECECEF]"] {
+  border-color: var(--btn-primary-bg) !important;
+}
+
+/* Hovers interativos no modo claro */
+html[data-theme="paper"] [class~="hover:bg-[#1B1B21]"]:hover,
+html[data-theme="paper"] [class~="hover:bg-[#191920]"]:hover,
+html[data-theme="paper"] [class~="hover:bg-[#22222A]"]:hover,
+html[data-theme="paper"] [class~="hover:bg-[#23232B]"]:hover {
+  background-color: var(--bg-elevated-hover) !important;
+}
+
+html[data-theme="paper"] [class~="hover:text-[#ECECEF]"]:hover {
+  color: var(--text-primary) !important;
+}
+
+html[data-theme="paper"] [class~="hover:border-[#3E3E4B]"]:hover,
+html[data-theme="paper"] [class~="hover:border-[#ECECEF]"]:hover {
+  border-color: var(--border-hover) !important;
+}
+
+/* Alertas e badges tintados no modo claro */
+html[data-theme="paper"] [class~="bg-red-950/30"],
+html[data-theme="paper"] [class~="bg-red-950/40"] {
+  background-color: #fef2f2 !important;
+}
+
+html[data-theme="paper"] [class~="bg-emerald-950/30"],
+html[data-theme="paper"] [class~="bg-emerald-950/40"] {
+  background-color: #ecfdf5 !important;
+}
+
+html[data-theme="paper"] [class~="bg-amber-950/30"],
+html[data-theme="paper"] [class~="bg-amber-950/40"] {
+  background-color: #fffbeb !important;
 }
 
 input:not([type="checkbox"]):not([type="radio"]),
@@ -190,8 +273,13 @@ html[data-theme="paper"] a:focus-visible {
 }
 
 .vera-select option {
-  color: #f3f5f9;
-  background-color: #1b202e;
+  color: #ececef;
+  background-color: #141418;
+}
+
+html[data-theme="paper"] .vera-select option {
+  color: #14161c;
+  background-color: #ffffff;
 }
 
 html[data-theme="paper"] .text-white,
@@ -289,15 +377,7 @@ html[data-theme="paper"] .vera-background-symbols {
   --bg-sym-energia: #7E22CE;
   --bg-sym-morte: #3F3F46;
   --bg-sym-medo: #475569;
-  --bg-sym-opacity-scale: 0.55;
-}
-
-.vera-background-vignette {
-  background: none;
-}
-
-html[data-theme="paper"] .vera-background-vignette {
-  background: none;
+  --bg-sym-opacity-scale: 0.45;
 }
 
 .vera-clickable-card {

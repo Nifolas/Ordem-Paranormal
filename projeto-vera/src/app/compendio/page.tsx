@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
   ArrowLeft,
   ArrowUpRight,
   Backpack,
@@ -11,8 +10,6 @@ import {
   Briefcase,
   ChevronRight,
   Compass,
-  Dices,
-  Download,
   Flame,
   Heart,
   Layers,
@@ -21,7 +18,6 @@ import {
   Skull,
   Sparkles,
   Swords,
-  Wand2,
   Wrench,
   Zap,
 } from "lucide-react";
@@ -76,8 +72,6 @@ import {
 } from "@/components/SourceToggles";
 import {
   normalizeItemCategoryType,
-  rollDiceFormula,
-  rollOrdemTest,
 } from "@/lib/ordem-rules";
 import {
   CLASS_VISUALS,
@@ -86,23 +80,28 @@ import {
   ITEM_CATEGORY_VISUALS,
 } from "@/lib/ui-icons";
 import { TermTooltip } from "@/components/ui/TermTooltip";
-import { ElementSymbol, ElementWatermark, GeneralSymbol, ThemedRitualSymbol } from "@/components/ui/ElementSymbol";
+import { GeneralSymbol } from "@/components/ui/ElementSymbol";
 import { BeginnerGuideContent } from "@/components/guide/BeginnerGuideModal";
-import { RitualVisualCard } from "@/components/sheet/RitualLibraryModal";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { Badge, Button, Card, Input, Modal } from "@/components/ui/primitives";
-import { getCreatureImage } from "@/lib/asset-map";
 import {
   buildGroupTokenGallery,
   groupBestiaryThreats,
-  matchesBestiaryGroupSearch,
   type BestiaryGroup,
 } from "@/lib/bestiary-groups";
-import { getCreatureAppearance } from "@/data/creature-appearances";
-import { downloadTransparentImage, slugifyFilename } from "@/lib/token-download";
+import {
+  sortBestiaryGroupsCanonically,
+  sortByElementThenName,
+  sortPowersCanonically,
+  sortRitualsCanonically,
+  sortThreatsCanonically,
+} from "@/lib/element-order";
 import { CreatureAssetsPopup } from "@/components/bestiary/CreatureAssetsPopup";
 import { CreatureDetailModal } from "@/components/bestiary/CreatureDetailModal";
+import { CompendiumRitualsSection } from "@/components/compendio/CompendiumRitualsSection";
+import { CompendiumBestiarySection } from "@/components/compendio/CompendiumBestiarySection";
+import { CompendiumDetailModals } from "@/components/compendio/CompendiumDetailModals";
 
 type HubSectionId =
   | "hub"
@@ -130,7 +129,7 @@ const ROMAN_CAT: Record<number, string> = {
 };
 
 export default function CompendioHubPage() {
-  const { threats, homebrew, pushRoll } = useAppStore();
+  const { threats, homebrew } = useAppStore();
 
   const [section, setSection] = useState<HubSectionId>("hub");
   useEffect(() => {
@@ -166,7 +165,7 @@ export default function CompendioHubPage() {
   const [ritualCircleFilter, setRitualCircleFilter] = useState<number>(0);
   const [equipSubmenu, setEquipSubmenu] = useState<EquipmentSubmenu>("todos");
   const [bestiaryElementFilter, setBestiaryElementFilter] = useState<
-    "Todos" | ParanormalElement
+    "Todos" | ParanormalElement | "Realidade"
   >("Todos");
 
   // Detail modal state (progressive disclosure on click)
@@ -188,7 +187,6 @@ export default function CompendioHubPage() {
   const [detailThreatGroup, setDetailThreatGroup] = useState<BestiaryGroup | null>(null);
   const [assetsPopupTarget, setAssetsPopupTarget] = useState<BestiaryGroup | null>(null);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
-  const [fateCubeRoll, setFateCubeRoll] = useState<{ side: number; d20: number } | null>(null);
 
   // Aggregated catalogs filtered by enabled sources
   const allOrigins = useMemo(
@@ -216,41 +214,48 @@ export default function CompendioHubPage() {
 
   const allPowers = useMemo(
     () =>
-      filterByEnabledSources(
-        [
-          ...BASE_CLASS_POWERS,
-          ...BASE_GENERAL_POWERS,
-          ...BASE_PARANORMAL_POWERS,
-          ...COMMUNITY_POWERS,
-          ...(homebrew.powers ?? []),
-        ],
-        enabledSources
+      sortPowersCanonically(
+        filterByEnabledSources(
+          [
+            ...BASE_CLASS_POWERS,
+            ...BASE_GENERAL_POWERS,
+            ...BASE_PARANORMAL_POWERS,
+            ...COMMUNITY_POWERS,
+            ...(homebrew.powers ?? []),
+          ],
+          enabledSources
+        )
       ),
     [enabledSources, homebrew.powers]
   );
 
   const allRituals = useMemo(
     () =>
-      filterByEnabledSources(
-        [...BASE_RITUALS, ...COMMUNITY_RITUALS, ...homebrew.rituals],
-        enabledSources
+      sortRitualsCanonically(
+        filterByEnabledSources(
+          [...BASE_RITUALS, ...COMMUNITY_RITUALS, ...homebrew.rituals],
+          enabledSources
+        )
       ),
     [enabledSources, homebrew.rituals]
   );
 
-  const allItems = useMemo(
-    () =>
-      filterByEnabledSources(
-        [
-          ...BASE_ITEMS,
-          ...COMMUNITY_ITEMS,
-          ...homebrew.weapons,
-          ...homebrew.items,
-        ],
-        enabledSources
-      ),
-    [enabledSources, homebrew.weapons, homebrew.items]
-  );
+  const allItems = useMemo(() => {
+    const filtered = filterByEnabledSources(
+      [
+        ...BASE_ITEMS,
+        ...COMMUNITY_ITEMS,
+        ...homebrew.weapons,
+        ...homebrew.items,
+      ],
+      enabledSources
+    );
+    const nonCursed = filtered.filter((it) => !it.element);
+    const withElement = sortByElementThenName(
+      filtered.filter((it) => Boolean(it.element))
+    );
+    return [...nonCursed, ...withElement];
+  }, [enabledSources, homebrew.weapons, homebrew.items]);
 
   const allMods = useMemo(
     () =>
@@ -267,9 +272,11 @@ export default function CompendioHubPage() {
 
   const allCurses = useMemo(
     () =>
-      filterByEnabledSources(
-        [...BASE_CURSES, ...COMMUNITY_CURSES, ...(homebrew.curses ?? [])],
-        enabledSources
+      sortByElementThenName(
+        filterByEnabledSources(
+          [...BASE_CURSES, ...COMMUNITY_CURSES, ...(homebrew.curses ?? [])],
+          enabledSources
+        )
       ),
     [enabledSources, homebrew.curses]
   );
@@ -277,11 +284,13 @@ export default function CompendioHubPage() {
   const allThreats = useMemo(() => {
     const storeIds = new Set(threats.map((t) => t.id));
     const extra = COMMUNITY_THREATS.filter((ct) => !storeIds.has(ct.id));
-    return filterByEnabledSources([...threats, ...extra], enabledSources);
+    return sortThreatsCanonically(
+      filterByEnabledSources([...threats, ...extra], enabledSources)
+    );
   }, [threats, enabledSources]);
 
   const groupedThreats = useMemo(
-    () => groupBestiaryThreats(allThreats),
+    () => sortBestiaryGroupsCanonically(groupBestiaryThreats(allThreats)),
     [allThreats]
   );
 
@@ -1107,150 +1116,17 @@ export default function CompendioHubPage() {
         </div>
       )}
 
-      {/* =====================================================================
-          SEÇÃO 5: RITUAIS (SUBMENU POR ELEMENTO & CÍRCULO)
-         ===================================================================== */}
       {section === "rituais" && (
-        <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <h1 className="font-display text-2xl font-bold text-zinc-100">
-                Rituais ({allRituals.length})
-              </h1>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Manifestações paranormais de 1º a 4º Círculo. Conjurar exige
-                gastar <TermTooltip term="PE" label="PE" /> e passar no Custo do
-                Paranormal (<TermTooltip term="DT" label="DT 20 + PE" />
-                ).
-              </p>
-            </div>
-            <div className="relative w-full sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar ritual por nome ou efeito..."
-                className="pl-9 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* Submenu de Elementos com Ícones */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-            <button
-              type="button"
-              onClick={() => setRitualElementFilter("Todos")}
-              className={cn(
-                "flex items-center gap-2 rounded-lg border p-2.5 text-left transition-all",
-                ritualElementFilter === "Todos"
-                  ? "border-white bg-[#181822]"
-                  : "border-white/10 bg-zinc-950/80 hover:border-white/25"
-              )}
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/5 text-zinc-200">
-                <Wand2 className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-zinc-100">Todos</div>
-                <div className="font-mono text-[10px] text-zinc-400">
-                  {allRituals.length}
-                </div>
-              </div>
-            </button>
-
-            {(
-              ["Sangue", "Morte", "Conhecimento", "Energia", "Medo"] as const
-            ).map((el) => {
-              const vis = ELEMENT_VISUALS[el];
-              const Icon = vis.icon;
-              const active = ritualElementFilter === el;
-              const count = allRituals.filter((r) => r.element === el).length;
-
-              return (
-                <button
-                  key={el}
-                  type="button"
-                  onClick={() =>
-                    setRitualElementFilter(active ? "Todos" : el)
-                  }
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg border p-2.5 text-left transition-all",
-                    active
-                      ? "border-white bg-[#181822]"
-                      : "border-white/10 bg-zinc-950/80 hover:border-white/25"
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border",
-                      vis.iconBoxCls
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-zinc-100 truncate">
-                      {el}
-                    </div>
-                    <div className="font-mono text-[10px] text-zinc-400">
-                      {count} rituais
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Circle Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { c: 0, label: "Todos os Círculos" },
-              { c: 1, label: "1º Círculo (1 PE)" },
-              { c: 2, label: "2º Círculo (3 PE)" },
-              { c: 3, label: "3º Círculo (6 PE)" },
-              { c: 4, label: "4º Círculo (10 PE)" },
-            ].map((opt) => (
-              <button
-                key={opt.c}
-                type="button"
-                onClick={() => setRitualCircleFilter(opt.c)}
-                className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                  ritualCircleFilter === opt.c
-                    ? "border-white bg-[#181822] text-white"
-                    : "border-white/10 bg-zinc-950 text-zinc-400 hover:text-zinc-200"
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {allRituals
-              .filter((r) => {
-                if (
-                  ritualElementFilter !== "Todos" &&
-                  r.element !== ritualElementFilter
-                )
-                  return false;
-                if (ritualCircleFilter > 0 && r.circle !== ritualCircleFilter)
-                  return false;
-                if (!q) return true;
-                return (
-                  r.name.toLowerCase().includes(q) ||
-                  r.description.toLowerCase().includes(q)
-                );
-              })
-              .map((ritual) => (
-                <RitualVisualCard
-                  key={ritual.id}
-                  ritual={ritual}
-                  onClick={() => setDetailRitual(ritual)}
-                />
-              ))}
-          </div>
-        </div>
+        <CompendiumRitualsSection
+          allRituals={allRituals}
+          search={search}
+          onSearchChange={setSearch}
+          elementFilter={ritualElementFilter}
+          onElementFilterChange={setRitualElementFilter}
+          circleFilter={ritualCircleFilter}
+          onCircleFilterChange={setRitualCircleFilter}
+          onSelectRitual={setDetailRitual}
+        />
       )}
 
       {/* =====================================================================
@@ -1591,620 +1467,40 @@ export default function CompendioHubPage() {
         </div>
       )}
 
-      {/* =====================================================================
-          SEÇÃO 7: BESTIÁRIO (SUBMENU VISUAL POR ELEMENTO)
-         ===================================================================== */}
       {section === "bestiario" && (
-        <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <h1 className="font-display text-2xl font-bold text-zinc-100">
-                Bestiário ({groupedThreats.length})
-              </h1>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Criaturas do Outro Lado e ameaças da Realidade classificadas por{" "}
-                <TermTooltip term="VD" label="VD (Valor de Desafio)" />. Clique
-                em uma criatura para abrir a ficha completa e rolar ataques.
-              </p>
-            </div>
-            <div className="relative w-full sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar criatura ou VD..."
-                className="pl-9 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* Submenu de Elementos do Bestiário */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-            <button
-              type="button"
-              onClick={() => setBestiaryElementFilter("Todos")}
-              className={cn(
-                "flex items-center gap-2 rounded-lg border p-2.5 text-left transition-all",
-                bestiaryElementFilter === "Todos"
-                  ? "border-white bg-[#181822]"
-                  : "border-white/10 bg-zinc-950/80 hover:border-white/25"
-              )}
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/5 text-zinc-200">
-                <Skull className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-zinc-100">Todas</div>
-                <div className="font-mono text-[10px] text-zinc-400">
-                  {groupedThreats.length}
-                </div>
-              </div>
-            </button>
-
-            {(
-              [
-                "Sangue",
-                "Morte",
-                "Conhecimento",
-                "Energia",
-                "Medo",
-                "Realidade",
-              ] as const
-            ).map((el) => {
-              const vis = ELEMENT_VISUALS[el];
-              const Icon = vis.icon;
-              const active = bestiaryElementFilter === el;
-              const count = groupedThreats.filter((g) =>
-                g.forms.some((f) => f.threat.element === el)
-              ).length;
-
-              return (
-                <button
-                  key={el}
-                  type="button"
-                  onClick={() =>
-                    setBestiaryElementFilter(active ? "Todos" : el)
-                  }
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg border p-2.5 text-left transition-all",
-                    active
-                      ? "border-white bg-[#181822]"
-                      : "border-white/10 bg-zinc-950/80 hover:border-white/25"
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border",
-                      vis.iconBoxCls
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-zinc-100 truncate">
-                      {el}
-                    </div>
-                    <div className="font-mono text-[10px] text-zinc-400">
-                      {count}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {groupedThreats
-              .map((group) => {
-                if (
-                  bestiaryElementFilter !== "Todos" &&
-                  !group.forms.some((f) => f.threat.element === bestiaryElementFilter)
-                ) {
-                  return null;
-                }
-                const match = matchesBestiaryGroupSearch(group, q);
-                if (!match.matched) return null;
-                return { group, matchedFormId: match.matchedFormId };
-              })
-              .filter(
-                (
-                  entry
-                ): entry is { group: BestiaryGroup; matchedFormId: string | undefined } =>
-                  entry !== null
-              )
-              .map(({ group, matchedFormId }) => {
-                const threat = group.baseThreat;
-                const vis =
-                  ELEMENT_VISUALS[threat.element] ?? ELEMENT_VISUALS.Sangue;
-                const elementAccent: Record<string, string> = {
-                  Sangue: "#ef4444",
-                  Morte: "#94a3b8",
-                  Conhecimento: "#eab308",
-                  Energia: "#a78bfa",
-                  Medo: "#e2e8f0",
-                };
-                const accent = elementAccent[threat.element] ?? "#818cf8";
-
-                const creatureImg = getCreatureImage(threat);
-                const openGroupModal = () => {
-                  const initial =
-                    (matchedFormId
-                      ? group.forms.find((f) => f.threat.id === matchedFormId)?.threat
-                      : undefined) ?? group.baseThreat;
-                  setDetailThreatGroup(group);
-                  setDetailThreat(initial);
-                };
-
-                return (
-                  <div
-                    key={group.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={openGroupModal}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        openGroupModal();
-                      }
-                    }}
-                    className="group text-left cursor-pointer"
-                  >
-                    <Card
-                      className="vera-clickable-card relative h-full overflow-hidden rounded-[3px] border border-[#292932] border-t-2 bg-[#141418] p-4 space-y-3 transition-colors hover:border-[#3E3E4B] hover:bg-[#191920]"
-                      style={{ borderTopColor: accent }}
-                    >
-                      <div className="relative -mx-4 -mt-4 h-44 overflow-hidden bg-[#0D0D10] border-b border-[#292932]">
-                        {/* Símbolo oficial colorido do Elemento como marca d'água translúcida */}
-                        <ElementWatermark
-                          element={threat.element}
-                          className="absolute inset-0 m-auto h-36 w-36 opacity-[0.14]"
-                        />
-                        {creatureImg ? (
-                          <img src={creatureImg} alt={group.displayName} className="relative z-10 h-full w-full object-contain object-center p-2" />
-                        ) : (
-                          <ElementSymbol element={threat.element} colored className="relative z-10 mx-auto h-full w-28 opacity-55" />
-                        )}
-                        <div className="absolute right-2.5 top-2.5 z-20 flex items-center">
-                          <Badge variant="default" className="rounded-[2px] border border-[#292932] bg-[#141418]/90 px-2 py-0.5 font-mono text-[11px] text-[#ECECEF]">
-                            VD {threat.vd}
-                          </Badge>
-                        </div>
-                        {group.forms.length > 1 && (
-                          <span className="absolute left-2.5 bottom-2.5 z-20 inline-flex items-center gap-1 rounded-[2px] border border-[#292932] bg-[#141418]/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#ECECEF]">
-                            <Layers className="h-3 w-3 text-[#9A9AA6]" strokeWidth={1.5} />
-                            <span>{group.forms.length} formas</span>
-                          </span>
-                        )}
-                        {creatureImg && (
-                          <button
-                            type="button"
-                            title="Baixar PNG sem fundo"
-                            aria-label={`Baixar PNG sem fundo de ${group.displayName}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const groupTokens = buildGroupTokenGallery(group);
-                              if (groupTokens.length > 1) {
-                                setAssetsPopupTarget(group);
-                              } else {
-                                void downloadTransparentImage(
-                                  creatureImg,
-                                  slugifyFilename(group.displayName.replace(/\([^)]*\)/g, "").trim())
-                                );
-                              }
-                            }}
-                            className="absolute right-2.5 bottom-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-[3px] border border-[#292932] bg-[#141418]/85 text-[#9A9AA6] transition-colors hover:border-[#3E3E4B] hover:text-[#ECECEF]"
-                          >
-                            <Download className="h-4 w-4" strokeWidth={1.5} />
-                          </button>
-                        )}
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <ElementSymbol
-                            element={threat.element}
-                            colored
-                            className="h-5 w-5 shrink-0"
-                          />
-                          <h3 className="font-display text-sm font-bold text-[#ECECEF] truncate">
-                            {group.displayName}
-                          </h3>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={cn(
-                              "rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
-                              vis.badgeCls
-                            )}
-                          >
-                            {threat.element}
-                          </span>
-                          <Badge variant="outline" className="text-[10px]">
-                            PV {threat.pv}
-                          </Badge>
-                          <Badge variant="outline" className="text-[10px]">
-                            DEF {threat.defense}
-                          </Badge>
-                        </div>
-                      </div>
-                      <p className="line-clamp-2 text-xs text-[#9A9AA6] leading-relaxed">
-                        {getCreatureAppearance(threat)}
-                      </p>
-                      <div className="flex items-center justify-between border-t border-[#292932] pt-2 font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6] group-hover:text-[#ECECEF] transition-colors">
-                        <span>Abrir dossiê</span><ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      </div>
-                    </Card>
-                  </div>
-                );
-              })}
-          </div>
-        </div>
+        <CompendiumBestiarySection
+          groupedThreats={groupedThreats}
+          search={search}
+          onSearchChange={setSearch}
+          elementFilter={bestiaryElementFilter}
+          onElementFilterChange={setBestiaryElementFilter}
+          onOpenCreature={(group, initialThreat) => {
+            setDetailThreatGroup(group);
+            setDetailThreat(initialThreat);
+          }}
+          onOpenAssetsPopup={setAssetsPopupTarget}
+        />
       )}
 
-      {/* =====================================================================
-          MODAIS DE DETALHES (PROGRESSIVE DISCLOSURE AO CLICAR NOS CARDS)
-         ===================================================================== */}
-
-      {/* Modal: Origem */}
-      <Modal
-        open={Boolean(detailOrigin)}
-        onClose={() => setDetailOrigin(null)}
-        title={detailOrigin?.name ?? "Origem"}
-        description="Origem de Investigador"
-      >
-        {detailOrigin && (
-          <div className="space-y-4 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <SourceBadge source={detailOrigin.source} />
-              <Badge variant="success">
-                Perícias:{" "}
-                {(detailOrigin.trainedSkillNotes &&
-                detailOrigin.trainedSkillNotes.length > 0
-                  ? detailOrigin.trainedSkillNotes
-                  : detailOrigin.trainedSkills.map(
-                      (k) => SKILLS_BY_KEY[k]?.name ?? k
-                    )
-                ).join(" e ")}
-              </Badge>
-            </div>
-            {detailOrigin.description && (
-              <p className="text-zinc-300 leading-relaxed">
-                {detailOrigin.description}
-              </p>
-            )}
-            <div className="rounded-lg border border-white/15 bg-[#0C0C10] p-4 space-y-1.5">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-300 block">
-                Poder de Origem · {detailOrigin.powerName}
-              </span>
-              <p className="text-sm text-zinc-200 leading-relaxed">
-                {detailOrigin.powerDescription}
-              </p>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal: Classe */}
-      <Modal
-        open={Boolean(detailClass)}
-        onClose={() => setDetailClass(null)}
-        title={detailClass?.name ?? "Classe"}
-        description={detailClass?.description}
-      >
-        {detailClass && (
-          <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-3 gap-2.5 font-mono">
-              <div className="rounded-lg border border-white/10 bg-[#0C0C10] p-3">
-                <span className="text-[10px] text-rose-400 block">
-                  PV INICIAL
-                </span>
-                <span className="text-sm font-bold text-zinc-100">
-                  {detailClass.initialPv} (+{detailClass.pvPerLevel}/NEX)
-                </span>
-              </div>
-              <div className="rounded-lg border border-white/10 bg-[#0C0C10] p-3">
-                <span className="text-[10px] text-amber-400 block">
-                  PE INICIAL
-                </span>
-                <span className="text-sm font-bold text-zinc-100">
-                  {detailClass.initialPe} (+{detailClass.pePerLevel}/NEX)
-                </span>
-              </div>
-              <div className="rounded-lg border border-white/10 bg-[#0C0C10] p-3">
-                <span className="text-[10px] text-sky-400 block">
-                  SAN INICIAL
-                </span>
-                <span className="text-sm font-bold text-zinc-100">
-                  {detailClass.initialSan} (+{detailClass.sanPerLevel}/NEX)
-                </span>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-white/10 bg-[#0C0C10] p-3.5 space-y-1">
-              <span className="font-mono text-[10px] uppercase text-zinc-400 block">
-                Perícias & Proficiências
-              </span>
-              <p className="text-zinc-200">
-                <strong>Perícias:</strong> {detailClass.defaultSkillCount}
-              </p>
-              <p className="text-zinc-300">
-                <strong>Proficiências:</strong>{" "}
-                {detailClass.baseProficiencies}
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-white/15 bg-[#0C0C10] p-4 space-y-1.5">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-amber-300 block">
-                Habilidade Base · {detailClass.baseAbility.name} (
-                {detailClass.baseAbility.peCost} PE)
-              </span>
-              <p className="text-sm text-zinc-200 leading-relaxed">
-                {detailClass.baseAbility.description}
-              </p>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal: Trilha */}
-      <Modal
-        open={Boolean(detailTrail)}
-        onClose={() => setDetailTrail(null)}
-        title={detailTrail?.name ?? "Trilha"}
-        description={detailTrail?.description}
-      >
-        {detailTrail && (
-          <div className="space-y-3 text-xs">
-            <div className="flex items-center gap-2">
-              <SourceBadge source={detailTrail.source} />
-              <Badge variant="default">
-                Classe:{" "}
-                {allClasses.find((c) => c.id === detailTrail.classId)?.name ??
-                  detailTrail.classId}
-              </Badge>
-            </div>
-            <div className="space-y-2.5">
-              {detailTrail.abilitiesByNex.map((m) => (
-                <div
-                  key={`${detailTrail.id}-${m.nex}`}
-                  className="rounded-lg border border-white/10 bg-[#0C0C10] p-3.5 space-y-1"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-display text-sm font-bold text-zinc-100">
-                      {m.name}
-                    </span>
-                    <Badge variant="outline" className="font-mono">
-                      {detailTrail.classId === "sobrevivente"
-                        ? `Estágio ${m.nex}`
-                        : `NEX ${m.nex}%`}
-                    </Badge>
-                  </div>
-                  <p className="text-zinc-300 leading-relaxed">
-                    {m.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal: Poder */}
-      <Modal
-        open={Boolean(detailPower)}
-        onClose={() => setDetailPower(null)}
-        title={detailPower?.name ?? "Poder"}
-      >
-        {detailPower && (
-          <div className="space-y-4 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <SourceBadge source={detailPower.source} />
-              {detailPower.element && (
-                <Badge variant="warning">{detailPower.element}</Badge>
-              )}
-              <Badge variant="outline">
-                {(detailPower.peCost ?? 0) > 0
-                  ? `${detailPower.peCost} PE`
-                  : "Passiva"}
-              </Badge>
-              {detailPower.prerequisites && (
-                <Badge variant="default">
-                  Pré-req: {detailPower.prerequisites}
-                </Badge>
-              )}
-            </div>
-            <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
-              {detailPower.description}
-            </p>
-            {detailPower.affinityDescription && (
-              <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3.5 space-y-1">
-                <span className="font-mono text-[10px] font-bold uppercase text-amber-300 block">
-                  Afinidade (NEX 50%+)
-                </span>
-                <p className="text-zinc-100 leading-relaxed">
-                  {detailPower.affinityDescription}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal: Ritual */}
-      <Modal
-        open={Boolean(detailRitual)}
-        onClose={() => setDetailRitual(null)}
-        title={
-          detailRitual
-            ? `${detailRitual.name} (${detailRitual.circle}º Círculo · ${detailRitual.element})`
-            : "Ritual"
-        }
-      >
-        {detailRitual && (
-          <div className="space-y-4 text-xs">
-            <div className="relative flex h-56 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0D0D14]">
-              <ThemedRitualSymbol ritual={detailRitual} className="h-full w-full p-5" />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
-              <div className="rounded border border-white/10 bg-[#0C0C10] p-2.5">
-                <span className="text-[10px] text-zinc-400 block">
-                  EXECUÇÃO
-                </span>
-                <span className="font-bold text-zinc-100">
-                  {detailRitual.execution}
-                </span>
-              </div>
-              <div className="rounded border border-white/10 bg-[#0C0C10] p-2.5">
-                <span className="text-[10px] text-zinc-400 block">ALCANCE</span>
-                <span className="font-bold text-zinc-100">
-                  {detailRitual.range}
-                </span>
-              </div>
-              <div className="rounded border border-white/10 bg-[#0C0C10] p-2.5">
-                <span className="text-[10px] text-zinc-400 block">ALVO</span>
-                <span className="font-bold text-zinc-100">
-                  {detailRitual.target}
-                </span>
-              </div>
-              <div className="rounded border border-white/10 bg-[#0C0C10] p-2.5">
-                <span className="text-[10px] text-zinc-400 block">DURAÇÃO</span>
-                <span className="font-bold text-zinc-100">
-                  {detailRitual.duration}
-                </span>
-              </div>
-            </div>
-
-            {detailRitual.resistance && (
-              <p className="font-mono text-xs text-amber-300">
-                Resistência: {detailRitual.resistance}
-              </p>
-            )}
-
-            <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
-              {detailRitual.description}
-            </p>
-
-            {detailRitual.discente && (
-              <div className="rounded-lg border border-sky-500/35 bg-sky-500/10 p-3 space-y-1">
-                <span className="font-mono text-[10px] font-bold uppercase text-sky-300 block">
-                  Discente
-                </span>
-                <p className="text-zinc-100 leading-relaxed">
-                  {detailRitual.discente}
-                </p>
-              </div>
-            )}
-
-            {detailRitual.verdadeira && (
-              <div className="rounded-lg border border-purple-500/35 bg-purple-500/10 p-3 space-y-1">
-                <span className="font-mono text-[10px] font-bold uppercase text-purple-300 block">
-                  Verdadeira
-                </span>
-                <p className="text-zinc-100 leading-relaxed">
-                  {detailRitual.verdadeira}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal: Equipamento / Item */}
-      <Modal
-        open={Boolean(detailItem)}
-        onClose={() => setDetailItem(null)}
-        title={detailItem?.name ?? "Equipamento"}
-      >
-        {detailItem && (
-          <div className="space-y-4 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <SourceBadge source={detailItem.source} />
-              {detailItem.creatureOrigin && (
-                <Badge variant="outline">Recompensa de: {detailItem.creatureOrigin}</Badge>
-              )}
-              {detailItem.rarity && <Badge variant="outline">{detailItem.rarity}</Badge>}
-              <Badge variant="default">
-                Categoria {ROMAN_CAT[detailItem.category]}
-              </Badge>
-              <Badge variant="outline">{detailItem.spaces} espaço(s)</Badge>
-              {detailItem.damageFormula && (
-                <Badge variant="danger">
-                  Dano {detailItem.damageFormula} ({detailItem.damageType}) ·
-                  Crítico {detailItem.threatRange ?? 20}/x
-                  {detailItem.critMultiplier ?? 2}
-                </Badge>
-              )}
-              {detailItem.defenseBonus ? (
-                <Badge variant="success">
-                  +{detailItem.defenseBonus} Defesa
-                </Badge>
-              ) : null}
-            </div>
-            <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
-              {detailItem.description}
-            </p>
-            {detailItem.interactiveAction === "roll_fate_cube" && (
-              <div className="space-y-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setFateCubeRoll({ side: 1 + Math.floor(Math.random() * 6), d20: 1 + Math.floor(Math.random() * 20) })}
-                >
-                  <Dices className="mr-2 h-4 w-4" /> Rolar Cubo (1d6 + 1d20)
-                </Button>
-                    {fateCubeRoll && (
-                  <p className="text-xs text-violet-200" aria-live="polite">
-                    Lado {fateCubeRoll.side} — {(["Sangue", "Morte", "Conhecimento", "Energia", "Medo", "Bibliotecários"] as const)[fateCubeRoll.side - 1]} · d20 {fateCubeRoll.d20}: {fateCubeRoll.d20 % 2 === 0 ? "Sorte" : "Azar"}{fateCubeRoll.side === 6 && fateCubeRoll.d20 === 1 ? " · falha crítica do Cubo" : ""}{fateCubeRoll.side === 6 && fateCubeRoll.d20 === 20 ? " · dois sucessos automáticos" : ""}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal: Modificação */}
-      <Modal
-        open={Boolean(detailMod)}
-        onClose={() => setDetailMod(null)}
-        title={detailMod?.name ?? "Modificação"}
-      >
-        {detailMod && (
-          <div className="space-y-3 text-xs">
-            <div className="flex items-center gap-2">
-              <SourceBadge source={detailMod.source} />
-              <Badge variant="default">Aplica-se a: {detailMod.appliesTo}</Badge>
-              <Badge variant="outline">
-                +{detailMod.categoryIncrease} Categoria
-              </Badge>
-            </div>
-            <p className="text-sm text-zinc-200 leading-relaxed">
-              {detailMod.description}
-            </p>
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal: Maldição */}
-      <Modal
-        open={Boolean(detailCurse)}
-        onClose={() => setDetailCurse(null)}
-        title={detailCurse?.name ?? "Maldição"}
-      >
-        {detailCurse && (
-          <div className="space-y-3 text-xs">
-            <div className="flex items-center gap-2">
-              <SourceBadge source={detailCurse.source} />
-              <Badge variant="warning">{detailCurse.element}</Badge>
-              <Badge variant="default">
-                Aplica-se a: {detailCurse.appliesTo}
-              </Badge>
-            </div>
-            <p className="text-sm text-zinc-200 leading-relaxed">
-              {detailCurse.description}
-            </p>
-          </div>
-        )}
-      </Modal>
+      <CompendiumDetailModals
+        allClasses={allClasses}
+        detailOrigin={detailOrigin}
+        onCloseOrigin={() => setDetailOrigin(null)}
+        detailClass={detailClass}
+        onCloseClass={() => setDetailClass(null)}
+        detailTrail={detailTrail}
+        onCloseTrail={() => setDetailTrail(null)}
+        detailPower={detailPower}
+        onClosePower={() => setDetailPower(null)}
+        detailRitual={detailRitual}
+        onCloseRitual={() => setDetailRitual(null)}
+        detailItem={detailItem}
+        onCloseItem={() => setDetailItem(null)}
+        detailMod={detailMod}
+        onCloseMod={() => setDetailMod(null)}
+        detailCurse={detailCurse}
+        onCloseCurse={() => setDetailCurse(null)}
+      />
 
       {/* Modal: Criatura do Bestiário (estilo C.R.I.S. em abas) */}
       <CreatureDetailModal
