@@ -3,23 +3,23 @@
 @tailwind utilities;
 
 :root {
-  --bg-base: #11141d;
-  --bg-panel: #181c27;
-  --bg-elevated: #1f2433;
-  --bg-input: #212636;
-  --border-hairline: rgba(148, 163, 184, 0.3);
-  --border-hover: rgba(148, 163, 184, 0.58);
-  --text-primary: #f3f5f9;
-  --text-body: #b4bdd0;
-  --text-muted: #98a4ba;
-  --ambient-glow: rgba(99, 102, 241, 0.08);
-  --diagram-line: rgba(226, 232, 240, 0.2);
-  --diagram-line-strong: rgba(226, 232, 240, 0.38);
-  --element-sangue: #dc2626;
+  --bg-base: #0d0d10;
+  --bg-panel: #141418;
+  --bg-elevated: #1b1b21;
+  --bg-input: #1b1b21;
+  --border-hairline: #292932;
+  --border-hover: #3e3e4b;
+  --text-primary: #ececef;
+  --text-body: #9a9aa6;
+  --text-muted: #6e6e7a;
+  --ambient-glow: transparent;
+  --diagram-line: rgba(236, 236, 239, 0.16);
+  --diagram-line-strong: rgba(236, 236, 239, 0.34);
+  --element-sangue: #c81e1e;
   --element-morte: #a1a1aa;
-  --element-conhecimento: #eab308;
+  --element-conhecimento: #d4a017;
   --element-energia: #9333ea;
-  --element-medo: #e2e8f0;
+  --element-medo: #cbd5e1;
 }
 
 * {
@@ -35,8 +35,7 @@ body {
 }
 
 body {
-  background-image: radial-gradient(ellipse at 50% 0%, var(--ambient-glow), transparent 42%);
-  background-attachment: fixed;
+  background-image: none;
 }
 
 .vera-theme-dark-image { display: block; }
@@ -47,27 +46,30 @@ html[data-theme="paper"] .vera-theme-light-image { display: block; }
 html[data-theme="paper"],
 html[data-theme="paper"] body {
   color-scheme: light;
-  --bg-base: #f2f4f8;
+  --bg-base: #f4f3ef;
   --bg-panel: #ffffff;
-  --bg-elevated: #e8edf5;
-  --bg-input: #f8fafd;
-  --border-hairline: #d2d9e5;
-  --border-hover: #aeb9ca;
-  --text-primary: #192235;
-  --text-body: #3d4a61;
-  --text-muted: #526078;
-  --ambient-glow: rgba(99, 102, 241, 0.06);
-  --diagram-line: rgba(71, 85, 105, 0.24);
-  --diagram-line-strong: rgba(71, 85, 105, 0.42);
+  --bg-elevated: #eae8e1;
+  --bg-input: #faf9f6;
+  --border-hairline: #d4d2c9;
+  --border-hover: #aba89d;
+  --text-primary: #18181b;
+  --text-body: #3f3f46;
+  --text-muted: #63636e;
+  --ambient-glow: transparent;
+  --diagram-line: rgba(39, 39, 42, 0.22);
+  --diagram-line-strong: rgba(39, 39, 42, 0.42);
 }
 
-html[data-theme="paper"] [class*="bg-[#141824]"] {
-  background-color: var(--bg-base) !important;
-}
-html[data-theme="paper"] [class*="bg-[#1B2030]"] {
+/* Mapeamento global de superfícies legadas para o carvão neutro / papel */
+[class*="bg-[#141824]"],
+[class*="bg-[#181C27]"],
+[class*="bg-[#181c27]"] {
   background-color: var(--bg-panel) !important;
 }
-html[data-theme="paper"] [class*="bg-[#232A3E]"] {
+[class*="bg-[#1B2030]"],
+[class*="bg-[#1B202E]"],
+[class*="bg-[#232A3E]"],
+[class*="bg-[#1F2537]"] {
   background-color: var(--bg-elevated) !important;
 }
 
@@ -151,15 +153,10 @@ textarea {
   border-color: var(--border-hairline) !important;
 }
 
-[class*="bg-[#F4F4F5]"],
-[class*="bg-[#f4f4f5]"] {
-  background-color: #6366f1 !important;
-}
-
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
-  border-color: var(--border-hover);
+  border-color: var(--border-hairline);
   color: var(--text-primary);
 }
 
@@ -174,8 +171,16 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid rgba(129, 140, 248, 0.8);
+  outline: 1.5px solid #ececef;
   outline-offset: 2px;
+}
+
+html[data-theme="paper"] input:focus-visible,
+html[data-theme="paper"] select:focus-visible,
+html[data-theme="paper"] textarea:focus-visible,
+html[data-theme="paper"] button:focus-visible,
+html[data-theme="paper"] a:focus-visible {
+  outline: 1.5px solid #18181b;
 }
 
 .vera-select {
@@ -268,44 +273,45 @@ html[data-theme="paper"] .text-violet-300 {
 }
 
 .vera-background-symbols {
-  opacity: 0.4;
+  opacity: 1;
+  --bg-sym-conhecimento: #D4A017;
+  --bg-sym-sangue: #C81E1E;
+  --bg-sym-energia: #9333EA;
+  --bg-sym-morte: #A1A1AA;
+  --bg-sym-medo: #CBD5E1;
+  --bg-sym-opacity-scale: 1;
 }
 
 html[data-theme="paper"] .vera-background-symbols {
-  opacity: 0.16;
-  filter: saturate(0.65);
+  opacity: 1;
+  --bg-sym-conhecimento: #B4820C;
+  --bg-sym-sangue: #B91C1C;
+  --bg-sym-energia: #7E22CE;
+  --bg-sym-morte: #3F3F46;
+  --bg-sym-medo: #475569;
+  --bg-sym-opacity-scale: 0.55;
 }
 
 .vera-background-vignette {
-  background: radial-gradient(ellipse at 50% 0%, rgba(99, 102, 241, 0.04), transparent 68%);
+  background: none;
 }
 
 html[data-theme="paper"] .vera-background-vignette {
-  background: radial-gradient(ellipse at 50% 0%, rgba(99, 102, 241, 0.055), transparent 70%);
+  background: none;
 }
 
 .vera-clickable-card {
-  box-shadow: 0 12px 24px rgba(2, 6, 23, 0.2);
-  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  box-shadow: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .vera-clickable-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 28px rgba(2, 6, 23, 0.28);
+  transform: none;
+  box-shadow: none;
 }
 
 html[data-theme="paper"] .vera-clickable-card {
-  box-shadow: 0 10px 22px rgba(31, 41, 55, 0.08);
-}
-
-.font-mono:not(.tabular-nums) {
-  font-family: var(--font-inter), Inter, sans-serif !important;
-  letter-spacing: normal;
-}
-
-.font-mono.uppercase:not(.tabular-nums) {
-  font-size: max(0.625rem, 1em);
-  letter-spacing: 0.06em;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -393,45 +399,35 @@ input[type="number"] {
 }
 
 .vera-element-mask-sangue {
-  background-color: #ef4444;
-  filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.35));
+  background-color: #c81e1e;
 }
 .vera-element-mask-conhecimento {
-  background-color: #facc15;
-  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.32));
+  background-color: #d4a017;
 }
 .vera-element-mask-energia {
-  background-color: #a855f7;
-  filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.38));
+  background-color: #9333ea;
 }
 .vera-element-mask-morte {
-  background-color: #d4d4d8;
-  filter: drop-shadow(0 0 5px rgba(212, 212, 216, 0.22));
+  background-color: #a1a1aa;
 }
 .vera-element-mask-medo {
-  background-color: #bae6fd;
-  filter: drop-shadow(0 0 6px rgba(186, 230, 253, 0.32));
+  background-color: #cbd5e1;
 }
 
 html[data-theme="paper"] .vera-element-mask-sangue {
-  background-color: #dc2626;
-  filter: none;
+  background-color: #b91c1c;
 }
 html[data-theme="paper"] .vera-element-mask-conhecimento {
-  background-color: #ca8a04;
-  filter: none;
+  background-color: #a16207;
 }
 html[data-theme="paper"] .vera-element-mask-energia {
-  background-color: #9333ea;
-  filter: none;
+  background-color: #7e22ce;
 }
 html[data-theme="paper"] .vera-element-mask-morte {
-  background-color: #3f3f46;
-  filter: none;
+  background-color: #27272a;
 }
 html[data-theme="paper"] .vera-element-mask-medo {
   background-color: #475569;
-  filter: none;
 }
 
 /* Precision hairline scrollbar */

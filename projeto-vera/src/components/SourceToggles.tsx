@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BookOpen, Eye, Gift, Sparkles, Swords, Users } from "lucide-react";
+import { BookOpen, Users } from "lucide-react";
 import type { ContentSource } from "@/types/ordem";
 import {
   COMMUNITY_SOURCES,
@@ -23,22 +23,15 @@ export function SourceBadge({
 }) {
   if (!source || !isCommunitySource(source)) return null;
   const meta = getSourceMeta(source);
-  const SourceIcon =
-    meta.icon === "swords" ? Swords
-    : meta.icon === "sparkles" ? Sparkles
-    : meta.icon === "gift" ? Gift
-    : meta.icon === "eye" ? Eye
-    : null;
   return (
     <span
       title={`${meta.label}${meta.author ? ` — ${meta.author}` : ""} (não oficial)`}
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-1 font-mono text-[10px] font-semibold tracking-normal",
+        "inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium uppercase tracking-wider whitespace-nowrap",
         SOURCE_BADGE_STYLES[source],
         className
       )}
     >
-      {SourceIcon && <SourceIcon className="mr-1 h-2.5 w-2.5" aria-hidden="true" />}
       {meta.shortLabel}
     </span>
   );
@@ -61,13 +54,6 @@ export function SourceToggleGroup({
 
   const btn = (id: ContentSource, label: string, title?: string) => {
     const active = set.has(id);
-    const icon = getSourceMeta(id).icon;
-    const SourceIcon =
-      icon === "swords" ? Swords
-      : icon === "sparkles" ? Sparkles
-      : icon === "gift" ? Gift
-      : icon === "eye" ? Eye
-      : null;
     return (
       <button
         key={id}
@@ -75,15 +61,14 @@ export function SourceToggleGroup({
         title={title}
         onClick={() => onToggle(id)}
         className={cn(
-          "rounded-sm border font-medium transition-colors",
-          compact ? "px-2 py-0.5 text-[10px]" : "px-3 py-1.5 text-xs",
+          "rounded-[3px] border font-medium transition-colors",
+          compact ? "px-2 py-1 text-[11px] leading-none" : "px-2.5 py-1.5 text-xs leading-none",
           active
-            ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-            : "border-[#22222A] bg-[#101014] text-[#6E6E7E] hover:text-[#D4D4D8]"
+            ? "border-[#ECECEF] bg-[#22222A] text-[#ECECEF]"
+            : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
         )}
       >
         {active ? "✓ " : ""}
-        {SourceIcon && <SourceIcon className="mr-1 inline h-3 w-3" aria-hidden="true" />}
         {label}
       </button>
     );
@@ -92,8 +77,8 @@ export function SourceToggleGroup({
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
-        <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E]">
-          <BookOpen className="h-3 w-3" /> Livros Oficiais
+        <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9A9AA6]">
+          <BookOpen className="h-3 w-3" strokeWidth={1.5} /> Livros Oficiais
         </div>
         <div className="flex flex-wrap gap-1.5">
           {OFFICIAL_SOURCES.map((s) => btn(s.id, s.label))}
@@ -101,28 +86,27 @@ export function SourceToggleGroup({
         </div>
       </div>
 
-      <div className="space-y-1.5 border-t border-[#22222A] pt-2.5">
+      <div className="space-y-1.5 border-t border-[#292932] pt-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E]">
-            <Users className="h-3 w-3" /> Suplementos da Comunidade (Não
-            Oficiais)
-            <span className="text-[#6E6E7E]">
-              {communityOn}/{COMMUNITY_SOURCES.length}
+          <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9A9AA6]">
+            <Users className="h-3 w-3" strokeWidth={1.5} /> Suplementos da Comunidade
+            <span className="text-[#6E6E7A]">
+              ({communityOn}/{COMMUNITY_SOURCES.length})
             </span>
           </div>
           {onSetCommunity && (
-            <div className="flex items-center gap-2 font-mono text-[10px]">
+            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
               <button
                 type="button"
                 onClick={() => onSetCommunity(true)}
-                className="text-[#A1A1AA] hover:text-[#F4F4F5] underline"
+                className="text-[#9A9AA6] hover:text-[#ECECEF] underline"
               >
                 Ligar todos
               </button>
               <button
                 type="button"
                 onClick={() => onSetCommunity(false)}
-                className="text-[#A1A1AA] hover:text-[#F4F4F5] underline"
+                className="text-[#9A9AA6] hover:text-[#ECECEF] underline"
               >
                 Desligar
               </button>

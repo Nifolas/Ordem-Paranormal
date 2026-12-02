@@ -36,10 +36,14 @@ import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { ELEMENT_VISUALS } from "@/lib/ui-icons";
 import { ElementSymbol, GeneralSymbol } from "@/components/ui/ElementSymbol";
 import { getCreatureImage, getCreatureVariants } from "@/lib/asset-map";
-import { groupBestiaryThreats } from "@/lib/bestiary-groups";
-import { getCreatureAppearance } from "@/data/creature-appearances";
+import {
+  buildGroupTokenGallery,
+  groupBestiaryThreats,
+  type BestiaryGroup,
+} from "@/lib/bestiary-groups";
 import { downloadTransparentImage, slugifyFilename } from "@/lib/token-download";
-import { CreatureArtPanel } from "@/components/bestiary/CreatureArtPanel";
+import { CreatureAssetsPopup } from "@/components/bestiary/CreatureAssetsPopup";
+import { CreatureDetailModal } from "@/components/bestiary/CreatureDetailModal";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import type {
   AgentAlly,
@@ -145,6 +149,7 @@ export default function AmeacasPage() {
 
   const [sendModalThreat, setSendModalThreat] = useState<Threat | null>(null);
   const [detailThreatId, setDetailThreatId] = useState<string | null>(null);
+  const [assetsPopupTarget, setAssetsPopupTarget] = useState<BestiaryGroup | null>(null);
   const [targetCampaignId, setTargetCampaignId] = useState(
     campaigns[0]?.id ?? ""
   );
@@ -503,7 +508,7 @@ export default function AmeacasPage() {
                                   slugifyFilename(relic.name.replace(/\([^)]*\)/g, "").trim())
                                 )
                               }
-                              className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-slate-950/85 text-slate-200 backdrop-blur-sm hover:border-indigo-400/60 hover:bg-indigo-500 hover:text-white transition-colors"
+                              className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-[2px] border border-[#292932] bg-[#0D0D10]/90 text-[#ECECEF] backdrop-blur-sm hover:border-[#ECECEF] hover:bg-[#1B1B21] transition-colors"
                             >
                               <Download className="h-3 w-3" />
                             </button>
@@ -742,12 +747,20 @@ export default function AmeacasPage() {
                         aria-label={`Baixar PNG sem fundo de ${threat.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          void downloadTransparentImage(
-                            getCreatureImage(threat)!,
-                            slugifyFilename(threat.name.replace(/\([^)]*\)/g, "").trim())
+                          const grp = groupedCombinedThreats.find((g) =>
+                            g.forms.some((f) => f.threat.id === threat.id)
                           );
+                          const tokens = grp ? buildGroupTokenGallery(grp) : [];
+                          if (grp && tokens.length > 1) {
+                            setAssetsPopupTarget(grp);
+                          } else {
+                            void downloadTransparentImage(
+                              getCreatureImage(threat)!,
+                              slugifyFilename(threat.name.replace(/\([^)]*\)/g, "").trim())
+                            );
+                          }
                         }}
-                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-slate-950/85 text-slate-200 backdrop-blur-sm hover:border-indigo-400/60 hover:bg-indigo-500 hover:text-white transition-colors"
+                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-slate-950/75 text-slate-300 backdrop-blur-sm hover:bg-slate-900/95 hover:text-white transition-colors"
                       >
                         <Download className="h-3 w-3" />
                       </button>
@@ -1422,360 +1435,29 @@ export default function AmeacasPage() {
         </form>
       </Modal>
 
-      {/* Modal: Ficha Completa da Criatura */}
-      <Modal
-        open={Boolean(detailThreat)}
+      {/* Modal: Ficha Completa da Criatura (estilo C.R.I.S. em abas) */}
+      <CreatureDetailModal
+        threat={detailThreat}
+        group={detailThreatGroup}
         onClose={() => setDetailThreatId(null)}
-        title={
-          detailThreat
-            ? `${detailThreat.name} — VD ${detailThreat.vd} (${detailThreat.element})`
-            : "Ficha da Criatura"
+        onSelectForm={(formId) => setDetailThreatId(formId)}
+        onSendToInitiative={(t) => {
+          setTargetCampaignId(campaigns[0]?.id ?? "");
+          setSendModalThreat(t);
+        }}
+        onToggleEnigma={(t) => handleToggleEnigma(t)}
+      />
+
+      {/* Pop-up de Versões / Tokens PNG (z-[110]) */}
+      <CreatureAssetsPopup
+        open={Boolean(assetsPopupTarget)}
+        onClose={() => setAssetsPopupTarget(null)}
+        creatureName={assetsPopupTarget?.displayName ?? ""}
+        baseVd={assetsPopupTarget?.baseThreat.vd}
+        tokens={
+          assetsPopupTarget ? buildGroupTokenGallery(assetsPopupTarget) : []
         }
-        description={
-          detailThreat
-            ? `${detailThreat.type} • ${detailThreat.size} • Deslocamento ${detailThreat.displacement}`
-            : undefined
-        }
-        maxWidth="max-w-3xl"
-      >
-        {detailThreat && (
-          <div className="space-y-4 text-xs">
-            {detailThreatGroup && detailThreatGroup.forms.length > 1 && (
-              <div className="space-y-1.5 rounded-xl border border-slate-700/60 bg-[#1B2030] p-3">
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Forma / Ficha ({detailThreatGroup.forms.length} variações)
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {detailThreatGroup.forms.map((f) => {
-                    const active = f.threat.id === detailThreat.id;
-                    return (
-                      <button
-                        key={f.threat.id}
-                        type="button"
-                        onClick={() => setDetailThreatId(f.threat.id)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all",
-                          active
-                            ? "border-indigo-400 bg-indigo-500/25 text-white shadow-sm"
-                            : "border-slate-700/70 bg-[#141824] text-slate-300 hover:border-slate-500 hover:text-white"
-                        )}
-                      >
-                        <span>{f.shortLabel}</span>
-                        <span className="font-mono text-[10px] text-amber-300">
-                          VD {f.threat.vd}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            <CreatureArtPanel
-              threat={detailThreat}
-              group={detailThreatGroup ?? undefined}
-              activeFormId={detailThreat.id}
-              onSelectForm={(formId) => setDetailThreatId(formId)}
-            />
-            <div className="flex items-start gap-3 rounded-xl border border-slate-700/60 bg-[#1B2030] p-3.5">
-              <div
-                className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
-                  ELEMENT_VISUALS[detailThreat.element].iconBoxCls
-                )}
-              >
-                <ElementSymbol
-                  element={detailThreat.element}
-                  colored
-                  className="h-5 w-5"
-                />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Aparência
-                </span>
-                <p className="text-sm text-slate-200 leading-relaxed">
-                  {getCreatureAppearance(detailThreat)}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <SourceBadge source={detailThreat.source} />
-                <span
-                  className={cn(
-                    "rounded border px-2 py-0.5 text-[11px] font-semibold uppercase",
-                    ELEMENT_STYLES[detailThreat.element].badge
-                  )}
-                >
-                  {detailThreat.element}
-                </span>
-                {detailThreat.secondaryElements?.map((sec) => (
-                  <span
-                    key={sec}
-                    className={cn(
-                      "rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase",
-                      ELEMENT_STYLES[sec].badge
-                    )}
-                  >
-                    + {sec}
-                  </span>
-                ))}
-                <Badge variant="default" className="font-mono">
-                  VD {detailThreat.vd}
-                </Badge>
-              </div>
-              <Button
-                size="xs"
-                variant="secondary"
-                onClick={() => {
-                  setTargetCampaignId(campaigns[0]?.id ?? "");
-                  setSendModalThreat(detailThreat);
-                }}
-              >
-                <Send className="h-3 w-3 text-purple-400" /> Enviar para Iniciativa
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 font-mono">
-              <div className="rounded-md border border-white/10 bg-[#0D0D14] p-3">
-                <span className="text-[10px] text-rose-400 flex items-center gap-1">
-                  <Heart className="h-3 w-3" /> PV
-                </span>
-                <span className="text-xl font-bold text-zinc-100 tabular-nums">
-                  {detailThreat.pv}
-                </span>
-              </div>
-              <div className="rounded-md border border-white/10 bg-[#0D0D14] p-3">
-                <span className="text-[10px] text-zinc-400 flex items-center gap-1">
-                  <Shield className="h-3 w-3" /> DEFESA
-                </span>
-                <span className="text-xl font-bold text-zinc-100 tabular-nums">
-                  {detailThreat.defense}
-                </span>
-              </div>
-              <div className="rounded-md border border-white/10 bg-[#0D0D14] p-3">
-                <span className="text-[10px] text-amber-400 block">
-                  PRESENÇA PERTURBADORA
-                </span>
-                <span className="text-xs font-bold text-zinc-100 block mt-1 tabular-nums">
-                  DT {detailThreat.disturbingPresence.dt} •{" "}
-                  {detailThreat.disturbingPresence.damage}
-                  {detailThreat.disturbingPresence.nexImmunity
-                    ? ` (Imune NEX ${detailThreat.disturbingPresence.nexImmunity}%+)`
-                    : ""}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-5 gap-2 text-center font-mono">
-              {(["AGI", "FOR", "INT", "PRE", "VIG"] as const).map((k) => (
-                <div
-                  key={k}
-                  className="rounded-md border border-white/10 bg-[#0D0D14] py-2"
-                >
-                  <span className="text-[10px] text-zinc-500 block">{k}</span>
-                  <span className="text-base font-bold text-zinc-100 tabular-nums">
-                    {detailThreat.attributes[k]}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="rounded-md border border-white/10 bg-[#0D0D14] p-3 space-y-1.5 text-zinc-300">
-              {detailThreat.senses && (
-                <p>
-                  <strong className="text-zinc-100">Sentidos:</strong>{" "}
-                  {[
-                    detailThreat.senses.percepcao
-                      ? `Percepção ${detailThreat.senses.percepcao}`
-                      : null,
-                    detailThreat.senses.iniciativa
-                      ? `Iniciativa ${detailThreat.senses.iniciativa}`
-                      : null,
-                    ...(detailThreat.senses.especiais ?? []),
-                  ]
-                    .filter(Boolean)
-                    .join(" • ")}
-                </p>
-              )}
-              <p>
-                <strong className="text-zinc-100">
-                  Testes de Resistência:
-                </strong>{" "}
-                {detailThreat.saveFormulas
-                  ? `Fortitude ${detailThreat.saveFormulas.fortitude ?? `+${detailThreat.saves.fortitude}`} • Reflexos ${detailThreat.saveFormulas.reflexos ?? `+${detailThreat.saves.reflexos}`} • Vontade ${detailThreat.saveFormulas.vontade ?? `+${detailThreat.saves.vontade}`}`
-                  : `Fortitude +${detailThreat.saves.fortitude} • Reflexos +${detailThreat.saves.reflexos} • Vontade +${detailThreat.saves.vontade}`}
-              </p>
-              {detailThreat.skills.length > 0 && (
-                <p>
-                  <strong className="text-zinc-100">Perícias:</strong>{" "}
-                  {detailThreat.skills
-                    .map(
-                      (sk) =>
-                        `${sk.name} ${sk.dice}d20${
-                          sk.bonus > 0
-                            ? `+${sk.bonus}`
-                            : sk.bonus < 0
-                            ? `${sk.bonus}`
-                            : ""
-                        }`
-                    )
-                    .join(" • ")}
-                </p>
-              )}
-              {detailThreat.immunities && (
-                <p>
-                  <strong className="text-amber-300">Imunidades:</strong>{" "}
-                  {detailThreat.immunities}
-                </p>
-              )}
-              {detailThreat.resistances && (
-                <p>
-                  <strong className="text-zinc-100">
-                    Resistências a Dano:
-                  </strong>{" "}
-                  {detailThreat.resistances}
-                </p>
-              )}
-              {detailThreat.vulnerabilities && (
-                <p>
-                  <strong className="text-rose-300">Vulnerabilidades:</strong>{" "}
-                  {detailThreat.vulnerabilities}
-                </p>
-              )}
-            </div>
-
-            {detailThreat.enigmaOfFear && (
-              <div
-                className={cn(
-                  "rounded-lg border p-3 space-y-1.5",
-                  detailThreat.enigmaResolved
-                    ? "border-emerald-500/40 bg-emerald-500/10"
-                    : "border-sky-400/40 bg-sky-500/10"
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-200">
-                    Enigma de Medo
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleEnigma(detailThreat)}
-                    className={cn(
-                      "rounded border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors",
-                      detailThreat.enigmaResolved
-                        ? "border-emerald-400 bg-emerald-600/30 text-emerald-100"
-                        : "border-sky-400/50 bg-[#0D0D14] text-sky-200 hover:bg-sky-500/20"
-                    )}
-                  >
-                    {detailThreat.enigmaResolved
-                      ? "✓ Resolvido"
-                      : "Marcar Resolvido"}
-                  </button>
-                </div>
-                <p className="text-zinc-200 leading-relaxed">
-                  {detailThreat.enigmaOfFear}
-                </p>
-              </div>
-            )}
-
-            {detailThreat.attacks.length > 0 && (
-              <div className="space-y-2 border-t border-white/10 pt-3">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block">
-                  Ataques ({detailThreat.attacks.length}) — Clique para rolar
-                </span>
-                {detailThreat.attacks.map((atk) => (
-                  <div
-                    key={atk.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0D0D14] p-3"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-sm font-semibold text-zinc-100">
-                          {atk.name}
-                        </span>
-                        {atk.actionType && (
-                          <span className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-zinc-300">
-                            {atk.actionType}
-                          </span>
-                        )}
-                        {atk.range && (
-                          <span className="font-mono text-[10px] text-zinc-400">
-                            • {atk.range}
-                          </span>
-                        )}
-                      </div>
-                      <p className="font-mono text-[11px] text-zinc-400">
-                        {atk.diceCount}d20+{atk.testBonus} • {atk.damageFormula}{" "}
-                        ({atk.damageType}) • Crít {atk.threatRange}/x
-                        {atk.critMultiplier}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        size="xs"
-                        variant="primary"
-                        onClick={() =>
-                          handleRollThreatAttack(detailThreat, atk)
-                        }
-                      >
-                        <Dices className="h-3 w-3" /> Rolar Ataque
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="default"
-                        onClick={() =>
-                          handleRollThreatDamage(detailThreat, atk, false)
-                        }
-                      >
-                        <Swords className="h-3 w-3 text-rose-400" /> Rolar Dano
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="danger"
-                        onClick={() =>
-                          handleRollThreatDamage(detailThreat, atk, true)
-                        }
-                      >
-                        <Sparkles className="h-3 w-3" /> Crítico x
-                        {atk.critMultiplier}
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {detailThreat.abilities.length > 0 && (
-              <div className="space-y-2 border-t border-white/10 pt-3">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block">
-                  Habilidades ({detailThreat.abilities.length})
-                </span>
-                {detailThreat.abilities.map((ab) => (
-                  <div
-                    key={ab.id}
-                    className="rounded-lg border border-white/10 bg-[#0D0D14] p-3 space-y-1"
-                  >
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <strong className="text-sm text-zinc-100">
-                        {ab.name}
-                      </strong>
-                      {ab.actionType && (
-                        <span className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-zinc-300">
-                          {ab.actionType}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-zinc-300 leading-relaxed">
-                      {ab.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+      />
     </div>
   );
 }

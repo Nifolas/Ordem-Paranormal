@@ -1,4 +1,13 @@
 /* Mapa estático das artes presentes em public/. Os URLs são relativos à raiz do site. */
+export const BOOK_COVERS = {
+  livro_basico: "/books/livro-basico.jpg",
+  sobrevivendo_ao_horror: "/books/sobrevivendo-ao-horror.jpg",
+  arquivos_secretos: "/books/arquivos-secretos.webp",
+  suplementos: "/books/suplementos.jpg",
+} as const;
+
+export type BookCoverKey = keyof typeof BOOK_COVERS;
+
 export const CREATURE_IMAGE_MAP: Record<string, string> = {
   "arte-bicho-papao-livro-de-regras": "/creatures/conhecimento/arte-bicho-papao-livro-de-regras.png",
   "bicho-papao-livro-de-regras": "/creatures/conhecimento/arte-bicho-papao-livro-de-regras.png",

@@ -258,21 +258,6 @@ export const BASE_PROTECTIONS: InventoryItem[] = [
       "+2 Defesa (acumula com proteção; exige uma mão livre, penalidade de carga -2).",
     source: "livro_basico",
   },
-  {
-    id: "escudo_balistico_led",
-    name: "Escudo Balístico LED",
-    type: "protecao",
-    isShield: true,
-    category: 2,
-    spaces: 2,
-    quantity: 1,
-    equipped: false,
-    defenseBonus: 2,
-    rdBonus: 0,
-    description:
-      "+2 Defesa; ação de movimento fornece cobertura leve (+5 Defesa) enquanto não se deslocar.",
-    source: "arquivos_secretos",
-  },
 ];
 
 export const BASE_AMMO: InventoryItem[] = [
@@ -364,11 +349,7 @@ const RAW_CURSED_ITEMS: RawCursedItem[] = [
   { id: "jaqueta_verissimo", nome: "Jaqueta de Veríssimo", elemento: "Medo", cat: 4, esp: 2, source: "livro_basico", efeito: "RD paranormal 15; reação e 2 PE toma no lugar o dano de aliado adjacente." },
   { id: "arreio_neural", nome: "Arreio Neural", elemento: "Energia", cat: 2, esp: 1, source: "sobrevivendo_ao_horror", efeito: "Recupera 1 PE sempre que sofrer >=5 dano de Energia ou eletricidade (máx. 2x VIG por dia)." },
   { id: "espelho_refletor", nome: "Espelho Refletor", elemento: "Energia", cat: 2, esp: 1, source: "sobrevivendo_ao_horror", efeito: "Movimento enxerga fora de ângulo em alcance médio (+1d20 Percepção); pode sacrificar para refletir dano de Energia." },
-  { id: "catalisador_sofisticado", nome: "Catalisador Sofisticado e Horrorizado", elemento: "Variável", cat: 3, esp: 1, source: "arquivos_secretos", efeito: "Vestimenta não consumível: 1x/cena recebe 3d6 para somar 1d6 em dano, cura ou DT de um ritual." },
   { id: "faca_predadora", nome: "Faca Predadora", elemento: "Sangue", cat: 4, esp: 1, source: "arquivos_secretos", efeito: "Ao acertar ataque, gasta 2 PE para recuperar 2d10 PV (excesso vira PV temporários)." },
-  { id: "arpao_do_pescador", nome: "Arpão do Pescador", elemento: "Sangue", cat: 3, esp: 1, source: "arquivos_secretos", efeito: "Arma arremessável de Sangue que deixa alvo lento até remover com Atletismo/Luta." },
-  { id: "marreta_transtornada", nome: "Marreta Transtornada", elemento: "Sangue", cat: 4, esp: 2, source: "arquivos_secretos", efeito: "Marreta amaldiçoada de Sangue; acertos podem fraturar ossos (Fortitude DT For ou fica fraco/debilitado)." },
-  { id: "faixas_da_videncia", nome: "Faixas da Vidência", elemento: "Morte", cat: 3, esp: 1, source: "arquivos_secretos", efeito: "Vestimenta que concede RD mental 10 e +2 em Diplomacia." },
 ];
 
 export const BASE_CURSED_ITEMS: InventoryItem[] = RAW_CURSED_ITEMS.map((c) => ({

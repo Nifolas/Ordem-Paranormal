@@ -51,6 +51,7 @@ import {
   SURVIVOR_STAGES,
 } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
+import { BOOK_COVERS } from "@/lib/asset-map";
 import { CLASS_VISUALS, RESOURCE_ICONS } from "@/lib/ui-icons";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import type {
@@ -706,27 +707,30 @@ export default function NovoAgenteWizardPage() {
 
       {/* ================= STEP 1: MODO & CONCEITO ================= */}
       {step === 1 && (
-        <Card className="p-6 space-y-6">
+        <Card className="p-5 sm:p-6 space-y-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => handleModeChange("agente")}
               className={cn(
-                "min-h-36 rounded-2xl border p-5 text-left transition-all",
+                "rounded-[3px] border p-4 text-left transition-colors",
                 mode === "agente"
-                  ? "border-sky-300/60 bg-sky-400/10 shadow-md shadow-sky-950/20"
-                  : "border-[#22222A] bg-[#0D0D11] hover:border-sky-300/40"
+                  ? "border-[#ECECEF] bg-[#1B1B21]"
+                  : "border-[#292932] bg-[#141418] hover:border-[#3E3E4B] hover:bg-[#191920]"
               )}
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-300/30 bg-sky-400/10 text-sky-300"><Shield className="h-5 w-5" /></span>
-                <div className="flex-1">
-                  <h2 className="font-display text-base font-bold text-[#F4F4F5]">Agente da Ordem</h2>
-                  <p className="text-xs text-zinc-300">NEX 5%–99% · Livro Básico</p>
-                </div>
-                <Badge variant="success" className="rounded-full">Recomendado para iniciantes</Badge>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-base font-semibold text-[#ECECEF] whitespace-nowrap">
+                  Agente da Ordem
+                </h2>
+                <span className="rounded-[2px] border border-emerald-700/60 bg-emerald-950/60 px-2 py-0.5 font-mono text-[10px] leading-none font-medium uppercase tracking-wider text-emerald-300 whitespace-nowrap shrink-0">
+                  Recomendado
+                </span>
               </div>
-              <p className="mt-3 text-sm text-[#8E8E9E] leading-relaxed">
+              <p className="font-mono text-xs text-[#9A9AA6] mt-0.5">
+                NEX 5%–99% · Livro Básico
+              </p>
+              <p className="mt-2.5 text-xs text-[#9A9AA6] leading-relaxed">
                 +4 pontos de atributo, escolha entre Combatente, Especialista ou Ocultista, Trilhas em NEX 10% e Limite de PE escalável.
               </p>
             </button>
@@ -735,42 +739,52 @@ export default function NovoAgenteWizardPage() {
               type="button"
               onClick={() => handleModeChange("sobrevivente")}
               className={cn(
-                "min-h-36 rounded-2xl border p-5 text-left transition-all",
+                "rounded-[3px] border p-4 text-left transition-colors",
                 mode === "sobrevivente"
-                  ? "border-rose-300/60 bg-rose-400/10 shadow-md shadow-rose-950/20"
-                  : "border-[#22222A] bg-[#0D0D11] hover:border-rose-300/40"
+                  ? "border-[#ECECEF] bg-[#1B1B21]"
+                  : "border-[#292932] bg-[#141418] hover:border-[#3E3E4B] hover:bg-[#191920]"
               )}
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-300/30 bg-rose-400/10 text-rose-300"><Footprints className="h-5 w-5" /></span>
-                <div className="flex-1">
-                  <h2 className="font-display text-base font-bold text-[#F4F4F5]">Sobrevivente</h2>
-                  <p className="text-xs text-zinc-300">NEX 0% · Estágios 1–5</p>
-                </div>
-                <Badge variant="danger" className="rounded-full">SaH</Badge>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-base font-semibold text-[#ECECEF] whitespace-nowrap">
+                  Sobrevivente
+                </h2>
+                <span className="rounded-[2px] border border-red-800/60 bg-[#991B1B]/25 px-2 py-0.5 font-mono text-[10px] leading-none font-medium uppercase tracking-wider text-red-300 whitespace-nowrap shrink-0">
+                  SaH
+                </span>
               </div>
-              <p className="mt-3 text-sm text-[#8E8E9E] leading-relaxed">
+              <p className="font-mono text-xs text-[#9A9AA6] mt-0.5">
+                NEX 0% · Estágios 1–5
+              </p>
+              <p className="mt-2.5 text-xs text-[#9A9AA6] leading-relaxed">
                 +3 pontos de atributo, Limite de PE fixo em 1, Trilhas Durão / Esperto / Esotérico nos Estágios 2 e 4.
               </p>
             </button>
           </div>
 
-          <details className="rounded-2xl border border-[#22222A] bg-[#0D0D11] p-4">
-            <summary className="cursor-pointer list-none text-sm font-semibold text-zinc-200 marker:hidden">
+          <details className="rounded-[3px] border border-[#292932] bg-[#141418] p-4">
+            <summary className="cursor-pointer list-none text-xs font-semibold text-[#ECECEF] marker:hidden">
               <span className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2"><BookOpen className="h-4 w-4 text-indigo-300" /> Personalizar livros e regras opcionais</span>
-                <span className="rounded-full bg-indigo-400/10 px-2.5 py-1 text-xs text-indigo-200">{enabledSources.length} fontes ativas</span>
+                <span className="flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-[#9A9AA6]" strokeWidth={1.5} />
+                  <span>Personalizar livros e regras opcionais</span>
+                </span>
+                <span className="rounded-[2px] border border-[#292932] bg-[#1B1B21] px-2 py-0.5 font-mono text-[10px] leading-none uppercase tracking-wider text-[#9A9AA6]">
+                  {enabledSources.length} fontes ativas
+                </span>
               </span>
-              <span className="mt-1 block pl-6 text-xs font-normal text-zinc-400">Os livros oficiais já estão selecionados. Abra para ajustar suplementos e regras avançadas.</span>
+              <span className="mt-1 block pl-6 text-xs font-normal text-[#6E6E7A]">
+                Os livros oficiais já estão selecionados. Abra para ajustar suplementos e regras avançadas.
+              </span>
             </summary>
-            <div className="mt-4 space-y-4 border-t border-white/10 pt-4">
+            <div className="mt-4 space-y-4 border-t border-[#292932] pt-4">
               <SourceToggleGroup
                 enabled={enabledSources}
                 onToggle={toggleSource}
                 onSetCommunity={(on) => setEnabledSources((prev) => setCommunityList(prev, on))}
               />
-              <label className="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
-                <input type="checkbox" checked={usePdRule} onChange={(e) => setUsePdRule(e.target.checked)} className="rounded border-[#2C2C3E] bg-[#12121A] text-purple-600 focus:ring-purple-500" />
+              <label className="inline-flex items-center gap-2 text-xs text-[#9A9AA6] cursor-pointer">
+                <input type="checkbox" checked={usePdRule} onChange={(e) => setUsePdRule(e.target.checked)} className="rounded-[2px] border-[#292932] bg-[#1B1B21]" />
                 Usar Pontos de Determinação (PD), que substitui PE e SAN por uma barra unificada (SaH)
               </label>
             </div>
@@ -1036,6 +1050,7 @@ export default function NovoAgenteWizardPage() {
           recommended?: boolean;
           icon: React.ComponentType<{ className?: string }>;
           iconCls: string;
+          cover?: string;
         }[] = [
           {
             id: "livro_basico",
@@ -1044,6 +1059,7 @@ export default function NovoAgenteWizardPage() {
             recommended: true,
             icon: BookOpen,
             iconCls: "text-emerald-400",
+            cover: BOOK_COVERS.livro_basico,
           },
           {
             id: "sobrevivendo_ao_horror",
@@ -1051,6 +1067,7 @@ export default function NovoAgenteWizardPage() {
             subtitle: "Suplemento oficial focado em investigação e terror de sobrevivência.",
             icon: Skull,
             iconCls: "text-rose-400",
+            cover: BOOK_COVERS.sobrevivendo_ao_horror,
           },
           {
             id: "arquivos_secretos",
@@ -1058,6 +1075,7 @@ export default function NovoAgenteWizardPage() {
             subtitle: "Origens temáticas das edições oficiais de Arquivos Secretos.",
             icon: FileText,
             iconCls: "text-amber-400",
+            cover: BOOK_COVERS.arquivos_secretos,
           },
           {
             id: "suplementos",
@@ -1065,6 +1083,7 @@ export default function NovoAgenteWizardPage() {
             subtitle: "Grimório do Cataclisma e expansões da comunidade habilitadas na ficha.",
             icon: Compass,
             iconCls: "text-purple-400",
+            cover: BOOK_COVERS.suplementos,
           },
           {
             id: "homebrew",
@@ -1125,55 +1144,67 @@ export default function NovoAgenteWizardPage() {
                 }
               }}
               className={cn(
-                "w-full cursor-pointer rounded-lg border border-l-[3px] px-4 py-3.5 text-left transition-all space-y-2.5",
+                "w-full cursor-pointer rounded-[3px] border border-l-2 px-4 py-3 text-left transition-colors space-y-2",
                 selected
-                  ? "border-[#F4F4F5] border-l-[#F4F4F5] bg-[#16161C] shadow-sm"
-                  : "border-[#22222A] border-l-[#32323E] bg-[#0D0D11] hover:border-[#32323E] hover:bg-[#111117]"
+                  ? "border-[#ECECEF] border-l-[#ECECEF] bg-[#1B1B21]"
+                  : "border-[#292932] border-l-[#3E3E4B] bg-[#141418] hover:border-[#3E3E4B] hover:bg-[#191920]"
               )}
             >
-              {/* Header Row: Name + Discrete Book Badge + 2 Trained Skills with Icon */}
+              {/* Header Row: Name + Discrete Book Stamp + 2 Trained Skills */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap min-w-0">
                   <span
                     className={cn(
-                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border font-mono text-[10px]",
+                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border font-mono text-[10px]",
                       selected
-                        ? "border-[#F4F4F5] bg-[#F4F4F5] text-[#09090B]"
-                        : "border-[#32323E] bg-[#09090B] text-transparent"
+                        ? "border-[#ECECEF] bg-[#ECECEF] text-[#0D0D10]"
+                        : "border-[#3E3E4B] bg-[#141418] text-transparent"
                     )}
                   >
-                    <Check className="h-3 w-3" />
+                    <Check className="h-3 w-3" strokeWidth={2} />
                   </span>
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-[#14141C] text-zinc-300">
-                    <Briefcase className="h-3.5 w-3.5" />
-                  </span>
-                  <h3 className="font-display text-[15px] font-bold text-[#F4F4F5]">
+                  <h3 className="font-display text-sm font-semibold text-[#ECECEF]">
                     {origin.name}
                   </h3>
                   <SourceBadge source={origin.source} />
-                  <button type="button" aria-label={`${isExpanded ? "Recolher" : "Expandir"} ${origin.name}`} onClick={(e) => { e.stopPropagation(); setExpandedOriginIds((prev) => ({ ...prev, [origin.id]: !isExpanded })); }} className="rounded p-1 text-zinc-400 hover:bg-white/10"><ChevronDown className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-180")} /></button>
+                  <button
+                    type="button"
+                    aria-label={`${isExpanded ? "Recolher" : "Expandir"} ${origin.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpandedOriginIds((prev) => ({
+                        ...prev,
+                        [origin.id]: !isExpanded,
+                      }));
+                    }}
+                    className="rounded-[2px] p-1 text-[#9A9AA6] hover:bg-[#22222A] hover:text-[#ECECEF] transition-colors"
+                  >
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform",
+                        isExpanded && "rotate-180"
+                      )}
+                      strokeWidth={1.5}
+                    />
+                  </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   {origin.trainedSkills.map((sk) => (
-                    <Badge
+                    <span
                       key={sk}
-                      variant="purple"
-                      className="font-mono text-[10px] gap-1"
+                      className="inline-flex items-center rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] leading-none font-medium uppercase tracking-wider text-[#ECECEF]"
                     >
-                      <Zap className="h-2.5 w-2.5 text-purple-300" />
                       {SKILLS_BY_KEY[sk]?.name ?? sk}
-                    </Badge>
+                    </span>
                   ))}
                   {origin.trainedSkillNotes?.map((note, idx) => (
-                    <Badge
+                    <span
                       key={idx}
-                      variant="outline"
-                      className="font-mono text-[10px] text-[#D4D4D8] gap-1"
+                      className="inline-flex items-center rounded-[2px] border border-[#292932] bg-transparent px-2 py-0.5 font-mono text-[10px] leading-none font-medium uppercase tracking-wider text-[#9A9AA6]"
                     >
-                      <Zap className="h-2.5 w-2.5 text-zinc-400" />
                       {note}
-                    </Badge>
+                    </span>
                   ))}
                 </div>
               </div>
@@ -1263,8 +1294,8 @@ export default function NovoAgenteWizardPage() {
               </div>
             </div>
 
-            {/* Book / Category Tabs with Icons, Counters & "Recomendado" Badge */}
-            <div className="flex flex-wrap items-start gap-2.5">
+            {/* Book / Category Tabs with Real Covers, Counters & "Recomendado" Stamp */}
+            <div className="flex flex-wrap items-stretch gap-2.5">
               {originGroupMeta.map((g) => {
                 const count = countsByGroup[g.id];
                 if (count === 0 && g.id === "homebrew") return null;
@@ -1276,16 +1307,42 @@ export default function NovoAgenteWizardPage() {
                     type="button"
                     onClick={() => setOriginBookTab(g.id)}
                     className={cn(
-                      "flex min-w-24 flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium transition-all",
+                      "group flex w-[124px] sm:w-[132px] flex-col items-center gap-2 rounded-[3px] border p-2 text-left transition-colors",
                       active
-                        ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                        : "border-[#22222A] bg-[#0D0D11] text-[#8E8E9E] hover:border-[#32323E] hover:text-[#D4D4D8]"
+                        ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
+                        : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
                     )}
                   >
-                    <span className="flex aspect-[3/2] w-full items-center justify-center rounded-md border border-white/10 bg-gradient-to-br from-indigo-500/25 via-slate-800 to-rose-900/20"><Icon className={cn("h-6 w-6", g.iconCls)} /></span>
-                    <span className="text-center leading-tight">{g.label}</span>
-                    <span className="font-mono text-[10px] opacity-75">{count} origens</span>
-                    {g.recommended && <span className="text-[9px] font-semibold uppercase text-emerald-300">Recomendado</span>}
+                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2px] border border-[#292932] bg-[#0D0D10]">
+                      {g.cover ? (
+                        <>
+                          <img
+                            src={g.cover}
+                            alt={g.label}
+                            loading="lazy"
+                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                        </>
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[#1B1B21]">
+                          <Icon className={cn("h-6 w-6", g.iconCls)} />
+                        </div>
+                      )}
+                      {g.recommended && (
+                        <span className="absolute left-1.5 top-1.5 rounded-[2px] border border-emerald-500/40 bg-[#0D0D10]/85 px-1.5 py-0.5 font-mono text-[9px] leading-none font-semibold uppercase tracking-wider text-emerald-300">
+                          Recomendado
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex w-full flex-col items-center gap-0.5 text-center">
+                      <span className="text-[11px] font-semibold leading-tight">
+                        {g.label}
+                      </span>
+                      <span className="font-mono text-[10px] leading-none text-[#6E6E7A]">
+                        {count} origens
+                      </span>
+                    </div>
                   </button>
                 );
               })}
@@ -1294,15 +1351,15 @@ export default function NovoAgenteWizardPage() {
                 type="button"
                 onClick={() => setOriginBookTab("todas")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex h-fit self-start items-center gap-1.5 rounded-[3px] border px-3 py-2 text-xs font-medium transition-colors",
                   originBookTab === "todas"
-                    ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                    : "border-[#22222A] bg-[#0D0D11] text-[#8E8E9E] hover:border-[#32323E] hover:text-[#D4D4D8]"
+                    ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
+                    : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
                 )}
               >
-                <Layers className="h-3.5 w-3.5 text-zinc-400" />
+                <Layers className="h-3.5 w-3.5 text-[#9A9AA6]" strokeWidth={1.5} />
                 <span>Todas</span>
-                <span className="font-mono text-[10px] opacity-75">
+                <span className="font-mono text-[10px] text-[#6E6E7A]">
                   ({countsByGroup.todas})
                 </span>
               </button>
@@ -1530,6 +1587,7 @@ export default function NovoAgenteWizardPage() {
                 recommended?: boolean;
                 icon: React.ComponentType<{ className?: string }>;
                 iconCls: string;
+                cover?: string;
               }[] = [
                 {
                   id: "livro_basico",
@@ -1537,24 +1595,28 @@ export default function NovoAgenteWizardPage() {
                   recommended: true,
                   icon: BookOpen,
                   iconCls: "text-emerald-400",
+                  cover: BOOK_COVERS.livro_basico,
                 },
                 {
                   id: "sobrevivendo_ao_horror",
                   label: "Sobrevivendo ao Horror",
                   icon: Skull,
                   iconCls: "text-rose-400",
+                  cover: BOOK_COVERS.sobrevivendo_ao_horror,
                 },
                 {
                   id: "arquivos_secretos",
                   label: "Arquivos Secretos",
                   icon: FileText,
                   iconCls: "text-amber-400",
+                  cover: BOOK_COVERS.arquivos_secretos,
                 },
                 {
                   id: "suplementos",
                   label: "Suplementos",
                   icon: Compass,
                   iconCls: "text-purple-400",
+                  cover: BOOK_COVERS.suplementos,
                 },
                 {
                   id: "homebrew",
@@ -1599,21 +1661,7 @@ export default function NovoAgenteWizardPage() {
               return (
                 <div className="space-y-4">
                   {/* Book cards for filtering trails */}
-                  <div className="flex flex-wrap items-start gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setTrailBookTab("todas")}
-                      className={cn(
-                        "flex min-w-24 flex-col items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
-                        trailBookTab === "todas"
-                          ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                          : "border-[#22222A] bg-[#0D0D11] text-[#8E8E9E] hover:border-[#32323E] hover:text-[#D4D4D8]"
-                      )}
-                    >
-                      <span className="flex aspect-[3/2] w-full items-center justify-center rounded-md border border-white/10 bg-gradient-to-br from-slate-500/20 to-indigo-900/30"><Layers className="h-6 w-6 text-zinc-300" /></span>
-                      <span>Todas</span>
-                      <span className="font-mono text-[10px] opacity-75">{trailCounts.todas} trilhas</span>
-                    </button>
+                  <div className="flex flex-wrap items-stretch gap-2.5">
                     {trailSourceMeta.map((g) => {
                       const count = trailCounts[g.id];
                       if (count === 0) return null;
@@ -1625,19 +1673,62 @@ export default function NovoAgenteWizardPage() {
                           type="button"
                           onClick={() => setTrailBookTab(g.id)}
                           className={cn(
-                            "flex min-w-24 flex-col items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
+                            "group flex w-[124px] sm:w-[132px] flex-col items-center gap-2 rounded-[3px] border p-2 text-left transition-colors",
                             active
-                              ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
-                              : "border-[#22222A] bg-[#0D0D11] text-[#8E8E9E] hover:border-[#32323E] hover:text-[#D4D4D8]"
+                              ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
+                              : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
                           )}
                         >
-                          <span className="flex aspect-[3/2] w-full items-center justify-center rounded-md border border-white/10 bg-gradient-to-br from-indigo-500/20 via-slate-800 to-rose-900/20"><Icon className={cn("h-6 w-6", g.iconCls)} /></span>
-                          <span>{g.label}</span>
-                          <span className="font-mono text-[10px] opacity-75">{count} trilhas</span>
-                          {g.recommended && <span className="text-[9px] font-semibold uppercase text-emerald-300">Recomendado</span>}
+                          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2px] border border-[#292932] bg-[#0D0D10]">
+                            {g.cover ? (
+                              <>
+                                <img
+                                  src={g.cover}
+                                  alt={g.label}
+                                  loading="lazy"
+                                  className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                                />
+                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                              </>
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-[#1B1B21]">
+                                <Icon className={cn("h-6 w-6", g.iconCls)} />
+                              </div>
+                            )}
+                            {g.recommended && (
+                              <span className="absolute left-1.5 top-1.5 rounded-[2px] border border-emerald-500/40 bg-[#0D0D10]/85 px-1.5 py-0.5 font-mono text-[9px] leading-none font-semibold uppercase tracking-wider text-emerald-300">
+                                Recomendado
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex w-full flex-col items-center gap-0.5 text-center">
+                            <span className="text-[11px] font-semibold leading-tight">
+                              {g.label}
+                            </span>
+                            <span className="font-mono text-[10px] leading-none text-[#6E6E7A]">
+                              {count} trilhas
+                            </span>
+                          </div>
                         </button>
                       );
                     })}
+
+                    <button
+                      type="button"
+                      onClick={() => setTrailBookTab("todas")}
+                      className={cn(
+                        "inline-flex h-fit self-start items-center gap-1.5 rounded-[3px] border px-3 py-2 text-xs font-medium transition-colors",
+                        trailBookTab === "todas"
+                          ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
+                          : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
+                      )}
+                    >
+                      <Layers className="h-3.5 w-3.5 text-[#9A9AA6]" strokeWidth={1.5} />
+                      <span>Todas</span>
+                      <span className="font-mono text-[10px] text-[#6E6E7A]">
+                        ({trailCounts.todas})
+                      </span>
+                    </button>
                   </div>
 
                   <div className="space-y-5">

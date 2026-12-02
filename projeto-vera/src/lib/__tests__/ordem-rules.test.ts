@@ -588,24 +588,24 @@ describe("Motor de Regras Oficiais — Ordem Paranormal RPG v1.2 + SaH", () => {
   });
 
   describe("6. Integração dos 7 Lotes — Passivos de Origens/Trilhas, Pré-requisitos e Catálogos", () => {
-    it("confirma integralidade dos 7 lotes atualizados (50 origens, 28 trilhas, 101 poderes, 84 rituais, 105 itens em 9 categorias)", () => {
-      expect(BASE_ORIGINS).toHaveLength(50);
-      expect(BASE_TRAILS).toHaveLength(28);
-      expect(BASE_CLASS_POWERS).toHaveLength(56);
-      expect(BASE_GENERAL_POWERS).toHaveLength(20);
-      expect(BASE_PARANORMAL_POWERS).toHaveLength(25);
-      expect(BASE_RITUALS).toHaveLength(84);
-      // 9 categorias padronizadas de Lote 6 = 105 itens
+    it("confirma integralidade dos 7 lotes atualizados (46 origens base, 27 trilhas base, 93 poderes base, 82 rituais base, 100 itens base em 9 categorias — sem duplicatas de Arquivos Secretos)", () => {
+      expect(BASE_ORIGINS).toHaveLength(46);
+      expect(BASE_TRAILS).toHaveLength(27);
+      expect(BASE_CLASS_POWERS).toHaveLength(50);
+      expect(BASE_GENERAL_POWERS).toHaveLength(19);
+      expect(BASE_PARANORMAL_POWERS).toHaveLength(24);
+      expect(BASE_RITUALS).toHaveLength(82);
+      // 9 categorias padronizadas de Lote 6 = 100 itens base (stubs duplicados de AS removidos)
       expect(BASE_WEAPONS).toHaveLength(36);
-      expect(BASE_PROTECTIONS).toHaveLength(4);
+      expect(BASE_PROTECTIONS).toHaveLength(3);
       expect(BASE_AMMO).toHaveLength(6);
       expect(BASE_ACCESSORIES).toHaveLength(6);
       expect(BASE_EXPLOSIVES).toHaveLength(5);
       expect(BASE_OPERATIONAL_ITEMS).toHaveLength(17);
       expect(BASE_MEDICINES).toHaveLength(4);
       expect(BASE_PARANORMAL_ITEMS).toHaveLength(9);
-      expect(BASE_CURSED_ITEMS).toHaveLength(18);
-      expect(BASE_ITEMS).toHaveLength(105);
+      expect(BASE_CURSED_ITEMS).toHaveLength(14);
+      expect(BASE_ITEMS).toHaveLength(100);
       expect(BASE_MODIFICATIONS).toHaveLength(24);
       expect(BASE_CURSES).toHaveLength(24);
       expect(BASE_THREATS).toHaveLength(42);

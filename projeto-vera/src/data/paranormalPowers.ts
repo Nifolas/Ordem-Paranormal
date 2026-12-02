@@ -49,7 +49,6 @@ const RAW_PARANORMAL_POWERS: RawParanormalPower[] = [
   { id: "causalidade_fortuita", nome: "Causalidade Fortuita", elemento: "Energia", source: "livro_basico", prereq: "", efeito: "Em cenas de investigação, a DT para procurar pistas diminui em -5 para você até encontrar 1 pista.", afinidade: "A DT diminui em -5 para todas as pistas da cena." },
   { id: "golpe_de_sorte", nome: "Golpe de Sorte", elemento: "Energia", source: "livro_basico", prereq: "Energia 1", efeito: "+1 na margem de ameaça de seus ataques.", afinidade: "+1 no multiplicador de crítico de seus ataques." },
   { id: "manipular_entropia", nome: "Manipular Entropia", elemento: "Energia", source: "livro_basico", prereq: "Energia 1", peCost: 2, efeito: "Reação e 2 PE força alvo em alcance curto a rerrolar um dos dados em um teste de perícia (exceto ataques).", afinidade: "Alvo rerrola todos os dados do teste." },
-  { id: "salto_de_dados", nome: "Salto de Dados", elemento: "Energia", source: "arquivos_secretos", prereq: "Energia 2", peCost: 2, efeito: "Gasta 2 PE para marcar símbolo no corpo (dura 1 dia). Como reação, gasta 3 PE para retornar PV, PE, condições e estado ao momento da marca, mas perde a memória do período e fica frustrado até o fim da cena.", afinidade: "Não sofre a condição frustrado ao retornar à marca." },
 ];
 
 export const BASE_PARANORMAL_POWERS: PowerDefinition[] = RAW_PARANORMAL_POWERS.map((p) => ({

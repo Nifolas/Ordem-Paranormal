@@ -7,10 +7,8 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Crosshair,
   Dices,
   Heart,
-  HeartPulse,
   PawPrint,
   Plus,
   Search,
@@ -20,8 +18,6 @@ import {
   Trash2,
   Upload,
   Users,
-  Wand2,
-  Wrench,
   Zap,
 } from "lucide-react";
 import type {
@@ -64,42 +60,14 @@ function formatShortBookLabel(label: string): string {
   return normalized;
 }
 
-function getAllyProfileVisual(tpl: AllyTemplateDefinition) {
+function getAllyAccentBorder(tpl: AllyTemplateDefinition): string {
   const text = `${tpl.id} ${tpl.name} ${tpl.bonusSummary} ${tpl.abilityName}`.toLowerCase();
-  if (tpl.kind === "pet") {
-    return {
-      icon: PawPrint,
-      boxCls: "border-amber-500/35 bg-amber-500/15 text-amber-300",
-    };
-  }
-  if (/socorrista|m[eé]dic|cur|sa[uú]de|enferm/.test(text)) {
-    return {
-      icon: HeartPulse,
-      boxCls: "border-emerald-500/35 bg-emerald-500/15 text-emerald-300",
-    };
-  }
-  if (/ac[oó]lito|agatha|labirinto|ocult|ritual|esp[ií]rito|paranormal/.test(text)) {
-    return {
-      icon: Wand2,
-      boxCls: "border-purple-500/35 bg-purple-500/15 text-purple-300",
-    };
-  }
-  if (/guerrilheiro|jonas|tuco|atirador|ataque|dano|combate|luta|pontaria|aguiar|dalmo/.test(text)) {
-    return {
-      icon: Crosshair,
-      boxCls: "border-rose-500/35 bg-rose-500/15 text-rose-300",
-    };
-  }
-  if (/faz_tudo|faz-tudo|drone|tecnolog|utilit[aá]rio|espi[aã]o|inteligente|mec[aâ]nic/.test(text)) {
-    return {
-      icon: Wrench,
-      boxCls: "border-sky-500/35 bg-sky-500/15 text-sky-300",
-    };
-  }
-  return {
-    icon: Users,
-    boxCls: "border-indigo-500/35 bg-indigo-500/15 text-indigo-300",
-  };
+  if (tpl.kind === "pet") return "border-l-amber-500/80";
+  if (/socorrista|m[eé]dic|cur|sa[uú]de|enferm/.test(text)) return "border-l-emerald-500/80";
+  if (/ac[oó]lito|agatha|labirinto|ocult|ritual|esp[ií]rito|paranormal/.test(text)) return "border-l-purple-500/80";
+  if (/guerrilheiro|jonas|tuco|atirador|ataque|dano|combate|luta|pontaria|aguiar|dalmo/.test(text)) return "border-l-red-600/80";
+  if (/faz_tudo|faz-tudo|drone|tecnolog|utilit[aá]rio|espi[aã]o|inteligente|mec[aâ]nic/.test(text)) return "border-l-sky-500/80";
+  return "border-l-[#9A9AA6]";
 }
 
 export function AlliesTab({
@@ -841,8 +809,7 @@ export function AlliesTab({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {filteredTemplates.map((tpl) => {
                     const active = selectedTemplateId === tpl.id;
-                    const visual = getAllyProfileVisual(tpl);
-                    const ProfileIcon = visual.icon;
+                    const accentBorder = getAllyAccentBorder(tpl);
                     const shortBook = formatShortBookLabel(tpl.sourceLabel);
 
                     return (
@@ -862,106 +829,95 @@ export function AlliesTab({
                           }
                         }}
                         className={cn(
-                          "group relative flex flex-col justify-between gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer hover:-translate-y-0.5",
+                          "group relative flex flex-col justify-between gap-3 rounded-[3px] border border-l-2 p-4 text-left transition-colors cursor-pointer",
+                          accentBorder,
                           active
-                            ? "border-indigo-400 bg-[#232A3E] shadow-lg shadow-indigo-950/40 ring-1 ring-indigo-400/40"
-                            : "border-slate-700/60 bg-[#1B2030] hover:border-indigo-400/60 hover:bg-[#1F2537]"
+                            ? "border-[#ECECEF] bg-[#22222A]"
+                            : "border-[#292932] bg-[#1B1B21] hover:border-[#3E3E4B] hover:bg-[#1F1F27]"
                         )}
                       >
-                        {/* Top Row: Avatar + Title + Book Pill */}
+                        {/* Top Row: Clean Typography + Book Stamp */}
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={cn(
-                                "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
-                                visual.boxCls
-                              )}
-                            >
-                              <ProfileIcon className="h-5 w-5" />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="text-base font-bold text-white leading-snug truncate">
-                                {tpl.name}
-                              </h4>
-                              <span className="text-[11px] font-medium text-slate-400">
-                                {tpl.kind === "pet" ? "Pet / Companheiro" : "Aliado"}
-                              </span>
-                            </div>
+                          <div className="min-w-0">
+                            <h4 className="font-display text-sm font-bold text-[#ECECEF] leading-snug truncate">
+                              {tpl.name}
+                            </h4>
+                            <span className="font-mono text-[10px] uppercase tracking-wider text-[#6E6E7A]">
+                              {tpl.kind === "pet" ? "Pet / Companheiro" : "Aliado"}
+                            </span>
                           </div>
-                          <span className="shrink-0 whitespace-nowrap rounded-full border border-slate-700 bg-slate-800/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                          <span className="shrink-0 whitespace-nowrap rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
                             {shortBook}
                           </span>
                         </div>
 
                         {/* Passive Bonus */}
                         <div className="space-y-1">
-                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6E6E7A]">
                             Bônus Passivo
                           </span>
-                          <p className="text-sm text-slate-300 leading-relaxed">
+                          <p className="text-xs text-[#9A9AA6] leading-relaxed">
                             {tpl.bonusSummary}
                           </p>
                         </div>
 
                         {/* Active Ability Highlight Bar */}
-                        <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2">
+                        <div className="rounded-[2px] border border-[#292932] bg-[#141418] px-3 py-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200 min-w-0">
-                              <Zap className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#ECECEF] min-w-0">
+                              <Zap className="h-3.5 w-3.5 shrink-0 text-[#9A9AA6]" strokeWidth={1.5} />
                               <span className="truncate">{tpl.abilityName}</span>
                             </span>
-                            <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
+                            <span className="shrink-0 rounded-[2px] border border-[#292932] bg-[#1B1B21] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-300">
                               {tpl.abilityPeCost > 0
                                 ? `${tpl.abilityPeCost} ${resUnit}`
                                 : "Livre"}
                             </span>
                           </div>
                           {tpl.abilityDescription && (
-                            <p className="mt-1 text-[11px] text-amber-100/75 leading-snug line-clamp-2">
+                            <p className="mt-1 text-[11px] text-[#9A9AA6] leading-snug line-clamp-2">
                               {tpl.abilityDescription}
                             </p>
                           )}
                         </div>
 
-                        {/* Footer: Combat Stats (if any) + Select Pill */}
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-700/40">
+                        {/* Footer: Combat Stats (if any) + Select Stamp */}
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#292932]">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {tpl.defaultCombatStats ? (
                               <>
-                                <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-300">
-                                  <Heart className="h-3 w-3" />
+                                <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#ECECEF]">
                                   PV {tpl.defaultCombatStats.petPv}
                                 </span>
-                                <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-300">
-                                  <Shield className="h-3 w-3" />
+                                <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#ECECEF]">
                                   DEF {tpl.defaultCombatStats.petDefense}
                                 </span>
                               </>
                             ) : (
-                              <span className="text-[11px] text-slate-500">
+                              <span className="font-mono text-[10px] uppercase tracking-wider text-[#6E6E7A]">
                                 {tpl.requiresSkillChoice
-                                  ? "Requer escolha de perícia"
-                                  : "Pronto para adicionar"}
+                                  ? "Requer perícia"
+                                  : "Pronto"}
                               </span>
                             )}
                           </div>
 
                           <span
                             className={cn(
-                              "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+                              "inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors",
                               active
-                                ? "bg-indigo-500 text-white"
-                                : "bg-slate-800 text-slate-300 group-hover:bg-indigo-500/20 group-hover:text-indigo-200"
+                                ? "border-[#ECECEF] bg-[#ECECEF] text-[#0D0D10]"
+                                : "border-[#292932] bg-[#141418] text-[#9A9AA6] group-hover:border-[#3E3E4B] group-hover:text-[#ECECEF]"
                             )}
                           >
                             {active ? (
                               <>
-                                <Check className="h-3.5 w-3.5" />
+                                <Check className="h-3 w-3" strokeWidth={1.5} />
                                 Selecionado
                               </>
                             ) : (
                               <>
-                                <Plus className="h-3.5 w-3.5" />
+                                <Plus className="h-3 w-3" strokeWidth={1.5} />
                                 Selecionar
                               </>
                             )}

@@ -41,6 +41,7 @@ import {
   toggleSourceList,
 } from "@/components/SourceToggles";
 import {
+  ElementWatermark,
   GeneralSymbol,
   ThemedRitualSymbol,
 } from "@/components/ui/ElementSymbol";
@@ -106,10 +107,8 @@ export function RitualVisualCard({
   onClick: () => void;
 }) {
   const st = ELEMENT_STYLES[ritual.element] ?? ELEMENT_STYLES.Variável;
-  const glow =
-    ELEMENT_RADIAL_GLOW[ritual.element] ?? ELEMENT_RADIAL_GLOW.Variável;
   const hoverBorder =
-    ELEMENT_HOVER_BORDER[ritual.element] ?? "hover:border-white/35";
+    ELEMENT_HOVER_BORDER[ritual.element] ?? "hover:border-[#3E3E4B]";
   const peCost = ritual.peCost ?? RITUAL_CIRCLE_BASE_PE[ritual.circle];
 
   return (
@@ -117,45 +116,46 @@ export function RitualVisualCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl focus:outline-none",
+        "group relative flex flex-col overflow-hidden rounded-[3px] border border-[#292932] bg-[#141418] text-left transition-colors hover:bg-[#191920] focus:outline-none",
         hoverBorder
       )}
     >
-      {/* Área superior/central: Símbolo em destaque */}
-      <div
-        className="relative flex h-40 w-full items-center justify-center overflow-hidden px-4 pt-6 pb-3"
-        style={{ backgroundImage: glow }}
-      >
-        {/* Canto superior esquerdo: mini-badge discreta do elemento */}
+      {/* Área superior/central: Símbolo em destaque sobre marca d'água colorida do elemento */}
+      <div className="relative flex h-40 w-full items-center justify-center overflow-hidden bg-[#0D0D10] px-4 pt-6 pb-3">
+        <ElementWatermark
+          element={ritual.element}
+          className="absolute inset-0 m-auto h-32 w-32 opacity-[0.12]"
+        />
+
+        {/* Canto superior esquerdo: etiqueta retangular discreta do elemento */}
         <span
           className={cn(
-            "absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide backdrop-blur-sm",
+            "absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
             st.badge
           )}
         >
-          <span className={cn("h-1.5 w-1.5 rounded-full", st.dot)} />
           {ritual.element}
         </span>
 
         {/* Canto superior direito: selo ✓ Aprendido (somente se já conhecido) */}
         {alreadyKnown && (
-          <span className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 backdrop-blur-sm">
-            <Check className="h-3 w-3" /> Aprendido
+          <span className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-[2px] border border-emerald-700/60 bg-emerald-950/70 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+            <Check className="h-3 w-3" strokeWidth={1.5} /> Aprendido
           </span>
         )}
 
         <ThemedRitualSymbol
           ritual={ritual}
-          className="h-24 w-24 sm:h-28 sm:w-28 transition-transform duration-200 group-hover:scale-105"
+          className="relative z-10 h-24 w-24 sm:h-28 sm:w-28"
         />
       </div>
 
       {/* Rodapé do card: APENAS 2 linhas centralizadas */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-1 border-t border-[var(--border-hairline)] px-4 py-3.5 text-center">
-        <h3 className="font-display text-base font-semibold leading-snug text-[var(--text-primary)] line-clamp-2">
+      <div className="flex flex-1 flex-col items-center justify-center gap-1 border-t border-[#292932] px-4 py-3.5 text-center">
+        <h3 className="font-display text-sm font-bold leading-snug text-[#ECECEF] line-clamp-2">
           {ritual.name}
         </h3>
-        <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[#6E6E7A] tabular-nums">
           {ritual.circle}º Círculo · {peCost} PE
         </span>
       </div>

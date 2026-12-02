@@ -32,7 +32,6 @@ const RAW_GENERAL_POWERS: RawGeneralPower[] = [
   { id: "vitalidade_reforcada", nome: "Vitalidade Reforçada", source: "sobrevivendo_ao_horror", prereq: "VIG 2", descricao: "+1 PV a cada 5% de NEX (ou +2 PV/estágio) e +2 em Fortitude." },
   { id: "vontade_inabalavel", nome: "Vontade Inabalável", source: "sobrevivendo_ao_horror", prereq: "PRE 2", descricao: "+1 PE a cada 10% de NEX e +2 em Vontade." },
   { id: "pratica_materiais_ritualisticos", nome: "Prática com Materiais Ritualísticos", source: "arquivos_secretos", prereq: "INT 2, Ocultismo, conjurar rituais", descricao: "Ao executar conjuração complexa, não sofre penalidade para empregar materiais específicos de uma Entidade na 1ª etapa." },
-  { id: "sintonizacao_mental_arma", nome: "Sintonização Mental com Arma", source: "arquivos_secretos", prereq: "INT 2 ou PRE 2, Ocultismo, conjurar rituais", peCost: 3, descricao: "Ação de interlúdio e 3 PE sintoniza 1 arma empunhada até o próximo interlúdio para usar um atributo à escolha em ataques e dano." },
 ];
 
 export const BASE_GENERAL_POWERS: PowerDefinition[] = RAW_GENERAL_POWERS.map((p) => ({

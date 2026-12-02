@@ -46,7 +46,7 @@ import {
   setCommunityList,
   toggleSourceList,
 } from "@/components/SourceToggles";
-import { ElementSymbol } from "@/components/ui/ElementSymbol";
+import { ElementSymbol, ElementWatermark } from "@/components/ui/ElementSymbol";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { ITEM_CATEGORY_VISUALS, getItemVisualIcon } from "@/lib/ui-icons";
 import { TermTooltip } from "@/components/ui/TermTooltip";
@@ -389,10 +389,10 @@ export function InventoryCatalogModal({
       heightClass="h-[88vh]"
       noPadding
     >
-      <div className="flex flex-col h-full min-h-0 bg-[#141824] overflow-x-hidden">
-        {/* Top Filters & Category Pills */}
-        <div className="shrink-0 border-b border-slate-700/60 bg-[#141824] px-5 py-3.5 space-y-3">
-          {/* Category Pills Strip */}
+      <div className="flex flex-col h-full min-h-0 bg-[#141418] overflow-x-hidden">
+        {/* Top Filters & Category Tabs */}
+        <div className="shrink-0 border-b border-[#292932] bg-[#141418] px-5 py-3.5 space-y-3">
+          {/* Category Strip */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -401,13 +401,12 @@ export function InventoryCatalogModal({
                 setSelectedId(null);
               }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider transition-colors",
                 activeTab === "todos"
-                  ? "border-indigo-400 bg-indigo-500/20 text-white shadow-sm"
-                  : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                  ? "border-[#ECECEF] bg-[#ECECEF] text-[#0D0D10] font-semibold"
+                  : "border-[#292932] bg-[#1B1B21] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
               )}
             >
-              <Layers className="h-3.5 w-3.5 text-indigo-300" />
               <span>Todos</span>
               <span className="font-mono text-[10px] opacity-75">
                 {allLibraryItems.length}
@@ -416,8 +415,6 @@ export function InventoryCatalogModal({
 
             {ITEM_CATEGORY_META.map((cat) => {
               const active = activeTab === cat.key;
-              const vis = ITEM_CATEGORY_VISUALS[cat.key];
-              const CatIcon = vis.icon;
               return (
                 <button
                   key={cat.key}
@@ -427,13 +424,12 @@ export function InventoryCatalogModal({
                     setSelectedId(null);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider transition-colors",
                     active
-                      ? "border-indigo-400 bg-indigo-500/20 text-white shadow-sm"
-                      : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                      ? "border-[#ECECEF] bg-[#ECECEF] text-[#0D0D10] font-semibold"
+                      : "border-[#292932] bg-[#1B1B21] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
                   )}
                 >
-                  <CatIcon className="h-3.5 w-3.5 opacity-90" />
                   <span>{cat.shortLabel}</span>
                   <span className="font-mono text-[10px] opacity-70">
                     {categoryCounts[cat.key]}
@@ -779,11 +775,11 @@ export function InventoryCatalogModal({
             </div>
           </form>
         ) : (
-          <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-slate-700/60 overflow-hidden">
-            {/* Left Master List: fixed comfortable width, zero horizontal scroll */}
-            <div className="w-full md:w-[340px] lg:w-[370px] shrink-0 overflow-y-auto overflow-x-hidden p-3 space-y-2 bg-[#141824]">
+          <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#292932] overflow-hidden">
+            {/* Left Master List: clean dossier typography + 2px left accent bar */}
+            <div className="w-full md:w-[340px] lg:w-[370px] shrink-0 overflow-y-auto overflow-x-hidden p-3 space-y-1.5 bg-[#141418]">
               {filteredItems.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-700/60 bg-[#1B2030] p-8 text-center text-xs text-slate-400">
+                <div className="rounded-[3px] border border-dashed border-[#292932] bg-[#1B1B21] p-8 text-center text-xs text-[#9A9AA6]">
                   Nenhum item encontrado com esses filtros.
                 </div>
               ) : (
@@ -793,8 +789,6 @@ export function InventoryCatalogModal({
                   const elStyle = item.element
                     ? ELEMENT_STYLES[item.element]
                     : null;
-                  const catVis = ITEM_CATEGORY_VISUALS[catKey];
-                  const ItemIcon = getItemVisualIcon(item);
                   const isParanormalElement =
                     Boolean(item.element) &&
                     (catKey === "amaldicoado" || catKey === "paranormal");
@@ -809,53 +803,33 @@ export function InventoryCatalogModal({
                         setFateCubeRoll(null);
                       }}
                       className={cn(
-                        "group relative flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all overflow-hidden",
+                        "group relative flex w-full items-center gap-2.5 rounded-[3px] border border-l-2 px-3 py-2.5 text-left transition-colors overflow-hidden",
+                        elStyle ? elStyle.borderLeft : "border-l-[#3E3E4B]",
                         active
-                          ? "bg-[#232A3E] border-indigo-400/70 shadow-md"
-                          : "bg-[#1B2030] border-slate-700/50 hover:border-slate-500/80 hover:bg-[#202638]"
+                          ? "bg-[#22222A] border-[#ECECEF]"
+                          : "bg-[#1B1B21] border-[#292932] hover:border-[#3E3E4B] hover:bg-[#1F1F27]"
                       )}
                     >
-                      {/* Glowing left accent bar when selected */}
-                      {active && (
-                        <span
-                          className={cn(
-                            "absolute inset-y-0 left-0 w-1 rounded-l-xl",
-                            elStyle ? elStyle.dot : "bg-indigo-400"
-                          )}
+                      {isParanormalElement && item.element && (
+                        <ElementSymbol
+                          element={item.element}
+                          colored
+                          className="h-4 w-4 shrink-0"
                         />
                       )}
 
-                      {/* Left Icon Box */}
-                      <div
-                        className={cn(
-                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
-                          isParanormalElement && elStyle
-                            ? elStyle.badge
-                            : catVis.iconBoxCls
-                        )}
-                      >
-                        {isParanormalElement && item.element ? (
-                          <ElementSymbol
-                            element={item.element}
-                            className="h-5 w-5"
-                          />
-                        ) : (
-                          <ItemIcon className="h-4 w-4" />
-                        )}
-                      </div>
-
                       {/* Center: 1-line truncated Title + clean bottom metadata line */}
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="truncate text-sm font-semibold text-slate-100 leading-tight">
+                        <div className="truncate text-sm font-semibold text-[#ECECEF] leading-tight">
                           {item.name}
                         </div>
-                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400 leading-none">
+                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#9A9AA6] leading-none">
                           <span className="truncate">
                             {ITEM_CATEGORY_BY_KEY[catKey].singular} ·{" "}
                             {item.spaces} esp.
                           </span>
                           {item.damageFormula && (
-                            <span className="font-mono text-[10px] text-slate-300">
+                            <span className="font-mono text-[10px] text-[#ECECEF]">
                               · {item.damageFormula}
                             </span>
                           )}
@@ -878,8 +852,8 @@ export function InventoryCatalogModal({
                         </div>
                       </div>
 
-                      {/* Right: Clean Category Pill (no ? clutter) */}
-                      <span className="shrink-0 rounded-full border border-slate-700/80 bg-slate-900/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-300 tabular-nums">
+                      {/* Right: Clean Rectangular Category Stamp */}
+                      <span className="shrink-0 rounded-[2px] border border-[#292932] bg-[#141418] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#9A9AA6] tabular-nums">
                         Cat {ROMAN_CAT[item.category]}
                       </span>
                     </button>
@@ -889,61 +863,35 @@ export function InventoryCatalogModal({
             </div>
 
             {/* Right Detail Panel */}
-            <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[#141824] overflow-hidden">
+            <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[#141418] overflow-hidden">
               {selectedItem && selectedCatKey && selectedCatVis ? (
                 <>
                   <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5 sm:p-6 space-y-5">
-                    {/* Header Banner with Soft Radial Gradient */}
-                    <div
-                      className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-2xl border border-slate-700/60 bg-[#1B2030] p-5"
-                      style={{
-                        backgroundImage: selectedItem.element
-                          ? ELEMENT_GLOW[selectedItem.element]
-                          : CATEGORY_GLOW[selectedCatKey],
-                      }}
-                    >
-                      <div
-                        className={cn(
-                          "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border shadow-inner",
-                          selectedItem.element && selectedElemStyle
-                            ? selectedElemStyle.badge
-                            : selectedCatVis.iconBoxCls
-                        )}
-                      >
-                        {selectedItem.element &&
-                        (selectedCatKey === "amaldicoado" ||
-                          selectedCatKey === "paranormal") ? (
-                          <ElementSymbol
-                            element={selectedItem.element}
-                            className="h-9 w-9"
-                          />
-                        ) : (
-                          <SelectedItemIcon className="h-7 w-7" />
-                        )}
-                      </div>
+                    {/* Header Banner (Dossiê Técnico) */}
+                    <div className="relative overflow-hidden rounded-[3px] border border-[#292932] bg-[#1B1B21] p-5">
+                      {selectedItem.element && (
+                        <ElementWatermark
+                          element={selectedItem.element}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 h-24 w-24 opacity-[0.14]"
+                        />
+                      )}
 
-                      <div className="min-w-0 flex-1 space-y-2">
+                      <div className="relative z-10 min-w-0 space-y-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-600/70 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+                          <span className="inline-flex items-center rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#ECECEF]">
                             {ITEM_CATEGORY_BY_KEY[selectedCatKey].singular}
                           </span>
                           {selectedItem.element && selectedElemStyle && (
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase",
+                                "inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
                                 selectedElemStyle.badge
                               )}
                             >
-                              <span
-                                className={cn(
-                                  "h-1.5 w-1.5 rounded-full",
-                                  selectedElemStyle.dot
-                                )}
-                              />
                               {selectedItem.element}
                             </span>
                           )}
-                          <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                          <span className="inline-flex items-center rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
                             {SOURCE_LABELS[selectedItem.source ?? "livro_basico"]}
                           </span>
                           {selectedItem.rarity && (
@@ -958,9 +906,20 @@ export function InventoryCatalogModal({
                           )}
                         </div>
 
-                        <h3 className="font-display text-2xl font-bold tracking-tight text-slate-100 leading-tight">
-                          {selectedItem.name}
-                        </h3>
+                        <div className="flex items-center gap-2.5">
+                          {selectedItem.element &&
+                            (selectedCatKey === "amaldicoado" ||
+                              selectedCatKey === "paranormal") && (
+                              <ElementSymbol
+                                element={selectedItem.element}
+                                colored
+                                className="h-6 w-6 shrink-0"
+                              />
+                            )}
+                          <h3 className="font-display text-xl font-bold tracking-tight text-[#ECECEF] leading-tight">
+                            {selectedItem.name}
+                          </h3>
+                        </div>
                       </div>
                     </div>
 

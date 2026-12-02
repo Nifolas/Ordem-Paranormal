@@ -43,8 +43,8 @@ export function AttributePentagram({
   const outerPolygon = NODES.map((n) => `${n.x},${n.y}`).join(" ");
 
   return (
-    <div className="rounded-lg border border-white/10 bg-zinc-950/85 backdrop-blur-sm p-4 shadow-sm">
-      <div className="flex items-center justify-between border-b border-white/10 pb-2.5 mb-2">
+    <div className="rounded-[3px] border border-[#292932] bg-[#141418] p-4">
+      <div className="flex items-center justify-between border-b border-[#292932] pb-2.5 mb-2">
         <div className="flex items-center gap-2">
           <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-100">
             Atributos
@@ -185,7 +185,7 @@ export function AttributePentagram({
                   title={`Clique para rolar ${node.label} (${
                     val > 0 ? `${val}d20 maior` : `${2 + Math.abs(val)}d20 menor`
                   })`}
-                  className="group flex h-[78px] w-[78px] flex-col items-center justify-center rounded-full border-2 border-slate-300/85 bg-[#1F2433] shadow-[0_4px_16px_rgba(0,0,0,0.35)] transition-all duration-150 hover:border-indigo-300 hover:bg-[#212636] hover:shadow-[0_0_20px_rgba(129,140,248,0.28)] hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-300/70"
+                  className="group flex h-[78px] w-[78px] flex-col items-center justify-center rounded-full border-2 border-[#ECECEF]/75 bg-[#1B1B21] transition-colors duration-150 hover:border-[#ECECEF] hover:bg-[#22222A] focus:outline-none focus:ring-1 focus:ring-[#ECECEF]/70"
                 >
                   {/* Número grande em destaque */}
                   <span className="font-mono text-2xl sm:text-3xl font-extrabold leading-none text-white tabular-nums tracking-tight">

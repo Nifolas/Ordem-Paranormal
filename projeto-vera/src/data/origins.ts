@@ -560,54 +560,6 @@ const RAW_ORIGINS: RawOrigin[] = [
         "Usa Investigação no lugar de Diplomacia para persuadir/mudar atitude; gasta 2 PE para +5 em Investigação.",
     },
   },
-
-  // ARQUIVOS SECRETOS (4)
-  {
-    id: "ferido_por_ritual",
-    nome: "Ferido por Ritual",
-    source: "arquivos_secretos",
-    pericias: ["fortitude", "ocultismo"],
-    poder: {
-      nome: "Marca Ritualística",
-      descricao:
-        "Aprende 1 ritual de 1º círculo diretamente e pode conjurá-lo 1 vez por cena sem gastar PE.",
-    },
-  },
-  {
-    id: "cientista_ex_panacea",
-    nome: "Cientista Ex-Panacea",
-    source: "arquivos_secretos",
-    pericias: ["ciencias", "medicina"],
-    poder: {
-      nome: "Conhecimento Tóxico",
-      descricao:
-        "Experiência nos laboratórios das Indústrias Panacea: lida com compostos químicos, venenos e análises biológicas anômalas com maestria.",
-    },
-  },
-  {
-    id: "influencer_paranormal",
-    nome: "Influencer Paranormal",
-    source: "arquivos_secretos",
-    pericias: ["enganacao", "tecnologia"],
-    poder: {
-      nome: "Registrar o Paranormal",
-      peCost: 2,
-      descricao:
-        "1x/cena, padrão e 2 PE registra criatura ou ritual em foto/vídeo: +5 contra Presença Perturbadora da criatura registrada e pode gastar interlúdio para memorizar 1 ritual registrado até o próximo interlúdio (respeitando NEX de círculo).",
-    },
-  },
-  {
-    id: "treinado_hell_hunters",
-    nome: "Treinado pela Hell Hunters",
-    source: "arquivos_secretos",
-    pericias: ["luta", "fortitude"],
-    poder: {
-      nome: "Resistência do Treinamento",
-      descricao:
-        "Recebe +2 PV no NEX 5% e +1 PV adicional a cada 10% de NEX.",
-    },
-    efeitosPassivos: { pvFixo: 2, pvPor10Nex: 1 },
-  },
 ];
 
 export const BASE_ORIGINS: OriginDefinition[] = RAW_ORIGINS.map((o) => ({

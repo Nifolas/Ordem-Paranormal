@@ -136,6 +136,43 @@ export function ElementSymbol({
   );
 }
 
+/**
+ * Marca d'água translúcida do símbolo oficial do Elemento (colorida via CSS mask-image
+ * preservando 100% da transparência dos PNGs de public/symbols/geral/).
+ */
+export function ElementWatermark({
+  element,
+  className,
+}: {
+  element: ParanormalElement;
+  className?: string;
+}) {
+  const symbol = ELEMENT_SYMBOLS[element];
+  if (!symbol) return null;
+  const src = getGeneralSymbol(symbol, "dark");
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none select-none inline-block vera-element-mask",
+        `vera-element-mask-${symbol}`,
+        className
+      )}
+      style={{
+        maskImage: `url(${src})`,
+        WebkitMaskImage: `url(${src})`,
+        maskSize: "contain",
+        WebkitMaskSize: "contain",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+        maskPosition: "center",
+        WebkitMaskPosition: "center",
+      }}
+    />
+  );
+}
+
 export function ThemedRitualSymbol({
   ritual,
   className,
@@ -147,7 +184,13 @@ export function ThemedRitualSymbol({
   const darkImage = getRitualImage(ritual, "dark");
   const lightImage = getRitualImage(ritual, "light");
   if (!darkImage || failed) {
-    return <ElementSymbol element={ritual.element} className={className} />;
+    return (
+      <ElementSymbol
+        element={ritual.element}
+        colored
+        className={cn("opacity-55", className)}
+      />
+    );
   }
 
   return (

@@ -19,14 +19,14 @@ import { BASE_ORIGINS, getOriginById } from "@/data/origins";
 import { getClassById } from "@/data/classes";
 import { BASE_TRAILS } from "@/data/trails";
 import { COMMUNITY_TRAILS } from "@/data/supplements";
-import { getAgentEffectiveVitals, normalizeCatalogId } from "@/lib/ordem-rules";
+import { normalizeCatalogId } from "@/lib/ordem-rules";
 import {
   exportAgentToJson,
   exportFullBackupToJson,
   parseImportedAgent,
   parseImportedBackup,
 } from "@/services/storage";
-import { clamp, cn, ELEMENT_STYLES } from "@/lib/utils";
+import { cn, ELEMENT_STYLES } from "@/lib/utils";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
 
 export default function AgentesPage() {
@@ -256,61 +256,39 @@ export default function AgentesPage() {
             const origin =
               getOriginById(agent.originId, homebrew.origins) ??
               BASE_ORIGINS.find((o) => o.id === agent.originId);
-            const vitals = getAgentEffectiveVitals(agent);
             const elemStyle = agent.affinityElement
               ? ELEMENT_STYLES[agent.affinityElement]
               : null;
-
-            const pvPct = clamp(
-              (agent.status.pv.current / Math.max(1, vitals.maxPv)) * 100,
-              0,
-              100
-            );
-            const sanPct = clamp(
-              (agent.status.san.current / Math.max(1, vitals.maxSan)) * 100,
-              0,
-              100
-            );
-            const pePct = clamp(
-              (agent.status.pe.current / Math.max(1, vitals.maxPe)) * 100,
-              0,
-              100
-            );
-            const pdCurrent = agent.status.pd?.current ?? vitals.maxPd;
-            const pdPct = clamp(
-              (pdCurrent / Math.max(1, vitals.maxPd)) * 100,
-              0,
-              100
-            );
 
             return (
               <Card
                 key={agent.id}
                 className={cn(
-                  "group flex flex-col justify-between overflow-hidden transition-colors hover:border-[#32323E] border-l-[3px]",
-                  elemStyle ? elemStyle.borderLeft : "border-l-[#32323E]"
+                  "group flex flex-col justify-between overflow-hidden rounded-[3px] border-[#292932] bg-[#141418] transition-colors hover:border-[#3E3E4B] border-l-[3px]",
+                  elemStyle ? elemStyle.borderLeft : "border-l-[#3E3E4B]"
                 )}
               >
                 {/* Top dossier stamp bar */}
-                <div className="flex items-center justify-between border-b border-[#22222A] bg-[#0C0C10] px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-[#8E8E9E]">
-                  <span>{agent.patente}</span>
-                  <span className="font-bold text-[#F4F4F5]">
+                <div className="flex items-center justify-between border-b border-[#292932] bg-[#0D0D10] px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  <span className="truncate">{agent.patente}</span>
+                  <span className="shrink-0 font-bold text-[#ECECEF]">
                     {agent.classId === "sobrevivente"
-                      ? `ESTÁGIO ${agent.stage ?? 1} · NEX 0%`
+                      ? `Estágio ${agent.stage ?? 1}`
                       : `NEX ${agent.nex}%`}
                   </span>
                 </div>
 
-                <div className="p-5 space-y-4">
-                  <div className="flex items-start gap-3.5">
+                {/* Compact dossier body (no PV/SAN/PE/PD bars) */}
+                <div className="p-4">
+                  <div className="flex items-start gap-3">
                     {agent.avatar ? (
                       <img
                         src={agent.avatar}
                         alt={agent.name}
-                        className="h-14 w-14 rounded-sm object-cover border border-[#22222A] shrink-0"
+                        className="h-12 w-12 rounded-[2px] object-cover border border-[#292932] shrink-0"
                       />
                     ) : (
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-sm border border-[#22222A] bg-[#16161C] font-mono text-base font-bold text-[#D4D4D8]">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[2px] border border-[#292932] bg-[#1B1B21] font-mono text-sm font-bold text-[#ECECEF]">
                         {agent.name.slice(0, 2).toUpperCase()}
                       </div>
                     )}
@@ -318,24 +296,32 @@ export default function AgentesPage() {
                     <div className="min-w-0 flex-1">
                       <Link
                         href={`/agente/${agent.id}`}
-                        className="block truncate font-display text-lg font-bold tracking-tight text-[#F4F4F5] hover:underline"
+                        className="block truncate font-display text-base font-bold tracking-tight text-[#ECECEF] hover:underline"
                       >
                         {agent.name}
                       </Link>
-                      <p className="font-mono text-[11px] text-[#8E8E9E] truncate mt-0.5">
+                      {agent.player?.trim() && (
+                        <p className="truncate text-[11px] text-[#6E6E7A]">
+                          Jogador: {agent.player}
+                        </p>
+                      )}
+                      <p className="font-mono text-[11px] text-[#9A9AA6] truncate mt-0.5">
                         {cls.name}
                         {trilha ? ` · ${trilha.name}` : ""}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {origin && (
-                          <Badge variant="outline" className="font-mono text-[10px]">
+                          <Badge
+                            variant="outline"
+                            className="rounded-[2px] border-[#292932] bg-[#1B1B21] font-mono text-[10px] leading-none text-[#9A9AA6]"
+                          >
                             {origin.name}
                           </Badge>
                         )}
                         {agent.affinityElement && elemStyle && (
                           <span
                             className={cn(
-                              "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-mono text-[10px]",
+                              "inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] leading-none",
                               elemStyle.badge
                             )}
                           >
@@ -345,105 +331,41 @@ export default function AgentesPage() {
                       </div>
                     </div>
                   </div>
-
-                  {/* Clean horizontal mini-bars */}
-                  <div className="space-y-2 pt-1 font-mono text-[11px]">
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[#8E8E9E]">
-                        <span>PV</span>
-                        <span className="text-[#F4F4F5]">
-                          {agent.status.pv.current}/{vitals.maxPv}
-                        </span>
-                      </div>
-                      <div className="h-1 w-full bg-[#1C1C24] overflow-hidden">
-                        <div
-                          className="h-full bg-[#DC2626]"
-                          style={{ width: `${pvPct}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {vitals.usingPd ? (
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-[#8E8E9E]">
-                          <span>PD</span>
-                          <span className="text-[#F4F4F5]">
-                            {pdCurrent}/{vitals.maxPd}
-                          </span>
-                        </div>
-                        <div className="h-1 w-full bg-[#1C1C24] overflow-hidden">
-                          <div
-                            className="h-full bg-[#9333EA]"
-                            style={{ width: `${pdPct}%` }}
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-[#8E8E9E]">
-                            <span>SAN</span>
-                            <span className="text-[#F4F4F5]">
-                              {agent.status.san.current}/{vitals.maxSan}
-                            </span>
-                          </div>
-                          <div className="h-1 w-full bg-[#1C1C24] overflow-hidden">
-                            <div
-                              className="h-full bg-sky-500"
-                              style={{ width: `${sanPct}%` }}
-                            />
-                          </div>
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-[#8E8E9E]">
-                            <span>PE</span>
-                            <span className="text-[#F4F4F5]">
-                              {agent.status.pe.current}/{vitals.maxPe}
-                            </span>
-                          </div>
-                          <div className="h-1 w-full bg-[#1C1C24] overflow-hidden">
-                            <div
-                              className="h-full bg-amber-500"
-                              style={{ width: `${pePct}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
                 </div>
 
                 {/* Actions Footer */}
-                <div className="flex items-center justify-between gap-1.5 border-t border-[#22222A] bg-[#0C0C10] px-4 py-2.5">
+                <div className="flex items-center justify-between gap-1 border-t border-[#292932] bg-[#0D0D10] px-3.5 py-2">
                   <Link href={`/agente/${agent.id}`} className="flex-1">
                     <Button variant="default" size="sm" className="w-full">
-                      <ExternalLink className="h-3.5 w-3.5" /> Abrir Dossiê
+                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} /> Abrir Dossiê
                     </Button>
                   </Link>
                   <Button
                     variant="ghost"
                     size="icon"
                     title="Duplicar agente"
+                    className="text-[#9A9AA6] hover:text-[#ECECEF]"
                     onClick={() => {
                       duplicateAgent(agent.id);
                       showMsg("ok", `Agente "${agent.name}" duplicado.`);
                     }}
                   >
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
                     title="Exportar JSON"
+                    className="text-[#9A9AA6] hover:text-[#ECECEF]"
                     onClick={() => exportAgentToJson(agent)}
                   >
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
                     title="Excluir agente"
-                    className="hover:text-red-400"
+                    className="text-[#9A9AA6] hover:text-red-400"
                     onClick={() => {
                       if (
                         window.confirm(
@@ -454,7 +376,7 @@ export default function AgentesPage() {
                       }
                     }}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </Button>
                 </div>
               </Card>

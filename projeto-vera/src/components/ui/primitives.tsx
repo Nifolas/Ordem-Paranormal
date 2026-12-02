@@ -18,25 +18,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
       default:
-        "bg-slate-700/60 hover:bg-slate-600/70 text-[#F4F4F5] border border-slate-500/50 hover:border-slate-400/70 shadow-sm",
+        "bg-[#1B1B21] hover:bg-[#23232B] text-[#ECECEF] border border-[#292932] hover:border-[#3E3E4B]",
       primary:
-        "bg-indigo-500 hover:bg-indigo-400 text-white border border-indigo-400 font-semibold shadow-md shadow-indigo-950/30",
+        "bg-[#ECECEF] hover:bg-white text-[#0D0D10] border border-[#ECECEF] font-semibold",
       secondary:
-        "bg-slate-700/55 hover:bg-slate-600/70 text-[#F4F4F5] border border-slate-500/50 hover:border-slate-400/70",
+        "bg-[#1B1B21] hover:bg-[#23232B] text-[#ECECEF] border border-[#292932] hover:border-[#3E3E4B]",
       outline:
-        "bg-transparent hover:bg-slate-700/40 text-[#D4D4D8] hover:text-[#F4F4F5] border border-slate-500/45 hover:border-slate-400/70",
+        "bg-transparent hover:bg-[#1B1B21] text-[#9A9AA6] hover:text-[#ECECEF] border border-[#292932] hover:border-[#3E3E4B]",
       ghost:
-        "bg-transparent hover:bg-[#16161C] text-[#8E8E9E] hover:text-[#F4F4F5] border border-transparent",
+        "bg-transparent hover:bg-[#1B1B21] text-[#9A9AA6] hover:text-[#ECECEF] border border-transparent",
       danger:
-        "bg-red-600/10 hover:bg-red-600/20 text-red-400 border border-red-600/30 hover:border-red-500/50",
+        "bg-[#991B1B]/20 hover:bg-[#B91C1C]/30 text-red-300 border border-red-800/60 hover:border-red-600/80",
     };
 
     const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
-      xs: "h-7 px-2.5 text-xs rounded-sm gap-1.5",
-      sm: "h-8 px-3 text-xs rounded-sm gap-1.5",
-      md: "h-9 px-4 text-sm rounded-sm gap-2",
-      lg: "h-10 px-5 text-sm rounded-sm gap-2",
-      icon: "h-8 w-8 rounded-sm p-0 justify-center",
+      xs: "h-7 px-2.5 text-xs rounded-[3px] gap-1.5",
+      sm: "h-8 px-3 text-xs rounded-[3px] gap-1.5",
+      md: "h-9 px-4 text-sm rounded-[3px] gap-2",
+      lg: "h-10 px-5 text-sm rounded-[3px] gap-2",
+      icon: "h-8 w-8 rounded-[3px] p-0 justify-center",
     };
 
     return (
@@ -44,7 +44,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex items-center justify-center rounded-lg font-medium transition-all duration-150 hover:-translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 disabled:opacity-40 disabled:pointer-events-none select-none",
+          "inline-flex items-center justify-center rounded-[3px] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ECECEF]/60 disabled:opacity-40 disabled:pointer-events-none select-none",
           variants[variant],
           sizes[size],
           className
@@ -63,7 +63,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-xl bg-zinc-950/80 backdrop-blur-sm border border-slate-500/35 text-[#F4F4F5] shadow-lg shadow-black/20",
+        "rounded-[3px] bg-[#141418] border border-[#292932] text-[#ECECEF]",
         className
       )}
       {...props}
@@ -79,9 +79,9 @@ export function Badge({
   variant?: "default" | "outline" | "danger" | "warning" | "success" | "purple";
 }) {
   const styles = {
-    default: "bg-slate-500/10 text-[#D4D4D8] border-slate-400/30",
-    outline: "bg-transparent text-[#8E8E9E] border-[#22222A]",
-    danger: "bg-red-600/10 text-red-400 border-red-600/30",
+    default: "bg-[#1B1B21] text-[#ECECEF] border-[#292932]",
+    outline: "bg-transparent text-[#9A9AA6] border-[#292932]",
+    danger: "bg-[#991B1B]/15 text-red-400 border-red-800/50",
     warning: "bg-amber-500/10 text-amber-300 border-amber-500/30",
     success: "bg-emerald-600/10 text-emerald-400 border-emerald-600/30",
     purple: "bg-purple-600/10 text-purple-300 border-purple-600/30",
@@ -89,7 +89,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium tracking-normal",
+        "inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider",
         styles[variant],
         className
       )}
@@ -371,13 +371,13 @@ export const Select = React.forwardRef<
           onClick?.(event as unknown as React.MouseEvent<HTMLSelectElement>);
         }}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-3 rounded-lg border border-slate-600/60 bg-[#1B202E] px-3 text-left text-sm text-[#F4F4F5] shadow-sm transition-colors hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-9 w-full items-center justify-between gap-3 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-3 text-left text-sm text-[#ECECEF] transition-colors hover:border-[#3E3E4B] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ECECEF]/60 disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...triggerProps}
       >
         <span className="min-w-0 truncate">{selected?.props.children ?? "Selecione"}</span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+        <ChevronDown className="h-4 w-4 shrink-0 text-[#9A9AA6]" strokeWidth={1.5} />
       </button>
       {open &&
         typeof document !== "undefined" &&
@@ -393,7 +393,7 @@ export const Select = React.forwardRef<
               maxWidth: "min(320px, calc(100vw - 24px))",
               maxHeight: position.maxHeight,
             }}
-            className="fixed z-[110] overflow-y-auto overflow-x-hidden vera-dropdown-scroll rounded-xl border border-slate-600/70 bg-[#1B202E] p-1.5 text-[#F4F4F5] shadow-2xl"
+            className="fixed z-[110] overflow-y-auto overflow-x-hidden vera-dropdown-scroll rounded-[3px] border border-[#3E3E4B] bg-[#141418] p-1 text-[#ECECEF] shadow-2xl"
           >
             {options.map((option, index) => {
               const optionValue = String(option.props.value ?? "");
@@ -407,15 +407,15 @@ export const Select = React.forwardRef<
                   disabled={option.props.disabled}
                   onClick={() => choose(option)}
                   className={cn(
-                    "flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:bg-white/10 disabled:opacity-40",
-                    isSelected && "bg-indigo-500/15 text-indigo-100"
+                    "flex min-h-8 w-full items-center justify-between gap-3 rounded-[2px] px-3 py-1.5 text-left text-sm whitespace-nowrap transition-colors hover:bg-[#1B1B21] disabled:opacity-40",
+                    isSelected && "bg-[#22222A] text-[#ECECEF] font-medium"
                   )}
                 >
                   <span className="min-w-0 truncate whitespace-nowrap">
                     {option.props.children}
                   </span>
                   {isSelected && (
-                    <Check className="h-4 w-4 shrink-0 text-indigo-300" />
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[#ECECEF]" strokeWidth={1.5} />
                   )}
                 </button>
               );
@@ -467,27 +467,27 @@ export function Modal({
     >
       <div
         className={cn(
-          "w-full rounded-2xl bg-[#141824] border border-slate-700/60 shadow-2xl overflow-hidden flex flex-col animate-slide-up-fade",
+          "w-full rounded-[3px] bg-[#141418] border border-[#292932] shadow-2xl overflow-hidden flex flex-col",
           maxWidth,
           heightClass
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-700/60 bg-[#141824] px-5 py-4 shrink-0">
+        <div className="flex items-start justify-between gap-4 border-b border-[#292932] bg-[#141418] px-5 py-3.5 shrink-0">
           <div>
-            <h2 className="font-display text-base font-semibold tracking-tight text-[#F4F4F5]">
+            <h2 className="font-display text-sm font-bold uppercase tracking-[0.12em] text-[#ECECEF]">
               {title}
             </h2>
             {description && (
-              <p className="text-xs text-[#8E8E9E] mt-0.5">{description}</p>
+              <p className="text-xs text-[#9A9AA6] mt-0.5">{description}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-sm p-1 text-[#8E8E9E] hover:text-[#F4F4F5] hover:bg-[#16161C]"
+            className="rounded-[3px] p-1 text-[#9A9AA6] hover:text-[#ECECEF] hover:bg-[#1B1B21] transition-colors"
             aria-label="Fechar"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
         <div className={cn("flex-1 min-h-0 overflow-y-auto", !noPadding && "p-5")}>

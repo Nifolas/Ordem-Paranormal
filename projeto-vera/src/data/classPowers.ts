@@ -33,8 +33,6 @@ const RAW_CLASS_POWERS: RawClassPower[] = [
   { id: "tiro_certeiro", nome: "Tiro Certeiro", classe: "combatente", source: "livro_basico", prereq: "Pontaria", descricao: "Sem penalidade de disparo em combate corpo a corpo; soma AGI no dano de armas de disparo." },
   { id: "tiro_de_cobertura", nome: "Tiro de Cobertura", classe: "combatente", source: "livro_basico", prereq: "", peCost: 1, descricao: "Padrão e 1 PE dispara na direção de inimigo: ele faz Vontade (DT Agi) ou não sai do lugar; até próximo turno aliados têm +5 Defesa contra ele." },
   { id: "paranoia_defensiva", nome: "Paranoia Defensiva", classe: "combatente", source: "sobrevivendo_ao_horror", prereq: "", peCost: 2, descricao: "Gasta PE para receber +5 em um único teste de perícia feito até o fim da cena." },
-  { id: "guardiao_da_tropa", nome: "Guardião da Tropa", classe: "combatente", source: "arquivos_secretos", prereq: "Ataque Especial, Casca Grossa", peCost: 2, descricao: "Reação e 2 PE para sofrer ataque/habilidade de alvo único destinado a aliado adjacente; se não vencer Defesa/resistir, recupera 1 SAN." },
-  { id: "vitalidade_sofrida", nome: "Vitalidade Sofrida", classe: "combatente", source: "arquivos_secretos", prereq: "Ataque Especial", descricao: "Muda sua base de PV de Combatente para 24 + VIG iniciais e +6 + VIG por aumento de NEX (retroativo)." },
   { id: "transcender_comb", nome: "Transcender", classe: "combatente", source: "livro_basico", prereq: "", descricao: "Recebe 1 Poder Paranormal à escolha (não ganha SAN deste aumento de NEX)." },
 
   // ESPECIALISTA (16)
@@ -53,7 +51,6 @@ const RAW_CLASS_POWERS: RawClassPower[] = [
   { id: "primeira_impressao", nome: "Primeira Impressão", classe: "especialista", source: "livro_basico", prereq: "", descricao: "+2d20 no primeiro teste de Diplomacia, Enganação, Intimidação ou Intuição na cena." },
   { id: "rapido_no_gatilho", nome: "Rápido no Gatilho", classe: "especialista", source: "livro_basico", prereq: "AGI 3", peCost: 2, descricao: "1x/rodada com arma de fogo, gasta 2 PE para fazer 1 ataque extra." },
   { id: "acolher_o_terror", nome: "Acolher o Terror", classe: "especialista", source: "sobrevivendo_ao_horror", prereq: "", descricao: "Pode se entregar para o medo uma vez adicional por sessão de jogo." },
-  { id: "doutor_em_emergencias", nome: "Doutor em Emergências", classe: "especialista", source: "sobrevivendo_ao_horror", prereq: "Medicina", descricao: "Potencializa medicamentos aplicados em campo (ex.: Anti-inflamatório concede 2d8+2 PV temporários)." },
   { id: "transcender_esp", nome: "Transcender", classe: "especialista", source: "livro_basico", prereq: "", descricao: "Recebe 1 Poder Paranormal à escolha (não ganha SAN deste aumento de NEX)." },
 
   // OCULTISTA (17)
@@ -71,10 +68,7 @@ const RAW_CLASS_POWERS: RawClassPower[] = [
   { id: "ritual_potente", nome: "Ritual Potente", classe: "ocultista", source: "livro_basico", prereq: "INT 2", descricao: "Soma seu Intelecto nas rolagens de dano ou cura de seus rituais." },
   { id: "ritual_predileto", nome: "Ritual Predileto", classe: "ocultista", source: "livro_basico", prereq: "", descricao: "Escolhe 1 ritual conhecido; seu custo em PE é reduzido em -1 PE (cumulativo com outras reduções)." },
   { id: "tatuagem_ritualistica", nome: "Tatuagem Ritualística", classe: "ocultista", source: "livro_basico", prereq: "", descricao: "Símbolos tatuados reduzem em -1 PE o custo de rituais de alcance pessoal que tenham você como alvo." },
-  { id: "explorador_da_nevoa", nome: "Explorador da Névoa", classe: "ocultista", source: "arquivos_secretos", prereq: "", peCost: 2, descricao: "1x/cena gasta 2 PE para identificar estado da Membrana; se Danificada ou pior, perde 1 SAN e reduz custo de todos os rituais em -1 PE na cena." },
-  { id: "terrores_noturnos", nome: "Terrores Noturnos", classe: "ocultista", source: "arquivos_secretos", prereq: "", descricao: "Ao dormir rola 1d100: <=50 descanso precário e perde 1d4 SAN, mas ganha uso único de 1 ritual ou poder paranormal até o próximo interlúdio." },
   { id: "dominar_habilidade_ritualistica", nome: "Dominar Habilidade Ritualística", classe: "ocultista", source: "arquivos_secretos", prereq: "INT 3, Ocultismo, conjurar rituais", descricao: "Aprende uma habilidade de qualquer trilha de Ocultista (respeitando NEX e dependências). Pode ser escolhido até 3 vezes." },
-  { id: "saude_sobrenatural", nome: "Saúde Sobrenatural", classe: "ocultista", source: "arquivos_secretos", prereq: "", peCost: 3, descricao: "1x/cena, ação de movimento e 3 PE recebe PV temporários iguais a PRE x 10." },
   { id: "transcender_ocu", nome: "Transcender", classe: "ocultista", source: "livro_basico", prereq: "", descricao: "Recebe 1 Poder Paranormal à escolha (não ganha SAN deste aumento de NEX)." },
 ];
 

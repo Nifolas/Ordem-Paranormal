@@ -42,6 +42,7 @@ import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { CLASS_VISUALS, ELEMENT_VISUALS } from "@/lib/ui-icons";
 import {
   ElementSymbol,
+  ElementWatermark,
   GeneralSymbol,
 } from "@/components/ui/ElementSymbol";
 import { TermTooltip } from "@/components/ui/TermTooltip";
@@ -637,11 +638,11 @@ export function AbilitiesCatalogModal({
           </form>
         ) : (
           /* 2-Column Master-Detail Browser */
-          <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-slate-700/60 overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#292932] overflow-hidden">
             {/* Left Power List */}
-            <div className="w-full md:w-[340px] lg:w-[370px] shrink-0 overflow-y-auto overflow-x-hidden p-3 space-y-2 bg-[#141824]">
+            <div className="w-full md:w-[340px] lg:w-[370px] shrink-0 overflow-y-auto overflow-x-hidden p-3 space-y-1.5 bg-[#141418]">
               {filteredList.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-700/60 bg-[#1B2030] p-8 text-center text-xs text-slate-400">
+                <div className="rounded-[3px] border border-dashed border-[#292932] bg-[#1B1B21] p-8 text-center text-xs text-[#9A9AA6]">
                   Nenhum poder encontrado para os filtros aplicados.
                 </div>
               ) : (
@@ -660,42 +661,32 @@ export function AbilitiesCatalogModal({
                       type="button"
                       onClick={() => setSelectedPowerId(pw.id)}
                       className={cn(
-                        "group relative flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all overflow-hidden",
+                        "group relative flex w-full items-center gap-2.5 rounded-[3px] border border-l-2 px-3 py-2.5 text-left transition-colors overflow-hidden",
+                        elStyle ? elStyle.borderLeft : "border-l-[#3E3E4B]",
                         active
-                          ? "bg-[#232A3E] border-indigo-400/70 shadow-md"
-                          : "bg-[#1B2030] border-slate-700/50 hover:border-slate-500/80 hover:bg-[#202638]"
+                          ? "bg-[#22222A] border-[#ECECEF]"
+                          : "bg-[#1B1B21] border-[#292932] hover:border-[#3E3E4B] hover:bg-[#1F1F27]"
                       )}
                     >
-                      {active && (
-                        <span
-                          className={cn(
-                            "absolute inset-y-0 left-0 w-1 rounded-l-xl",
-                            elStyle ? elStyle.dot : "bg-indigo-400"
-                          )}
+                      {pw.element && (
+                        <ElementSymbol
+                          element={pw.element}
+                          colored
+                          className="h-4 w-4 shrink-0"
                         />
                       )}
-
-                      {/* Left Thematic Icon */}
-                      <div
-                        className={cn(
-                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
-                          getPowerIconBoxCls(pw)
-                        )}
-                      >
-                        {renderPowerIcon(pw, "sm")}
-                      </div>
 
                       {/* Center Title + Subtitle */}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="truncate text-sm font-semibold text-slate-100 leading-tight">
+                          <span className="truncate text-sm font-semibold text-[#ECECEF] leading-tight">
                             {pw.name}
                           </span>
                           {hasIt && (
-                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" strokeWidth={1.5} />
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400 leading-none">
+                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#9A9AA6] leading-none">
                           <span className="truncate">
                             {SOURCE_LABELS[pw.source]}
                           </span>
@@ -703,22 +694,22 @@ export function AbilitiesCatalogModal({
                           {pw.prerequisites && (
                             <span
                               className={cn(
-                                "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold",
+                                "inline-flex items-center gap-0.5 rounded-[2px] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase",
                                 req.met
-                                  ? "bg-emerald-500/15 text-emerald-300"
-                                  : "bg-amber-500/15 text-amber-300"
+                                  ? "bg-emerald-950/60 text-emerald-300 border border-emerald-800/50"
+                                  : "bg-amber-950/60 text-amber-300 border border-amber-800/50"
                               )}
                             >
-                              {req.met ? "✓ Cumpre" : `⚠ Requer`}
+                              {req.met ? "✓ Cumpre" : "⚠ Requer"}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Right Cost Pill */}
+                      {/* Right Cost Stamp */}
                       <span
                         className={cn(
-                          "shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold",
+                          "shrink-0 rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
                           costPill.cls
                         )}
                       >
@@ -731,61 +722,43 @@ export function AbilitiesCatalogModal({
             </div>
 
             {/* Right Detail Panel */}
-            <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[#141824] overflow-hidden">
+            <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[#141418] overflow-hidden">
               {selectedPower ? (
                 <>
                   <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5 sm:p-6 space-y-5">
-                    {/* Header Banner */}
-                    <div
-                      className="relative flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-2xl border border-slate-700/60 bg-[#1B2030] p-5 overflow-hidden"
-                      style={{
-                        backgroundImage: selectedPower.element
-                          ? ELEMENT_BANNER_GLOW[selectedPower.element]
-                          : "radial-gradient(circle at 14% 50%, rgba(99, 102, 241, 0.18), transparent 64%)",
-                      }}
-                    >
-                      {/* Discreet Transcendence watermark for paranormal powers */}
-                      {selectedPower.category === "paranormal" && (
+                    {/* Header Banner (Dossiê Técnico) */}
+                    <div className="relative overflow-hidden rounded-[3px] border border-[#292932] bg-[#1B1B21] p-5">
+                      {selectedPower.element ? (
+                        <ElementWatermark
+                          element={selectedPower.element}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 h-24 w-24 opacity-[0.14]"
+                        />
+                      ) : selectedPower.category === "paranormal" ? (
                         <div className="pointer-events-none absolute -right-4 -bottom-4 opacity-[0.07]">
                           <GeneralSymbol
                             name="transcendencia"
-                            className="h-32 w-32"
+                            className="h-28 w-28"
                           />
                         </div>
-                      )}
+                      ) : null}
 
-                      <div
-                        className={cn(
-                          "relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border shadow-inner",
-                          getPowerIconBoxCls(selectedPower)
-                        )}
-                      >
-                        {renderPowerIcon(selectedPower, "lg")}
-                      </div>
-
-                      <div className="relative z-10 min-w-0 flex-1 space-y-2">
+                      <div className="relative z-10 min-w-0 space-y-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                          <span className="inline-flex items-center rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
                             {SOURCE_LABELS[selectedPower.source]}
                           </span>
                           {selectedPower.classId && (
-                            <span className="inline-flex items-center rounded-full border border-slate-600/70 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium capitalize text-slate-200">
+                            <span className="inline-flex items-center rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#ECECEF]">
                               {selectedPower.classId}
                             </span>
                           )}
                           {selectedPower.element && (
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase",
+                                "inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
                                 ELEMENT_STYLES[selectedPower.element].badge
                               )}
                             >
-                              <span
-                                className={cn(
-                                  "h-1.5 w-1.5 rounded-full",
-                                  ELEMENT_STYLES[selectedPower.element].dot
-                                )}
-                              />
                               {selectedPower.element}
                             </span>
                           )}
@@ -794,7 +767,7 @@ export function AbilitiesCatalogModal({
                             return (
                               <span
                                 className={cn(
-                                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold",
+                                  "inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase",
                                   costPill.cls
                                 )}
                               >

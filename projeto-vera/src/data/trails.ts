@@ -316,18 +316,6 @@ const RAW_TRAILS: RawTrail[] = [
       { marco: "99%", nome: "Tornamo-nos Um", peCost: 6, descricao: "Recebe poder supremo do elemento de sua afinidade (ex.: Sangue gasta 6 PE para curar 50 PV e mudar perícias de FOR/VIG/Intimidação para +35)." },
     ],
   },
-  {
-    id: "criptologista_do_oculto",
-    nome: "Criptologista do Oculto",
-    classe: "ocultista",
-    source: "arquivos_secretos",
-    habilidades: [
-      { marco: "10%", nome: "Método Intuitivo", descricao: "Recebe Criar Selo (se já tiver, dobra o limite máximo). Cria 2 selos por interlúdio (+1 selo por cada habilidade seguinte desta trilha)." },
-      { marco: "40%", nome: "Decifrar Sigilos", descricao: "Facilita ativação de selos paranormais e compreensão de símbolos ritualísticos em campo." },
-      { marco: "65%", nome: "Reproduzir Maldição", peCost: 3, descricao: "Ação de interlúdio e 3 PE memoriza maldição vista e aplica a um item (Ocultismo DT 10 + 5/cat; perde 1d8+1 SAN ou 2d8+2 na falha)." },
-      { marco: "99%", nome: "Maldição Suprema", descricao: "Ao usar Reproduzir Maldição, considera o item 3 categorias efetivas abaixo para aplicar múltiplas maldições até Cat IV." },
-    ],
-  },
 
   // SOBREVIVENTE — SOBREVIVENDO AO HORROR (3)
   {
