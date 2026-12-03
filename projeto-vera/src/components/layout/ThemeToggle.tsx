@@ -1,55 +1,226 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
-import { Button } from "@/components/ui/primitives";
-
-type VeraTheme = "graphite" | "paper";
-
-function applyThemeToDocument(next: VeraTheme) {
-  const root = document.documentElement;
-  root.dataset.theme = next;
-  root.classList.toggle("dark", next === "graphite");
-  root.classList.toggle("light", next === "paper");
-}
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, ChevronDown, Moon, Sparkles, Sun } from "lucide-react";
+import {
+  useTheme,
+  VERA_THEMES,
+  type VeraThemeId,
+} from "@/components/providers/ThemeProvider";
+import { ElementSymbol } from "@/components/ui/ElementSymbol";
+import { cn } from "@/lib/utils";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<VeraTheme>("graphite");
+  const { theme, setTheme, bgAnimations, toggleBgAnimations, currentMeta } =
+    useTheme();
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("vera-theme");
-    const initial: VeraTheme = saved === "paper" ? "paper" : "graphite";
-    applyThemeToDocument(initial);
-    setTheme(initial);
-  }, []);
+    if (!open) return;
 
-  const toggle = () => {
-    const next: VeraTheme = theme === "graphite" ? "paper" : "graphite";
-    applyThemeToDocument(next);
-    window.localStorage.setItem("vera-theme", next);
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setPos({
+        top: rect.bottom + 6,
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
+    };
+
+    updatePosition();
+
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        menuRef.current?.contains(target) ||
+        triggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  const handleSelect = (next: VeraThemeId) => {
     setTheme(next);
   };
 
-  const nextLabel = theme === "graphite" ? "Modo claro" : "Modo grafite";
-  const Icon = theme === "graphite" ? Sun : Moon;
-
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={toggle}
-      title={`Alternar para ${nextLabel}`}
-      aria-label={`Alternar para ${nextLabel}`}
-      aria-pressed={theme === "paper"}
-      className="text-xs text-[#9A9AA6] hover:text-[#ECECEF]"
-    >
-      <Icon
-        className="h-4 w-4 text-amber-600 dark:text-amber-300"
-        strokeWidth={1.5}
-      />
-      <span className="hidden lg:inline">
-        {theme === "graphite" ? "Grafite" : "Claro"}
-      </span>
-    </Button>
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        title={`Tema atual: ${currentMeta.label}`}
+        className={cn(
+          "inline-flex h-8 items-center gap-1.5 rounded-[3px] border px-2.5 text-xs font-medium transition-colors",
+          open
+            ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
+            : "border-[#292932] bg-[#141418] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
+        )}
+      >
+        {currentMeta.element ? (
+          <ElementSymbol
+            element={currentMeta.element}
+            colored
+            className="h-3.5 w-3.5 shrink-0"
+          />
+        ) : theme === "claro" ? (
+          <Sun className="h-3.5 w-3.5 shrink-0 text-amber-500" strokeWidth={1.75} />
+        ) : (
+          <Moon className="h-3.5 w-3.5 shrink-0 text-[#9A9AA6]" strokeWidth={1.75} />
+        )}
+        <span className="hidden lg:inline text-[#ECECEF]">
+          {currentMeta.shortLabel}
+        </span>
+        <ChevronDown
+          className={cn(
+            "h-3 w-3 text-[#6E6E7A] transition-transform",
+            open && "rotate-180"
+          )}
+          strokeWidth={1.5}
+        />
+      </button>
+
+      {open &&
+        pos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{
+              position: "fixed",
+              top: `${pos.top}px`,
+              right: `${pos.right}px`,
+            }}
+            className="z-[100] w-64 rounded-[3px] border border-[#292932] bg-[#141418] p-1.5 shadow-2xl shadow-black/60"
+          >
+            <div className="border-b border-[#292932] px-2.5 py-1.5">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A9AA6]">
+                Tema Elemental
+              </p>
+            </div>
+
+            <div className="py-1 space-y-0.5">
+              {VERA_THEMES.map((item) => {
+                const active = theme === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    onClick={() => handleSelect(item.id)}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-2 rounded-[2px] border px-2.5 py-1.5 text-left transition-colors",
+                      active
+                        ? "border-[#3E3E4B] bg-[#1B1B21] text-[#ECECEF]"
+                        : "border-transparent text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
+                    )}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] border border-[#292932] bg-[#0D0D10]">
+                        {item.element ? (
+                          <ElementSymbol
+                            element={item.element}
+                            colored
+                            className="h-3.5 w-3.5"
+                          />
+                        ) : item.id === "claro" ? (
+                          <Sun
+                            className="h-3.5 w-3.5 text-amber-500"
+                            strokeWidth={1.75}
+                          />
+                        ) : (
+                          <Moon
+                            className="h-3.5 w-3.5 text-[#ECECEF]"
+                            strokeWidth={1.75}
+                          />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <span className="block truncate text-xs font-medium text-[#ECECEF]">
+                          {item.label}
+                        </span>
+                        <span className="block truncate font-mono text-[10px] text-[#6E6E7A]">
+                          {item.subtitle}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        className="h-2 w-2 rounded-full border border-[#292932]"
+                        style={{ backgroundColor: item.swatch }}
+                      />
+                      {active && (
+                        <Check
+                          className="h-3.5 w-3.5 text-[#ECECEF]"
+                          strokeWidth={2}
+                        />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="border-t border-[#292932] pt-1.5 mt-1 px-2 py-1">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={bgAnimations}
+                onClick={toggleBgAnimations}
+                className="flex w-full items-center justify-between gap-2 rounded-[2px] px-1 py-1 text-left transition-colors hover:bg-[#1B1B21]"
+              >
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
+                  <Sparkles className="h-3 w-3" strokeWidth={1.5} />
+                  Animações de fundo
+                </span>
+                <span
+                  className={cn(
+                    "relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors",
+                    bgAnimations
+                      ? "border-[#ECECEF] bg-[#ECECEF]"
+                      : "border-[#3E3E4B] bg-[#0D0D10]"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "inline-block h-2.5 w-2.5 rounded-full transition-transform",
+                      bgAnimations
+                        ? "translate-x-3.5 bg-[#0D0D10]"
+                        : "translate-x-0.5 bg-[#6E6E7A]"
+                    )}
+                  />
+                </span>
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

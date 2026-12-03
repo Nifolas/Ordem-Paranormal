@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { SigilText } from "@/components/ui/SigilText";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -536,7 +537,7 @@ export default function CompendioHubPage() {
               Paranormal RPG
             </span>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-50">
-              Compêndio V.E.R.A.
+              <SigilText text="Compêndio V.E.R.A." />
             </h1>
             <p className="text-sm text-zinc-400 max-w-2xl">
               Explore todas as regras, origens, classes, poderes, rituais,

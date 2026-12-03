@@ -1131,7 +1131,7 @@ export function RightTabsColumn({
       {/* Architectural Tabs Header */}
       <div
         className={cn(
-          "items-center justify-between gap-2 border-b border-white/10 bg-[#0C0C10]/90 px-3 pt-1",
+          "vera-sheet-tabs items-center justify-between gap-2 border-b border-white/10 bg-[#0C0C10]/90 px-3 pt-1",
           hideHeaderOnMobile ? "hidden xl:flex" : "flex"
         )}
       >
@@ -1146,9 +1146,9 @@ export function RightTabsColumn({
                 aria-selected={active}
                 onClick={() => setActiveTab(t.id)}
                 className={cn(
-                  "flex items-center gap-1.5 whitespace-nowrap rounded-t-lg border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+                  "vera-sheet-tab flex items-center gap-1.5 whitespace-nowrap rounded-t-lg border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "border-indigo-300 bg-indigo-400/10 text-zinc-50"
+                    ? "vera-sheet-tab-active border-indigo-300 bg-indigo-400/10 text-zinc-50"
                     : "border-transparent text-[#8E8E9E] hover:bg-white/5 hover:text-[#D4D4D8]"
                 )}
               >
@@ -1157,7 +1157,7 @@ export function RightTabsColumn({
                 {t.count !== undefined && (
                   <span
                     className={cn(
-                      "rounded-sm px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
+                      "vera-sheet-tab-count rounded-sm px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
                       active
                         ? "bg-[#1C1C24] text-[#F4F4F5]"
                         : "bg-[#141419] text-[#6E6E7E]"

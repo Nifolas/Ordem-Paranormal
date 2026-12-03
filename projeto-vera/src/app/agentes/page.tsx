@@ -34,6 +34,7 @@ import {
   parseImportedBackup,
 } from "@/services/storage";
 import { cn, ELEMENT_STYLES } from "@/lib/utils";
+import { SigilText } from "@/components/ui/SigilText";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
 
 export default function AgentesPage() {
@@ -164,7 +165,7 @@ export default function AgentesPage() {
             01 // ORDO REALITAS · REGISTROS ATIVOS
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
-            Meus Agentes
+            <SigilText text="Meus Agentes" />
           </h1>
         </div>
         <Card className="p-10 text-center border-[#292932] bg-[#141418]">
@@ -267,7 +268,7 @@ export default function AgentesPage() {
             01 // ORDO REALITAS · REGISTROS ATIVOS
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
-            Meus Agentes
+            <SigilText text="Meus Agentes" />
           </h1>
         </div>
 

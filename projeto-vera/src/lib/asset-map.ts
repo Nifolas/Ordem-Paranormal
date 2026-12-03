@@ -8,6 +8,54 @@ export const BOOK_COVERS = {
 
 export type BookCoverKey = keyof typeof BOOK_COVERS;
 
+export type ElementalThemeExtraKey =
+  | "conhecimento"
+  | "morte"
+  | "sangue"
+  | "energia"
+  | "medo";
+
+/**
+ * Símbolos icônicos secundários por entidade/Relíquia para o fundo dos Temas Elementais.
+ * Quando `hasLocalPng` é true, renderiza via CSS mask-image; quando false, usa fallback SVG
+ * fiel em `ThemeIconicSymbol.tsx` sem disparar erro 404 no console.
+ */
+export const ELEMENTAL_EXTRA_SYMBOLS: Record<
+  ElementalThemeExtraKey,
+  { label: string; pngPath: string; targetDropPath: string; hasLocalPng: boolean }
+> = {
+  conhecimento: {
+    label: "Máscara do Desespero",
+    pngPath: "/symbols/temas/mascara-desespero.png",
+    targetDropPath: "public/symbols/temas/mascara-desespero.png",
+    hasLocalPng: false,
+  },
+  morte: {
+    label: "Santo Berço",
+    pngPath: "/symbols/geral/santo-berco.webp",
+    targetDropPath: "public/symbols/geral/santo-berco.webp",
+    hasLocalPng: true,
+  },
+  sangue: {
+    label: "Símbolo do Pacto",
+    pngPath: "/symbols/temas/pacto.png",
+    targetDropPath: "public/symbols/temas/pacto.png",
+    hasLocalPng: false,
+  },
+  energia: {
+    label: "Símbolo do Anfitrião",
+    pngPath: "/symbols/temas/anfitriao.png",
+    targetDropPath: "public/symbols/temas/anfitriao.png",
+    hasLocalPng: false,
+  },
+  medo: {
+    label: "Símbolo de Transcender",
+    pngPath: "/symbols/geral/transcendencia.png",
+    targetDropPath: "public/symbols/temas/transcender.png",
+    hasLocalPng: true,
+  },
+};
+
 export const CREATURE_IMAGE_MAP: Record<string, string> = {
   "arte-bicho-papao-livro-de-regras": "/creatures/conhecimento/arte-bicho-papao-livro-de-regras.png",
   "bicho-papao-livro-de-regras": "/creatures/conhecimento/arte-bicho-papao-livro-de-regras.png",

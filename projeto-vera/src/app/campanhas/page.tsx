@@ -30,6 +30,7 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 import { GeneralSymbol } from "@/components/ui/ElementSymbol";
+import { SigilText } from "@/components/ui/SigilText";
 
 export default function CampanhasPage() {
   const router = useRouter();
@@ -124,7 +125,7 @@ export default function CampanhasPage() {
             Operações · Escudo do Mestre
           </p>
           <h1 className="inline-flex items-center gap-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
-            Campanhas <GeneralSymbol name="calamidade" className="h-7 w-7 opacity-70" />
+            <SigilText text="Campanhas" /> <GeneralSymbol name="calamidade" className="h-7 w-7 opacity-70" />
           </h1>
         </div>
         <Card className="p-10 text-center border-[#292932] bg-[#141418]">
@@ -225,7 +226,7 @@ export default function CampanhasPage() {
             Operações · Escudo do Mestre
           </p>
           <h1 className="inline-flex items-center gap-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1">
-            Campanhas <GeneralSymbol name="calamidade" className="h-7 w-7 opacity-70" />
+            <SigilText text="Campanhas" /> <GeneralSymbol name="calamidade" className="h-7 w-7 opacity-70" />
           </h1>
         </div>
         <div className="flex items-center gap-2">

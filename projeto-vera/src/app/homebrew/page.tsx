@@ -28,6 +28,7 @@ import type {
   SkillKey,
 } from "@/types/ordem";
 import { ITEM_CATEGORY_META } from "@/data/equipment";
+import { SigilText } from "@/components/ui/SigilText";
 import {
   Badge,
   Button,
@@ -208,7 +209,7 @@ export default function HomebrewPage() {
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F5] mt-1 flex items-center gap-2.5">
             <FlaskConical className="h-5 w-5 text-[#A1A1AA]" />
-            Homebrew Customizado
+            <SigilText text="Homebrew Customizado" />
           </h1>
           <p className="text-xs text-[#8E8E9E] mt-1">
             Crie, exporte e importe Origens, Trilhas, Poderes, Rituais, Equipamentos e Ameaças integrados à ficha.

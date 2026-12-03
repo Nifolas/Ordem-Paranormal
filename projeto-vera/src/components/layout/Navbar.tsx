@@ -23,6 +23,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { BeginnerGuideModal } from "@/components/guide/BeginnerGuideModal";
 import { Button } from "@/components/ui/primitives";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { SigilText } from "@/components/ui/SigilText";
 import { useAuth } from "@/components/providers/AuthProvider";
 
 const NAV_ITEMS = [
@@ -125,7 +126,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#292932] bg-[#0D0D10]/95 backdrop-blur-md">
+      <header className="vera-navbar-rim sticky top-0 z-40 border-b border-[#292932] bg-[#0D0D10]/85 backdrop-blur-xl transition-all duration-200">
         <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-8 h-full">
             <Link
@@ -136,9 +137,9 @@ export function Navbar() {
               <div className="leading-none">
                 <div className="flex items-center gap-1.5">
                   <span className="font-display text-sm font-bold tracking-[0.22em] text-[#ECECEF]">
-                    V.E.R.A.
+                    <SigilText text="V.E.R.A." />
                   </span>
-                  <span className="rounded-[2px] border border-[#292932] bg-[#141418] px-1 py-0.5 font-mono text-[9px] leading-none font-medium tracking-wider text-[#9A9AA6]">
+                  <span className="vera-accent-tag rounded-[2px] border border-[#292932] bg-[#141418] px-1 py-0.5 font-mono text-[9px] leading-none font-medium tracking-wider text-[#9A9AA6]">
                     v1.2
                   </span>
                 </div>
@@ -157,6 +158,7 @@ export function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    data-active={active ? "true" : undefined}
                     className={cn(
                       "relative flex h-full items-center gap-2 px-3.5 text-xs font-medium tracking-wide transition-colors",
                       active

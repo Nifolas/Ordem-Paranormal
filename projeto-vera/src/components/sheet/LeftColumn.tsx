@@ -150,11 +150,24 @@ function VitalStackBar({
   }, [popoverOpen]);
 
   const hasTemp = (temp ?? 0) > 0;
+  const vitalVariantClass =
+    glossaryTerm === "PV"
+      ? "vera-vital-pv"
+      : glossaryTerm === "SAN"
+      ? "vera-vital-san"
+      : glossaryTerm === "PE"
+      ? "vera-vital-pe"
+      : glossaryTerm === "PD"
+      ? "vera-vital-pd"
+      : "";
 
   return (
     <div
       ref={popoverRef}
-      className="relative rounded-lg border border-white/10 bg-[#0C0C10]/95 px-3.5 py-2.5 space-y-2"
+      className={cn(
+        "vera-vital-card relative rounded-lg border border-white/10 bg-[#0C0C10]/95 px-3.5 py-2.5 space-y-2",
+        vitalVariantClass
+      )}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -235,7 +248,7 @@ function VitalStackBar({
         </div>
       </div>
 
-      <div className="h-2.5 w-full rounded-full bg-zinc-900 overflow-hidden">
+      <div className="vera-vital-track h-2.5 w-full rounded-full bg-zinc-900 overflow-hidden">
         <div
           className={cn(
             "h-full rounded-full transition-all duration-200",

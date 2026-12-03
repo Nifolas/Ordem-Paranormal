@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+html[data-theme="ordem"] {
   --bg-base: #0d0d10;
   --bg-panel: #141418;
   --bg-elevated: #1b1b21;
@@ -13,9 +14,15 @@
   --text-primary: #ececef;
   --text-body: #9a9aa6;
   --text-muted: #6e6e7a;
+  --accent-primary: #ececef;
   --btn-primary-bg: #ececef;
   --btn-primary-hover: #ffffff;
   --btn-primary-text: #0d0d10;
+  --focus-ring: #ececef;
+  --selection-bg: #ececef;
+  --selection-text: #0d0d10;
+  --scrollbar-thumb: rgba(148, 163, 184, 0.25);
+  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.45);
   --diagram-line: rgba(236, 236, 239, 0.16);
   --diagram-line-strong: rgba(236, 236, 239, 0.34);
   --element-sangue: #c81e1e;
@@ -27,6 +34,11 @@
 
 * {
   border-color: var(--border-hairline);
+}
+
+::selection {
+  background-color: var(--selection-bg);
+  color: var(--selection-text);
 }
 
 html,
@@ -43,9 +55,14 @@ body {
 
 .vera-theme-dark-image { display: block; }
 .vera-theme-light-image { display: none; }
+html[data-theme="claro"] .vera-theme-dark-image,
 html[data-theme="paper"] .vera-theme-dark-image { display: none; }
+html[data-theme="claro"] .vera-theme-light-image,
 html[data-theme="paper"] .vera-theme-light-image { display: block; }
 
+/* ===================== TEMA CLARO (DOSSIÊ PAPEL) ===================== */
+html[data-theme="claro"],
+html[data-theme="claro"] body,
 html[data-theme="paper"],
 html[data-theme="paper"] body {
   color-scheme: light;
@@ -59,11 +76,162 @@ html[data-theme="paper"] body {
   --text-primary: #14161c;
   --text-body: #3e434f;
   --text-muted: #666d7c;
+  --accent-primary: #18181b;
   --btn-primary-bg: #18181b;
   --btn-primary-hover: #27272a;
   --btn-primary-text: #ffffff;
+  --focus-ring: #18181b;
+  --selection-bg: #18181b;
+  --selection-text: #ffffff;
+  --scrollbar-thumb: rgba(100, 116, 139, 0.3);
+  --scrollbar-thumb-hover: rgba(100, 116, 139, 0.5);
   --diagram-line: rgba(39, 39, 42, 0.22);
   --diagram-line-strong: rgba(39, 39, 42, 0.42);
+}
+
+/* ===================== TEMA SANGUE ===================== */
+html[data-theme="sangue"],
+html[data-theme="sangue"] body {
+  color-scheme: dark;
+  --theme-rgb: 239, 68, 68;
+  --bg-base: #0c0406;
+  --bg-panel: #17090c;
+  --bg-panel-glass: rgba(23, 9, 12, 0.74);
+  --bg-elevated: #220e12;
+  --bg-elevated-hover: #2e1319;
+  --bg-input: #1d0c10;
+  --border-hairline: #3d1920;
+  --border-hover: #7f2533;
+  --text-primary: #f7eef0;
+  --text-body: #b8949b;
+  --text-muted: #8a646c;
+  --accent-primary: #ef4444;
+  --btn-primary-bg: #dc2626;
+  --btn-primary-hover: #ef4444;
+  --btn-primary-text: #fff5f5;
+  --focus-ring: #ef4444;
+  --selection-bg: #dc2626;
+  --selection-text: #fff5f5;
+  --scrollbar-thumb: rgba(220, 38, 38, 0.4);
+  --scrollbar-thumb-hover: rgba(239, 68, 68, 0.65);
+  --diagram-line: rgba(239, 68, 68, 0.24);
+  --diagram-line-strong: rgba(239, 68, 68, 0.5);
+}
+
+/* ===================== TEMA MORTE (LODO + ALTO CONTRASTE OSSO) ===================== */
+html[data-theme="morte"],
+html[data-theme="morte"] body {
+  color-scheme: dark;
+  --theme-rgb: 244, 244, 245;
+  --bg-base: #030304;
+  --bg-panel: #0b0b0d;
+  --bg-panel-glass: rgba(11, 11, 13, 0.74);
+  --bg-elevated: #141418;
+  --bg-elevated-hover: #1e1e24;
+  --bg-input: #121216;
+  --border-hairline: #26262c;
+  --border-hover: #52525c;
+  --text-primary: #f4f4f5;
+  --text-body: #9e9ea7;
+  --text-muted: #6e6e78;
+  --accent-primary: #f4f4f5;
+  --btn-primary-bg: #e4e4e7;
+  --btn-primary-hover: #ffffff;
+  --btn-primary-text: #030304;
+  --focus-ring: #f4f4f5;
+  --selection-bg: #f4f4f5;
+  --selection-text: #030304;
+  --scrollbar-thumb: rgba(244, 244, 245, 0.28);
+  --scrollbar-thumb-hover: rgba(244, 244, 245, 0.52);
+  --diagram-line: rgba(244, 244, 245, 0.22);
+  --diagram-line-strong: rgba(244, 244, 245, 0.46);
+}
+
+/* ===================== TEMA CONHECIMENTO (PRETO PROFUNDO + OURO LUMINOSO) ===================== */
+html[data-theme="conhecimento"],
+html[data-theme="conhecimento"] body {
+  color-scheme: dark;
+  --theme-rgb: 250, 204, 21;
+  --bg-base: #070709;
+  --bg-panel: #101014;
+  --bg-panel-glass: rgba(15, 15, 19, 0.76);
+  --bg-elevated: #18181e;
+  --bg-elevated-hover: #22222b;
+  --bg-input: #15151b;
+  --border-hairline: #332c19;
+  --border-hover: #eab308;
+  --text-primary: #faf8f2;
+  --text-body: #ada698;
+  --text-muted: #7c7568;
+  --accent-primary: #facc15;
+  --btn-primary-bg: #eab308;
+  --btn-primary-hover: #facc15;
+  --btn-primary-text: #070709;
+  --focus-ring: #facc15;
+  --selection-bg: #eab308;
+  --selection-text: #070709;
+  --scrollbar-thumb: rgba(234, 179, 8, 0.38);
+  --scrollbar-thumb-hover: rgba(250, 204, 21, 0.65);
+  --diagram-line: rgba(234, 179, 8, 0.26);
+  --diagram-line-strong: rgba(250, 204, 21, 0.54);
+}
+
+/* ===================== TEMA ENERGIA (VIOLETA + NEON MUTÁVEL) ===================== */
+html[data-theme="energia"],
+html[data-theme="energia"] body {
+  color-scheme: dark;
+  --theme-rgb: 168, 85, 247;
+  --bg-base: #080510;
+  --bg-panel: #120c1e;
+  --bg-panel-glass: rgba(18, 12, 30, 0.74);
+  --bg-elevated: #1b122d;
+  --bg-elevated-hover: #271a40;
+  --bg-input: #171026;
+  --border-hairline: #352157;
+  --border-hover: #22d3ee;
+  --text-primary: #f4effb;
+  --text-body: #ab9cc4;
+  --text-muted: #7f6f9c;
+  --accent-primary: #c084fc;
+  --btn-primary-bg: #a855f7;
+  --btn-primary-hover: #c084fc;
+  --btn-primary-text: #080510;
+  --focus-ring: #22d3ee;
+  --selection-bg: #a855f7;
+  --selection-text: #ffffff;
+  --scrollbar-thumb: rgba(168, 85, 247, 0.42);
+  --scrollbar-thumb-hover: rgba(34, 211, 238, 0.65);
+  --diagram-line: rgba(168, 85, 247, 0.28);
+  --diagram-line-strong: rgba(34, 211, 238, 0.52);
+}
+
+/* ===================== TEMA MEDO (ARDÓSIA GÉLIDO + CIANO CINERÁRIA) ===================== */
+html[data-theme="medo"],
+html[data-theme="medo"] body {
+  color-scheme: dark;
+  --theme-rgb: 103, 232, 249;
+  --bg-base: #070d12;
+  --bg-panel: #0e161d;
+  --bg-panel-glass: rgba(13, 21, 28, 0.74);
+  --bg-elevated: #15212b;
+  --bg-elevated-hover: #1e2f3d;
+  --bg-input: #121c25;
+  --border-hairline: #233846;
+  --border-hover: #67e8f9;
+  --text-primary: #eef6f9;
+  --text-body: #94acb9;
+  --text-muted: #657e8e;
+  --accent-primary: #67e8f9;
+  --btn-primary-bg: #67e8f9;
+  --btn-primary-hover: #a5f3fc;
+  --btn-primary-text: #070d12;
+  --focus-ring: #67e8f9;
+  --selection-bg: #67e8f9;
+  --selection-text: #070d12;
+  --scrollbar-thumb: rgba(103, 232, 249, 0.34);
+  --scrollbar-thumb-hover: rgba(103, 232, 249, 0.6);
+  --diagram-line: rgba(103, 232, 249, 0.24);
+  --diagram-line-strong: rgba(203, 213, 225, 0.48);
 }
 
 /* Mapeamento global de superfícies (dossiê atual + legadas) para carvão neutro / claro.
@@ -135,14 +303,14 @@ textarea {
   background-color: var(--bg-input) !important;
 }
 
-/* Botões e selos primários (osso no escuro -> grafite escuro no claro) */
+/* Botões e selos primários (consomem --btn-primary-bg/hover/text em todos os 7 temas) */
 [class~="bg-[#ECECEF]"],
 [class~="bg-[#ececef]"] {
   background-color: var(--btn-primary-bg) !important;
 }
 
-html[data-theme="paper"] [class~="bg-[#ECECEF]"]:hover,
-html[data-theme="paper"] [class~="bg-[#ececef]"]:hover {
+[class~="bg-[#ECECEF]"]:hover,
+[class~="bg-[#ececef]"]:hover {
   background-color: var(--btn-primary-hover) !important;
 }
 
@@ -199,38 +367,46 @@ html[data-theme="paper"] [class~="bg-[#ececef]"]:hover {
   border-color: var(--border-hover) !important;
 }
 
-html[data-theme="paper"] [class~="border-[#ECECEF]"] {
-  border-color: var(--btn-primary-bg) !important;
+[class~="border-[#ECECEF]"],
+[class~="border-[#F4F4F5]"] {
+  border-color: var(--accent-primary) !important;
 }
 
-/* Hovers interativos no modo claro */
-html[data-theme="paper"] [class~="hover:bg-[#1B1B21]"]:hover,
-html[data-theme="paper"] [class~="hover:bg-[#191920]"]:hover,
-html[data-theme="paper"] [class~="hover:bg-[#22222A]"]:hover,
-html[data-theme="paper"] [class~="hover:bg-[#23232B]"]:hover {
+/* Hovers interativos adaptáveis a todos os temas */
+[class~="hover:bg-[#1B1B21]"]:hover,
+[class~="hover:bg-[#191920]"]:hover,
+[class~="hover:bg-[#22222A]"]:hover,
+[class~="hover:bg-[#23232B]"]:hover {
   background-color: var(--bg-elevated-hover) !important;
 }
 
-html[data-theme="paper"] [class~="hover:text-[#ECECEF]"]:hover {
+[class~="hover:text-[#ECECEF]"]:hover,
+[class~="hover:text-[#F4F4F5]"]:hover {
   color: var(--text-primary) !important;
 }
 
-html[data-theme="paper"] [class~="hover:border-[#3E3E4B]"]:hover,
-html[data-theme="paper"] [class~="hover:border-[#ECECEF]"]:hover {
+[class~="hover:border-[#3E3E4B]"]:hover,
+[class~="hover:border-[#ECECEF]"]:hover {
   border-color: var(--border-hover) !important;
 }
 
 /* Alertas e badges tintados no modo claro */
+html[data-theme="claro"] [class~="bg-red-950/30"],
+html[data-theme="claro"] [class~="bg-red-950/40"],
 html[data-theme="paper"] [class~="bg-red-950/30"],
 html[data-theme="paper"] [class~="bg-red-950/40"] {
   background-color: #fef2f2 !important;
 }
 
+html[data-theme="claro"] [class~="bg-emerald-950/30"],
+html[data-theme="claro"] [class~="bg-emerald-950/40"],
 html[data-theme="paper"] [class~="bg-emerald-950/30"],
 html[data-theme="paper"] [class~="bg-emerald-950/40"] {
   background-color: #ecfdf5 !important;
 }
 
+html[data-theme="claro"] [class~="bg-amber-950/30"],
+html[data-theme="claro"] [class~="bg-amber-950/40"],
 html[data-theme="paper"] [class~="bg-amber-950/30"],
 html[data-theme="paper"] [class~="bg-amber-950/40"] {
   background-color: #fffbeb !important;
@@ -254,16 +430,8 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 1.5px solid #ececef;
+  outline: 1.5px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-html[data-theme="paper"] input:focus-visible,
-html[data-theme="paper"] select:focus-visible,
-html[data-theme="paper"] textarea:focus-visible,
-html[data-theme="paper"] button:focus-visible,
-html[data-theme="paper"] a:focus-visible {
-  outline: 1.5px solid #18181b;
 }
 
 .vera-select {
@@ -272,82 +440,272 @@ html[data-theme="paper"] a:focus-visible {
   background-position: right 0.75rem center;
 }
 
-.vera-select option {
-  color: #ececef;
-  background-color: #141418;
+.vera-select option,
+select option {
+  color: var(--text-primary);
+  background-color: var(--bg-panel);
 }
 
-html[data-theme="paper"] .vera-select option {
-  color: #14161c;
-  background-color: #ffffff;
-}
-
+html[data-theme="claro"] .text-white,
+html[data-theme="claro"] .text-slate-100,
+html[data-theme="claro"] [class*="text-white/"],
 html[data-theme="paper"] .text-white,
 html[data-theme="paper"] .text-slate-100,
 html[data-theme="paper"] [class*="text-white/"] {
   color: #192235 !important;
 }
 
+html[data-theme="claro"] .border-slate-700\/50,
+html[data-theme="claro"] .divide-slate-700\/50 > :not([hidden]) ~ :not([hidden]),
 html[data-theme="paper"] .border-slate-700\/50,
 html[data-theme="paper"] .divide-slate-700\/50 > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--border-hairline) !important;
 }
 
+html[data-theme="claro"] .bg-indigo-500.text-white,
+html[data-theme="claro"] .text-white.bg-indigo-500,
 html[data-theme="paper"] .bg-indigo-500.text-white,
 html[data-theme="paper"] .text-white.bg-indigo-500 {
   color: #ffffff !important;
 }
 
+html[data-theme="claro"] [class*="bg-[#F4F4F5]"] [class*="text-[#09090B]"],
+html[data-theme="claro"] [class*="text-[#09090B]"],
 html[data-theme="paper"] [class*="bg-[#F4F4F5]"] [class*="text-[#09090B]"],
 html[data-theme="paper"] [class*="text-[#09090B]"] {
   color: #ffffff !important;
 }
 
+html[data-theme="claro"] [class*="bg-white/"],
 html[data-theme="paper"] [class*="bg-white/"] {
   background-color: rgba(25, 34, 53, 0.06) !important;
 }
 
+html[data-theme="claro"] [class*="border-white/"],
 html[data-theme="paper"] [class*="border-white/"] {
   border-color: var(--border-hairline) !important;
 }
 
 /* Ajustes para manter contraste nos botões e cores semânticas no tema claro. */
+html[data-theme="claro"] [class*="bg-slate-700/"],
+html[data-theme="claro"] [class*="bg-slate-800/" ],
 html[data-theme="paper"] [class*="bg-slate-700/"],
 html[data-theme="paper"] [class*="bg-slate-800/" ] {
   background-color: #e8edf5 !important;
   color: #243047 !important;
 }
 
+html[data-theme="claro"] [class*="hover:bg-slate-600/"]:hover,
+html[data-theme="claro"] [class*="hover:bg-slate-700/"]:hover,
+html[data-theme="claro"] [class*="hover:bg-white/"]:hover,
 html[data-theme="paper"] [class*="hover:bg-slate-600/"]:hover,
 html[data-theme="paper"] [class*="hover:bg-slate-700/"]:hover,
 html[data-theme="paper"] [class*="hover:bg-white/"]:hover {
   background-color: #dce3ee !important;
 }
 
+html[data-theme="claro"] .text-indigo-300,
+html[data-theme="claro"] .text-indigo-400,
+html[data-theme="claro"] .text-indigo-200,
 html[data-theme="paper"] .text-indigo-300,
 html[data-theme="paper"] .text-indigo-400,
 html[data-theme="paper"] .text-indigo-200 {
   color: #4338ca !important;
 }
 
+html[data-theme="claro"] .text-sky-300,
+html[data-theme="claro"] .text-sky-200,
+html[data-theme="claro"] .text-cyan-300,
 html[data-theme="paper"] .text-sky-300,
 html[data-theme="paper"] .text-sky-200,
 html[data-theme="paper"] .text-cyan-300 {
   color: #0369a1 !important;
 }
 
+html[data-theme="claro"] .text-emerald-300,
+html[data-theme="claro"] .text-emerald-400,
+html[data-theme="claro"] .text-green-300,
 html[data-theme="paper"] .text-emerald-300,
 html[data-theme="paper"] .text-emerald-400,
 html[data-theme="paper"] .text-green-300 {
   color: #047857 !important;
 }
 
+html[data-theme="claro"] .text-amber-200,
+html[data-theme="claro"] .text-amber-300,
+html[data-theme="claro"] .text-amber-400,
+html[data-theme="claro"] .text-yellow-200,
+html[data-theme="claro"] .text-yellow-300,
+html[data-theme="claro"] .text-yellow-400,
+html[data-theme="paper"] .text-amber-200,
 html[data-theme="paper"] .text-amber-300,
 html[data-theme="paper"] .text-amber-400,
-html[data-theme="paper"] .text-yellow-300 {
-  color: #a16207 !important;
+html[data-theme="paper"] .text-yellow-200,
+html[data-theme="paper"] .text-yellow-300,
+html[data-theme="paper"] .text-yellow-400 {
+  color: #b45309 !important;
 }
 
+html[data-theme="claro"] .text-sky-400,
+html[data-theme="paper"] .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+html[data-theme="claro"] .text-red-200,
+html[data-theme="claro"] .text-rose-200,
+html[data-theme="paper"] .text-red-200,
+html[data-theme="paper"] .text-rose-200 {
+  color: #b91c1c !important;
+}
+
+/* ===================== MODO CLARO: VARREDURA GLOBAL DE SUPERFÍCIES ESCURAS HARDCODED ===================== */
+html[data-theme="claro"] [class~="bg-zinc-950/85"],
+html[data-theme="claro"] [class~="bg-zinc-950/80"],
+html[data-theme="claro"] [class~="bg-zinc-950/70"],
+html[data-theme="claro"] [class~="bg-zinc-950/60"],
+html[data-theme="claro"] [class~="bg-slate-950/75"],
+html[data-theme="claro"] [class~="bg-slate-900"],
+html[data-theme="claro"] [class~="bg-slate-900/95"],
+html[data-theme="claro"] [class~="bg-slate-900/80"],
+html[data-theme="claro"] [class~="bg-[#0C0C10]/95"],
+html[data-theme="claro"] [class~="bg-[#0C0C10]/90"],
+html[data-theme="claro"] [class~="bg-[#0C0C10]/60"],
+html[data-theme="claro"] [class~="bg-[#0B0B0F]/75"],
+html[data-theme="claro"] [class~="bg-[#0B0B10]"],
+html[data-theme="claro"] [class~="bg-[#0A0C0E]"],
+html[data-theme="claro"] [class~="bg-[#0D0D11]/80"],
+html[data-theme="claro"] [class~="bg-[#0D0D12]"],
+html[data-theme="claro"] [class~="bg-[#0D0D14]/70"],
+html[data-theme="claro"] [class~="bg-[#0D1210]"],
+html[data-theme="claro"] [class~="bg-[#101014]/90"],
+html[data-theme="claro"] [class~="bg-[#141418]/85"],
+html[data-theme="claro"] [class~="bg-[#14141F]"],
+html[data-theme="claro"] [class~="bg-[#141824]/95"],
+html[data-theme="paper"] [class~="bg-zinc-950/85"],
+html[data-theme="paper"] [class~="bg-zinc-950/80"],
+html[data-theme="paper"] [class~="bg-zinc-950/70"],
+html[data-theme="paper"] [class~="bg-zinc-950/60"],
+html[data-theme="paper"] [class~="bg-slate-950/75"],
+html[data-theme="paper"] [class~="bg-slate-900"],
+html[data-theme="paper"] [class~="bg-slate-900/95"],
+html[data-theme="paper"] [class~="bg-slate-900/80"],
+html[data-theme="paper"] [class~="bg-[#0C0C10]/95"],
+html[data-theme="paper"] [class~="bg-[#0C0C10]/90"],
+html[data-theme="paper"] [class~="bg-[#0C0C10]/60"],
+html[data-theme="paper"] [class~="bg-[#0B0B0F]/75"],
+html[data-theme="paper"] [class~="bg-[#0B0B10]"],
+html[data-theme="paper"] [class~="bg-[#0A0C0E]"],
+html[data-theme="paper"] [class~="bg-[#0D0D11]/80"],
+html[data-theme="paper"] [class~="bg-[#0D0D12]"],
+html[data-theme="paper"] [class~="bg-[#0D0D14]/70"],
+html[data-theme="paper"] [class~="bg-[#0D1210]"],
+html[data-theme="paper"] [class~="bg-[#101014]/90"],
+html[data-theme="paper"] [class~="bg-[#141418]/85"],
+html[data-theme="paper"] [class~="bg-[#14141F]"],
+html[data-theme="paper"] [class~="bg-[#141824]/95"] {
+  background-color: var(--bg-panel) !important;
+  border-color: var(--border-hairline) !important;
+}
+
+html[data-theme="claro"] [class~="bg-zinc-800"],
+html[data-theme="claro"] [class~="bg-slate-800"],
+html[data-theme="claro"] [class~="bg-slate-800/80"],
+html[data-theme="claro"] [class~="bg-[#1B2030]/60"],
+html[data-theme="claro"] [class~="bg-[#1C1C2A]"],
+html[data-theme="claro"] [class~="bg-[#1F1F27]"],
+html[data-theme="claro"] [class~="bg-[#1F1F2E]"],
+html[data-theme="claro"] [class~="bg-[#222230]"],
+html[data-theme="claro"] [class~="bg-[#222234]"],
+html[data-theme="paper"] [class~="bg-zinc-800"],
+html[data-theme="paper"] [class~="bg-slate-800"],
+html[data-theme="paper"] [class~="bg-slate-800/80"],
+html[data-theme="paper"] [class~="bg-[#1B2030]/60"],
+html[data-theme="paper"] [class~="bg-[#1C1C2A]"],
+html[data-theme="paper"] [class~="bg-[#1F1F27]"],
+html[data-theme="paper"] [class~="bg-[#1F1F2E]"],
+html[data-theme="paper"] [class~="bg-[#222230]"],
+html[data-theme="paper"] [class~="bg-[#222234]"] {
+  background-color: var(--bg-elevated) !important;
+}
+
+/* Barra de Abas da Ficha no Modo Claro */
+html[data-theme="claro"] .vera-sheet-tabs,
+html[data-theme="paper"] .vera-sheet-tabs {
+  background-color: #f1f1f4 !important;
+  border-color: #d4d4dc !important;
+}
+
+html[data-theme="claro"] .vera-sheet-tab,
+html[data-theme="paper"] .vera-sheet-tab {
+  color: #52525b !important;
+}
+
+html[data-theme="claro"] .vera-sheet-tab:hover,
+html[data-theme="paper"] .vera-sheet-tab:hover {
+  color: #18181b !important;
+  background-color: rgba(24, 24, 27, 0.05) !important;
+}
+
+html[data-theme="claro"] .vera-sheet-tab .vera-sheet-tab-count,
+html[data-theme="paper"] .vera-sheet-tab .vera-sheet-tab-count {
+  background-color: #e4e4ea !important;
+  color: #3f3f46 !important;
+}
+
+html[data-theme="claro"] .vera-sheet-tab-active,
+html[data-theme="paper"] .vera-sheet-tab-active {
+  background-color: #ffffff !important;
+  color: #18181b !important;
+  border-bottom-color: #18181b !important;
+}
+
+html[data-theme="claro"] .vera-sheet-tab-active .vera-sheet-tab-count,
+html[data-theme="paper"] .vera-sheet-tab-active .vera-sheet-tab-count {
+  background-color: #18181b !important;
+  color: #ffffff !important;
+}
+
+/* Cartões de Vitalidade (PV / SAN / PE / PD) no Modo Claro */
+html[data-theme="claro"] .vera-vital-card,
+html[data-theme="paper"] .vera-vital-card {
+  background-color: #fafafb !important;
+  border-color: #d4d4dc !important;
+  border-left-width: 3px !important;
+}
+
+html[data-theme="claro"] .vera-vital-pv,
+html[data-theme="paper"] .vera-vital-pv {
+  background-color: #fef8f8 !important;
+  border-left-color: #dc2626 !important;
+}
+
+html[data-theme="claro"] .vera-vital-san,
+html[data-theme="paper"] .vera-vital-san {
+  background-color: #f6fbff !important;
+  border-left-color: #0284c7 !important;
+}
+
+html[data-theme="claro"] .vera-vital-pe,
+html[data-theme="paper"] .vera-vital-pe {
+  background-color: #fffbf2 !important;
+  border-left-color: #d97706 !important;
+}
+
+html[data-theme="claro"] .vera-vital-pd,
+html[data-theme="paper"] .vera-vital-pd {
+  background-color: #f9f7ff !important;
+  border-left-color: #7c3aed !important;
+}
+
+html[data-theme="claro"] .vera-vital-track,
+html[data-theme="paper"] .vera-vital-track {
+  background-color: #e4e4e7 !important;
+}
+
+html[data-theme="claro"] .text-rose-300,
+html[data-theme="claro"] .text-rose-400,
+html[data-theme="claro"] .text-red-300,
+html[data-theme="claro"] .text-red-400,
 html[data-theme="paper"] .text-rose-300,
 html[data-theme="paper"] .text-rose-400,
 html[data-theme="paper"] .text-red-300,
@@ -355,6 +713,8 @@ html[data-theme="paper"] .text-red-400 {
   color: #be123c !important;
 }
 
+html[data-theme="claro"] .text-purple-300,
+html[data-theme="claro"] .text-violet-300,
 html[data-theme="paper"] .text-purple-300,
 html[data-theme="paper"] .text-violet-300 {
   color: #7e22ce !important;
@@ -370,6 +730,7 @@ html[data-theme="paper"] .text-violet-300 {
   --bg-sym-opacity-scale: 1;
 }
 
+html[data-theme="claro"] .vera-background-symbols,
 html[data-theme="paper"] .vera-background-symbols {
   opacity: 1;
   --bg-sym-conhecimento: #B4820C;
@@ -478,6 +839,571 @@ input[type="number"] {
   appearance: textfield;
 }
 
+/* ===================== ACABAMENTO EDITORIAL DE ESTÚDIO (HERO GRADIENT, NAVBAR RIM, BENTO CARDS) ===================== */
+.vera-hero-gradient-text {
+  background-image: linear-gradient(110deg, #ffffff 15%, #b8b8c4 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="claro"] .vera-hero-gradient-text,
+html[data-theme="paper"] .vera-hero-gradient-text {
+  background-image: none;
+  color: #14161c;
+}
+
+html[data-theme="sangue"] .vera-hero-gradient-text {
+  background-image: linear-gradient(110deg, #ffffff 12%, #f87171 58%, #dc2626 100%);
+}
+
+html[data-theme="morte"] .vera-hero-gradient-text {
+  background-image: linear-gradient(110deg, #ffffff 18%, #d4d4d8 64%, #71717a 100%);
+}
+
+html[data-theme="conhecimento"] .vera-hero-gradient-text {
+  background-image: linear-gradient(110deg, #fffdf5 12%, #fde047 56%, #d4a017 100%);
+}
+
+html[data-theme="energia"] .vera-hero-gradient-text {
+  background-image: linear-gradient(110deg, #ffffff 10%, #c084fc 48%, #22d3ee 95%);
+}
+
+html[data-theme="medo"] .vera-hero-gradient-text {
+  background-image: linear-gradient(110deg, #ffffff 14%, #a5f3fc 58%, #67e8f9 100%);
+}
+
+/* Linha central sutil iluminada na borda inferior da Navbar nos 5 temas elementais */
+html[data-theme="sangue"] .vera-navbar-rim::after,
+html[data-theme="morte"] .vera-navbar-rim::after,
+html[data-theme="conhecimento"] .vera-navbar-rim::after,
+html[data-theme="energia"] .vera-navbar-rim::after,
+html[data-theme="medo"] .vera-navbar-rim::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: var(--el-glow-line);
+  opacity: 0.65;
+}
+
+/* Bento Module Cards: linha luminosa no topo + glow interno suave no hover */
+.vera-bento-card {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 220ms ease, box-shadow 260ms ease, background-color 220ms ease;
+}
+
+html[data-theme="sangue"] .vera-bento-card::before,
+html[data-theme="morte"] .vera-bento-card::before,
+html[data-theme="conhecimento"] .vera-bento-card::before,
+html[data-theme="energia"] .vera-bento-card::before,
+html[data-theme="medo"] .vera-bento-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  pointer-events: none;
+  background: var(--el-glow-line);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+html[data-theme="sangue"] .vera-bento-card:hover::before,
+html[data-theme="morte"] .vera-bento-card:hover::before,
+html[data-theme="conhecimento"] .vera-bento-card:hover::before,
+html[data-theme="energia"] .vera-bento-card:hover::before,
+html[data-theme="medo"] .vera-bento-card:hover::before {
+  opacity: 1;
+}
+
+html[data-theme="sangue"] .vera-bento-card:hover,
+html[data-theme="morte"] .vera-bento-card:hover,
+html[data-theme="conhecimento"] .vera-bento-card:hover,
+html[data-theme="energia"] .vera-bento-card:hover,
+html[data-theme="medo"] .vera-bento-card:hover {
+  border-color: rgba(var(--theme-rgb), 0.55) !important;
+  box-shadow: 0 0 28px -8px rgba(var(--theme-rgb), 0.34), inset 0 18px 34px -26px rgba(var(--theme-rgb), 0.28);
+}
+
+/* Painel Tático à direita do Hero */
+html[data-theme="sangue"] .vera-tactical-panel,
+html[data-theme="morte"] .vera-tactical-panel,
+html[data-theme="conhecimento"] .vera-tactical-panel,
+html[data-theme="energia"] .vera-tactical-panel,
+html[data-theme="medo"] .vera-tactical-panel {
+  background-image: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(var(--theme-rgb), 0.14), transparent 68%);
+  box-shadow: 0 0 36px -14px rgba(var(--theme-rgb), 0.28);
+}
+
+html[data-theme="sangue"] .vera-tactical-panel::before,
+html[data-theme="morte"] .vera-tactical-panel::before,
+html[data-theme="conhecimento"] .vera-tactical-panel::before,
+html[data-theme="energia"] .vera-tactical-panel::before,
+html[data-theme="medo"] .vera-tactical-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  pointer-events: none;
+  background: var(--el-glow-line);
+  opacity: 0.9;
+}
+
+html[data-theme="sangue"] .vera-accent-dot,
+html[data-theme="morte"] .vera-accent-dot,
+html[data-theme="conhecimento"] .vera-accent-dot,
+html[data-theme="energia"] .vera-accent-dot,
+html[data-theme="medo"] .vera-accent-dot {
+  background-color: var(--accent-primary) !important;
+  box-shadow: 0 0 10px rgba(var(--theme-rgb), 0.85);
+}
+
+/* Pentagrama de Atributos (Símbolo do Outro Lado + botões circulares C.R.I.S.) */
+html[data-theme="sangue"] .vera-outro-lado-img,
+html[data-theme="morte"] .vera-outro-lado-img,
+html[data-theme="conhecimento"] .vera-outro-lado-img,
+html[data-theme="energia"] .vera-outro-lado-img,
+html[data-theme="medo"] .vera-outro-lado-img {
+  filter: drop-shadow(0 0 10px rgba(var(--theme-rgb), 0.3));
+}
+
+html[data-theme="sangue"] .vera-attr-circle:hover,
+html[data-theme="morte"] .vera-attr-circle:hover,
+html[data-theme="conhecimento"] .vera-attr-circle:hover,
+html[data-theme="energia"] .vera-attr-circle:hover,
+html[data-theme="medo"] .vera-attr-circle:hover {
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 18px -2px rgba(var(--theme-rgb), 0.6);
+}
+
+html[data-theme="claro"] .vera-attr-circle,
+html[data-theme="paper"] .vera-attr-circle {
+  background-color: #ffffff !important;
+  border-color: #c7cbd4 !important;
+}
+
+html[data-theme="claro"] .vera-attr-circle:hover,
+html[data-theme="paper"] .vera-attr-circle:hover {
+  border-color: #18181b !important;
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.14);
+}
+
+/* ===================== VIDRO ESCURO TRANSLÚCIDO + ILUMINAÇÃO AMBIENTE NOS 5 TEMAS ELEMENTAIS ===================== */
+html[data-theme="sangue"] [class~="bg-[#141418]"],
+html[data-theme="morte"] [class~="bg-[#141418]"],
+html[data-theme="conhecimento"] [class~="bg-[#141418]"],
+html[data-theme="energia"] [class~="bg-[#141418]"],
+html[data-theme="medo"] [class~="bg-[#141418]"],
+html[data-theme="sangue"] [class~="bg-[#101014]"],
+html[data-theme="morte"] [class~="bg-[#101014]"],
+html[data-theme="conhecimento"] [class~="bg-[#101014]"],
+html[data-theme="energia"] [class~="bg-[#101014]"],
+html[data-theme="medo"] [class~="bg-[#101014]"] {
+  background-color: var(--bg-panel-glass) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Rim light superior + brilho radial no topo do painel Hero e cards de destaque */
+html[data-theme="sangue"] .vera-hero-panel,
+html[data-theme="morte"] .vera-hero-panel,
+html[data-theme="conhecimento"] .vera-hero-panel,
+html[data-theme="energia"] .vera-hero-panel,
+html[data-theme="medo"] .vera-hero-panel {
+  background-image: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    rgba(var(--theme-rgb), 0.16),
+    transparent 68%
+  ) !important;
+  box-shadow: 0 0 36px -14px rgba(var(--theme-rgb), 0.28);
+}
+
+html[data-theme="sangue"] .vera-hero-panel::before,
+html[data-theme="morte"] .vera-hero-panel::before,
+html[data-theme="conhecimento"] .vera-hero-panel::before,
+html[data-theme="energia"] .vera-hero-panel::before,
+html[data-theme="medo"] .vera-hero-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 6%;
+  right: 6%;
+  height: 1px;
+  pointer-events: none;
+  background: var(--el-glow-line);
+  opacity: 0.9;
+}
+
+/* Cards de módulo interativos + ícones + tag v1.2 + stat cards com iluminação do elemento */
+html[data-theme="sangue"] .vera-module-card:hover,
+html[data-theme="morte"] .vera-module-card:hover,
+html[data-theme="conhecimento"] .vera-module-card:hover,
+html[data-theme="energia"] .vera-module-card:hover,
+html[data-theme="medo"] .vera-module-card:hover {
+  border-color: rgba(var(--theme-rgb), 0.62) !important;
+  box-shadow: 0 0 26px -6px rgba(var(--theme-rgb), 0.36);
+}
+
+html[data-theme="sangue"] .vera-accent-icon,
+html[data-theme="morte"] .vera-accent-icon,
+html[data-theme="conhecimento"] .vera-accent-icon,
+html[data-theme="energia"] .vera-accent-icon,
+html[data-theme="medo"] .vera-accent-icon {
+  color: var(--accent-primary) !important;
+}
+
+html[data-theme="sangue"] .vera-accent-tag,
+html[data-theme="morte"] .vera-accent-tag,
+html[data-theme="conhecimento"] .vera-accent-tag,
+html[data-theme="energia"] .vera-accent-tag,
+html[data-theme="medo"] .vera-accent-tag {
+  border-color: rgba(var(--theme-rgb), 0.45) !important;
+  color: var(--accent-primary) !important;
+  background-color: rgba(var(--theme-rgb), 0.1) !important;
+}
+
+html[data-theme="sangue"] .vera-stat-card,
+html[data-theme="morte"] .vera-stat-card,
+html[data-theme="conhecimento"] .vera-stat-card,
+html[data-theme="energia"] .vera-stat-card,
+html[data-theme="medo"] .vera-stat-card {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+html[data-theme="sangue"] .vera-stat-card::before,
+html[data-theme="morte"] .vera-stat-card::before,
+html[data-theme="conhecimento"] .vera-stat-card::before,
+html[data-theme="energia"] .vera-stat-card::before,
+html[data-theme="medo"] .vera-stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1.5px;
+  background: var(--el-glow-line);
+  opacity: 0.65;
+}
+
+html[data-theme="sangue"] .vera-stat-card:hover,
+html[data-theme="morte"] .vera-stat-card:hover,
+html[data-theme="conhecimento"] .vera-stat-card:hover,
+html[data-theme="energia"] .vera-stat-card:hover,
+html[data-theme="medo"] .vera-stat-card:hover {
+  border-color: rgba(var(--theme-rgb), 0.55) !important;
+  box-shadow: 0 0 18px -6px rgba(var(--theme-rgb), 0.35);
+}
+
+html[data-theme="sangue"] .vera-stat-number,
+html[data-theme="morte"] .vera-stat-number,
+html[data-theme="conhecimento"] .vera-stat-number,
+html[data-theme="energia"] .vera-stat-number,
+html[data-theme="medo"] .vera-stat-number {
+  color: var(--accent-primary) !important;
+  text-shadow: 0 0 14px rgba(var(--theme-rgb), 0.35);
+}
+
+/* ===================== LUZINHA / BRILHO INFERIOR ELEMENTAL EM BOTÕES E ABAS ===================== */
+html[data-theme="sangue"] {
+  --el-glow-line: linear-gradient(90deg, transparent 4%, #ef4444 50%, transparent 96%);
+  --el-glow-shadow: 0 4px 18px rgba(239, 68, 68, 0.48);
+  --el-glow-shadow-hover: 0 5px 24px rgba(239, 68, 68, 0.78);
+}
+
+html[data-theme="morte"] {
+  --el-glow-line: linear-gradient(90deg, transparent 4%, #f4f4f5 50%, transparent 96%);
+  --el-glow-shadow: 0 4px 16px rgba(244, 244, 245, 0.36);
+  --el-glow-shadow-hover: 0 5px 22px rgba(244, 244, 245, 0.7);
+}
+
+html[data-theme="conhecimento"] {
+  --el-glow-line: linear-gradient(90deg, transparent 4%, #facc15 50%, transparent 96%);
+  --el-glow-shadow: 0 4px 18px rgba(250, 204, 21, 0.48);
+  --el-glow-shadow-hover: 0 5px 24px rgba(250, 204, 21, 0.8);
+}
+
+html[data-theme="energia"] {
+  --el-glow-line: linear-gradient(90deg, transparent 3%, #22d3ee 26%, #a855f7 50%, #ec4899 74%, transparent 97%);
+  --el-glow-shadow: 0 4px 18px rgba(168, 85, 247, 0.5);
+  --el-glow-shadow-hover: 0 5px 24px rgba(34, 211, 238, 0.76);
+}
+
+html[data-theme="medo"] {
+  --el-glow-line: linear-gradient(90deg, transparent 4%, #67e8f9 50%, transparent 96%);
+  --el-glow-shadow: 0 4px 18px rgba(103, 232, 249, 0.42);
+  --el-glow-shadow-hover: 0 5px 24px rgba(103, 232, 249, 0.75);
+}
+
+html[data-theme="sangue"] button[class~="bg-[#ECECEF]"],
+html[data-theme="morte"] button[class~="bg-[#ECECEF]"],
+html[data-theme="conhecimento"] button[class~="bg-[#ECECEF]"],
+html[data-theme="energia"] button[class~="bg-[#ECECEF]"],
+html[data-theme="medo"] button[class~="bg-[#ECECEF]"] {
+  position: relative;
+  box-shadow: 0 4px 18px -4px rgba(var(--theme-rgb), 0.45), inset 0 -10px 18px -10px rgba(var(--theme-rgb), 0.35);
+  transition: box-shadow 260ms ease, background-color 200ms ease, transform 180ms ease;
+}
+
+html[data-theme="sangue"] button[class~="bg-[#ECECEF]"]:hover,
+html[data-theme="morte"] button[class~="bg-[#ECECEF]"]:hover,
+html[data-theme="conhecimento"] button[class~="bg-[#ECECEF]"]:hover,
+html[data-theme="energia"] button[class~="bg-[#ECECEF]"]:hover,
+html[data-theme="medo"] button[class~="bg-[#ECECEF]"]:hover {
+  box-shadow: 0 6px 24px -2px rgba(var(--theme-rgb), 0.65), inset 0 -12px 20px -8px rgba(var(--theme-rgb), 0.5);
+}
+
+/* Botões secundários ganham luzinha inferior no hover */
+html[data-theme="sangue"] button[class~="bg-[#1B1B21]"],
+html[data-theme="morte"] button[class~="bg-[#1B1B21]"],
+html[data-theme="conhecimento"] button[class~="bg-[#1B1B21]"],
+html[data-theme="energia"] button[class~="bg-[#1B1B21]"],
+html[data-theme="medo"] button[class~="bg-[#1B1B21]"] {
+  position: relative;
+  transition: box-shadow 260ms ease, border-color 220ms ease, background-color 200ms ease;
+}
+
+html[data-theme="sangue"] button[class~="bg-[#1B1B21]"]:hover,
+html[data-theme="morte"] button[class~="bg-[#1B1B21]"]:hover,
+html[data-theme="conhecimento"] button[class~="bg-[#1B1B21]"]:hover,
+html[data-theme="energia"] button[class~="bg-[#1B1B21]"]:hover,
+html[data-theme="medo"] button[class~="bg-[#1B1B21]"]:hover {
+  border-color: rgba(var(--theme-rgb), 0.55) !important;
+  box-shadow: 0 4px 16px -4px rgba(var(--theme-rgb), 0.38), inset 0 -10px 16px -10px rgba(var(--theme-rgb), 0.32);
+}
+
+html[data-theme="sangue"] button[class~="bg-[#ECECEF]"],
+html[data-theme="morte"] button[class~="bg-[#ECECEF]"],
+html[data-theme="conhecimento"] button[class~="bg-[#ECECEF]"],
+html[data-theme="energia"] button[class~="bg-[#ECECEF]"],
+html[data-theme="medo"] button[class~="bg-[#ECECEF]"],
+html[data-theme="sangue"] .vera-sheet-tab-active,
+html[data-theme="morte"] .vera-sheet-tab-active,
+html[data-theme="conhecimento"] .vera-sheet-tab-active,
+html[data-theme="energia"] .vera-sheet-tab-active,
+html[data-theme="medo"] .vera-sheet-tab-active,
+html[data-theme="sangue"] header nav a[data-active="true"],
+html[data-theme="morte"] header nav a[data-active="true"],
+html[data-theme="conhecimento"] header nav a[data-active="true"],
+html[data-theme="energia"] header nav a[data-active="true"],
+html[data-theme="medo"] header nav a[data-active="true"] {
+  position: relative;
+  transition: box-shadow 300ms ease, border-color 300ms ease, background-color 200ms ease;
+}
+
+html[data-theme="sangue"] button[class~="bg-[#ECECEF]"]::after,
+html[data-theme="morte"] button[class~="bg-[#ECECEF]"]::after,
+html[data-theme="conhecimento"] button[class~="bg-[#ECECEF]"]::after,
+html[data-theme="energia"] button[class~="bg-[#ECECEF]"]::after,
+html[data-theme="medo"] button[class~="bg-[#ECECEF]"]::after,
+html[data-theme="sangue"] .vera-sheet-tab-active::after,
+html[data-theme="morte"] .vera-sheet-tab-active::after,
+html[data-theme="conhecimento"] .vera-sheet-tab-active::after,
+html[data-theme="energia"] .vera-sheet-tab-active::after,
+html[data-theme="medo"] .vera-sheet-tab-active::after,
+html[data-theme="sangue"] header nav a[data-active="true"]::after,
+html[data-theme="morte"] header nav a[data-active="true"]::after,
+html[data-theme="conhecimento"] header nav a[data-active="true"]::after,
+html[data-theme="energia"] header nav a[data-active="true"]::after,
+html[data-theme="medo"] header nav a[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 2px;
+  pointer-events: none;
+  background: var(--el-glow-line);
+  box-shadow: var(--el-glow-shadow);
+  opacity: 0.78;
+  transition: opacity 300ms ease, box-shadow 300ms ease;
+}
+
+html[data-theme="sangue"] button[class~="bg-[#ECECEF]"]:hover::after,
+html[data-theme="morte"] button[class~="bg-[#ECECEF]"]:hover::after,
+html[data-theme="conhecimento"] button[class~="bg-[#ECECEF]"]:hover::after,
+html[data-theme="energia"] button[class~="bg-[#ECECEF]"]:hover::after,
+html[data-theme="medo"] button[class~="bg-[#ECECEF]"]:hover::after,
+html[data-theme="sangue"] .vera-sheet-tab-active:hover::after,
+html[data-theme="morte"] .vera-sheet-tab-active:hover::after,
+html[data-theme="conhecimento"] .vera-sheet-tab-active:hover::after,
+html[data-theme="energia"] .vera-sheet-tab-active:hover::after,
+html[data-theme="medo"] .vera-sheet-tab-active:hover::after {
+  opacity: 1;
+  box-shadow: var(--el-glow-shadow-hover);
+}
+
+@keyframes blood-claw-slash {
+  0%, 10% { stroke-dashoffset: 320; opacity: 0; }
+  18% { stroke-dashoffset: 0; opacity: 0.28; }
+  36% { stroke-dashoffset: 0; opacity: 0.22; }
+  72% { stroke-dashoffset: 0; opacity: 0.06; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes death-lodo-drip {
+  0%, 100% { transform: translate3d(0, 0, 0) scaleY(1); }
+  50% { transform: translate3d(0, 5px, 0) scaleY(1.06); }
+}
+
+@keyframes death-branch-sway {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(1.1deg) scale(1.015); }
+}
+
+@keyframes energy-hue-cycle {
+  0%, 100% { opacity: 0.13; transform: translate3d(0, 0, 0) scale(1); }
+  50% { opacity: 0.04; transform: translate3d(14px, -10px, 0) scale(1.05); }
+}
+
+@keyframes energy-lightning-strike {
+  0%, 88%, 100% { stroke-dashoffset: 260; opacity: 0; }
+  90% { stroke-dashoffset: 0; opacity: 0.34; }
+  93% { stroke-dashoffset: 0; opacity: 0.1; }
+  95% { stroke-dashoffset: 0; opacity: 0.28; }
+  98% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes fear-cineraria-rise {
+  0% { transform: translate3d(-3%, 6%, 0) scaleY(0.96); opacity: 0.14; }
+  50% { transform: translate3d(4%, -4%, 0) scaleY(1.05); opacity: 0.24; }
+  100% { transform: translate3d(-3%, 6%, 0) scaleY(0.96); opacity: 0.14; }
+}
+
+.vera-anim-blood-claw {
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: blood-claw-slash 8.5s ease-out infinite;
+}
+.vera-anim-death-lodo {
+  transform-origin: top center;
+  animation: death-lodo-drip 16s ease-in-out infinite;
+}
+.vera-anim-death-branch {
+  transform-origin: bottom center;
+  animation: death-branch-sway 14s ease-in-out infinite;
+}
+.vera-anim-energy-hue {
+  animation: energy-hue-cycle 18s ease-in-out infinite;
+}
+.vera-anim-energy-lightning {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: energy-lightning-strike 7.5s linear infinite;
+}
+.vera-anim-fear-cineraria {
+  animation: fear-cineraria-rise 20s ease-in-out infinite;
+}
+
+/* ===================== ANIMAÇÕES AMBIENTAIS ELEMENTAIS (GPU ONLY: transform + opacity) ===================== */
+@keyframes blood-heartbeat {
+  0%, 100% { transform: scale(1); opacity: 0.14; }
+  12% { transform: scale(1.045); opacity: 0.22; }
+  22% { transform: scale(1.005); opacity: 0.15; }
+  34% { transform: scale(1.035); opacity: 0.20; }
+  48% { transform: scale(1); opacity: 0.14; }
+}
+
+@keyframes blood-tendril-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(14px, -12px, 0) scale(1.03); }
+}
+
+@keyframes death-spiral-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes death-spiral-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes death-ash-fall {
+  0% { transform: translate3d(0, -10vh, 0); opacity: 0; }
+  12% { opacity: 0.35; }
+  88% { opacity: 0.28; }
+  100% { transform: translate3d(18px, 110vh, 0); opacity: 0; }
+}
+
+@keyframes knowledge-sigil-fade {
+  0%, 100% { opacity: 0.04; transform: scale(0.985); }
+  35% { opacity: 0.19; transform: scale(1.01); }
+  55% { opacity: 0.16; transform: scale(1); }
+  85% { opacity: 0.05; transform: scale(0.99); }
+}
+
+@keyframes energy-plasma-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.12; }
+  50% { transform: translate3d(-16px, 14px, 0) scale(1.06); opacity: 0.18; }
+}
+
+/* Micro-glitch cromático espaçado (~8s): 94% estável, 6% final com 2 micro-deslocamentos de 2px */
+@keyframes energy-glitch {
+  0%, 93.5%, 100% { transform: translate3d(0, 0, 0); opacity: 0.19; }
+  94.5% { transform: translate3d(2px, -1px, 0); opacity: 0.24; }
+  95.8% { transform: translate3d(-2px, 1px, 0); opacity: 0.16; }
+  97.2% { transform: translate3d(2px, 0, 0); opacity: 0.23; }
+  98.5% { transform: translate3d(-1px, 0, 0); opacity: 0.19; }
+}
+
+@keyframes energy-glitch-cyan {
+  0%, 93.5%, 100% { transform: translate3d(0, 0, 0); opacity: 0; }
+  94.5% { transform: translate3d(-3px, 1px, 0); opacity: 0.22; }
+  96% { transform: translate3d(2px, -1px, 0); opacity: 0.12; }
+  97.5% { transform: translate3d(-2px, 0, 0); opacity: 0.18; }
+  98.8% { transform: translate3d(0, 0, 0); opacity: 0; }
+}
+
+@keyframes fear-fog-right {
+  0%, 100% { transform: translate3d(-6%, 0, 0); }
+  50% { transform: translate3d(6%, -2%, 0); }
+}
+
+@keyframes fear-fog-left {
+  0%, 100% { transform: translate3d(6%, 0, 0); }
+  50% { transform: translate3d(-6%, 2%, 0); }
+}
+
+@keyframes fear-fog-deep {
+  0%, 100% { transform: translate3d(-4%, 2%, 0) scale(1); }
+  50% { transform: translate3d(4%, -2%, 0) scale(1.04); }
+}
+
+@keyframes fear-symbol-breathe {
+  0%, 100% { opacity: 0.07; transform: scale(0.98); }
+  50% { opacity: 0.18; transform: scale(1.02); }
+}
+
+.vera-anim-blood-heartbeat { animation: blood-heartbeat 3.8s ease-in-out infinite; }
+.vera-anim-blood-tendril { animation: blood-tendril-drift 18s ease-in-out infinite; }
+.vera-anim-death-spiral-cw { animation: death-spiral-cw 45s linear infinite; }
+.vera-anim-death-spiral-ccw { animation: death-spiral-ccw 70s linear infinite; }
+.vera-anim-death-ash { animation: death-ash-fall 18s linear infinite; }
+.vera-anim-knowledge-sigil { animation: knowledge-sigil-fade 11s ease-in-out infinite; }
+.vera-anim-energy-plasma { animation: energy-plasma-drift 22s ease-in-out infinite; }
+.vera-anim-energy-glitch { animation: energy-glitch 8s steps(1, end) infinite; }
+.vera-anim-energy-glitch-cyan { animation: energy-glitch-cyan 8s steps(1, end) infinite; }
+.vera-anim-fear-fog-1 { animation: fear-fog-right 28s ease-in-out infinite; }
+.vera-anim-fear-fog-2 { animation: fear-fog-left 42s ease-in-out infinite; }
+.vera-anim-fear-fog-3 { animation: fear-fog-deep 60s ease-in-out infinite; }
+.vera-anim-fear-breathe { animation: fear-symbol-breathe 16s ease-in-out infinite; }
+
+/* Quando o usuário desliga "Animações de fundo" no seletor de tema */
+html[data-bg-animations="off"] .vera-background-symbols *,
+html[data-bg-animations="off"] .vera-background-symbols {
+  animation: none !important;
+}
+
 .vera-element-mask-sangue {
   background-color: #c81e1e;
 }
@@ -494,18 +1420,23 @@ input[type="number"] {
   background-color: #cbd5e1;
 }
 
+html[data-theme="claro"] .vera-element-mask-sangue,
 html[data-theme="paper"] .vera-element-mask-sangue {
   background-color: #b91c1c;
 }
+html[data-theme="claro"] .vera-element-mask-conhecimento,
 html[data-theme="paper"] .vera-element-mask-conhecimento {
   background-color: #a16207;
 }
+html[data-theme="claro"] .vera-element-mask-energia,
 html[data-theme="paper"] .vera-element-mask-energia {
   background-color: #7e22ce;
 }
+html[data-theme="claro"] .vera-element-mask-morte,
 html[data-theme="paper"] .vera-element-mask-morte {
   background-color: #27272a;
 }
+html[data-theme="claro"] .vera-element-mask-medo,
 html[data-theme="paper"] .vera-element-mask-medo {
   background-color: #475569;
 }
@@ -521,12 +1452,12 @@ html[data-theme="paper"] .vera-element-mask-medo {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: var(--scrollbar-thumb-hover);
 }
 
 ::-webkit-scrollbar-corner {
@@ -535,19 +1466,7 @@ html[data-theme="paper"] .vera-element-mask-medo {
 
 .vera-dropdown-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
-}
-
-html[data-theme="paper"] .vera-dropdown-scroll {
-  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
-}
-
-html[data-theme="paper"] ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.3);
-}
-
-html[data-theme="paper"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.5);
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 /* Impressão limpa de documentos confidenciais (Handouts) */

@@ -8,19 +8,21 @@ import { cn } from "@/lib/utils";
 interface AttributeNode {
   key: AttributeKey;
   label: string;
-  x: number;
-  y: number;
+  left: string;
+  top: string;
 }
 
 /**
- * Coordenadas do pentagrama regular em viewBox 320x300 (centro em 160, 156, raio 104)
+ * Coordenadas calibradas sobre os 5 anéis externos do Símbolo oficial do Outro Lado
+ * (`public/symbols/geral/outro-lado.png` / `outro-lado-preto.png`), deixando os anéis
+ * de sigilos ao redor de cada atributo totalmente visíveis.
  */
 const NODES: AttributeNode[] = [
-  { key: "AGI", label: "AGILIDADE", x: 160, y: 50 },
-  { key: "INT", label: "INTELECTO", x: 260, y: 123 },
-  { key: "VIG", label: "VIGOR", x: 222, y: 242 },
-  { key: "PRE", label: "PRESENÇA", x: 98, y: 242 },
-  { key: "FOR", label: "FORÇA", x: 60, y: 123 },
+  { key: "AGI", label: "AGILIDADE", left: "50%", top: "14.2%" },
+  { key: "FOR", label: "FORÇA", left: "13.5%", top: "42.6%" },
+  { key: "INT", label: "INTELECTO", left: "86.5%", top: "42.6%" },
+  { key: "PRE", label: "PRESENÇA", left: "28.5%", top: "85.4%" },
+  { key: "VIG", label: "VIGOR", left: "71.5%", top: "85.4%" },
 ];
 
 export function AttributePentagram({
@@ -36,31 +38,25 @@ export function AttributePentagram({
 }) {
   const [editing, setEditing] = useState(false);
 
-  const starPoints = [NODES[0], NODES[2], NODES[4], NODES[1], NODES[3]]
-    .map((n) => `${n.x},${n.y}`)
-    .join(" ");
-
-  const outerPolygon = NODES.map((n) => `${n.x},${n.y}`).join(" ");
-
   return (
     <div className="rounded-[3px] border border-[#292932] bg-[#141418] p-4">
-      <div className="flex items-center justify-between border-b border-[#292932] pb-2.5 mb-2">
+      <div className="flex items-center justify-between border-b border-[#292932] pb-2.5 mb-3">
         <div className="flex items-center gap-2">
           <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-100">
             Atributos
           </span>
           <span className="text-[11px] text-zinc-400">
-            {editing ? "Modo edição" : "Clique no atributo para rolar"}
+            {editing ? "Modo edição" : "Clique para rolar"}
           </span>
         </div>
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
           className={cn(
-            "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors border",
+            "inline-flex items-center gap-1 rounded-[3px] px-2.5 py-1 text-xs font-medium transition-colors border",
             editing
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-              : "border-white/10 bg-[#14141A] text-zinc-400 hover:text-zinc-100 hover:border-white/25"
+              : "border-[#292932] bg-[#1B1B21] text-zinc-400 hover:text-zinc-100 hover:border-[#3E3E4B]"
           )}
         >
           {editing ? (
@@ -75,92 +71,49 @@ export function AttributePentagram({
         </button>
       </div>
 
-      {/* Pentagrama Grande e Legível (estilo C.R.I.S.) */}
-      <div className="relative mx-auto w-full max-w-[308px] aspect-[320/300]">
-        <svg
-          viewBox="0 0 320 300"
-          className="h-full w-full select-none"
-          aria-label="Pentagrama de Atributos"
-        >
-          {/* Círculos guia e geometria do pentagrama */}
-          <circle
-            cx="160"
-            cy="156"
-            r="106"
-            fill="none"
-            stroke="var(--diagram-line-strong)"
-            strokeWidth="1.5"
-          />
-          <circle
-            cx="160"
-            cy="156"
-            r="96"
-            fill="none"
-            stroke="var(--diagram-line)"
-            strokeWidth="1"
-            strokeDasharray="3 4"
-          />
-          <polygon
-            points={outerPolygon}
-            fill="none"
-            stroke="var(--diagram-line-strong)"
-            strokeWidth="1.25"
-          />
-          <polygon
-            points={starPoints}
-            fill="none"
-            stroke="var(--diagram-line-strong)"
-            strokeWidth="1.25"
-            strokeLinejoin="round"
-          />
-
-          {/* Rótulo central "ATRIBUTOS" no miolo do pentagrama */}
-          <circle
-            cx="160"
-            cy="156"
-            r="34"
-            fill="var(--bg-elevated)"
-            stroke="rgba(255,255,255,0.18)"
-            strokeWidth="1.2"
-          />
-          <text
-            x="160"
-            y="159"
-            textAnchor="middle"
-            className="fill-zinc-300 font-display text-[9px] font-bold tracking-[0.2em]"
-          >
-            ATRIBUTOS
-          </text>
-        </svg>
+      {/* Pentagrama C.R.I.S. com o Símbolo oficial do Outro Lado */}
+      <div className="relative mx-auto w-full max-w-[300px] aspect-square select-none my-1">
+        {/* Versão Clara (traços brancos) para temas escuros e elementais */}
+        <img
+          src="/symbols/geral/outro-lado.png"
+          alt="Símbolo do Outro Lado"
+          draggable={false}
+          className="vera-theme-dark-image vera-outro-lado-img pointer-events-none absolute inset-0 h-full w-full object-contain opacity-90"
+        />
+        {/* Versão Escura (traços grafite/preto) para o Modo Claro */}
+        <img
+          src="/symbols/geral/outro-lado-preto.png"
+          alt="Símbolo do Outro Lado"
+          draggable={false}
+          className="vera-theme-light-image pointer-events-none absolute inset-0 h-full w-full object-contain opacity-85"
+        />
 
         {NODES.map((node) => {
           const val = attributes[node.key];
-          const leftPct = (node.x / 320) * 100;
-          const topPct = (node.y / 300) * 100;
 
           return (
             <div
               key={node.key}
-              style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+              style={{ left: node.left, top: node.top }}
               className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
             >
               {editing ? (
-                <div className="flex h-[78px] w-[78px] flex-col items-center justify-center rounded-full border-2 border-zinc-200 bg-[#09090B] shadow-[0_0_18px_rgba(255,255,255,0.14)]">
-                  <span className="font-mono text-[10px] font-bold tracking-wider text-zinc-300">
+                <div className="vera-attr-circle flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 border-[#ECECEF] bg-[#0D0D10] shadow-lg">
+                  <span className="font-mono text-[9px] font-bold tracking-wider text-[#9A9AA6]">
                     {node.key}
                   </span>
-                  <div className="flex items-center gap-1 my-0.5">
+                  <div className="flex items-center gap-0.5 my-0.5">
                     <button
                       type="button"
                       onClick={() =>
                         onChangeAttribute(node.key, Math.max(0, val - 1))
                       }
-                      className="h-5 w-5 rounded-full bg-zinc-900 border border-white/25 text-xs font-mono font-bold text-zinc-100 hover:bg-zinc-800 hover:border-white"
+                      className="flex h-5 w-5 items-center justify-center rounded-full border border-[#3E3E4B] bg-[#1B1B21] font-mono text-xs font-bold text-[#ECECEF] hover:border-[#ECECEF]"
                       aria-label={`Diminuir ${node.label}`}
                     >
                       -
                     </button>
-                    <span className="font-mono text-xl font-bold text-white w-5 text-center tabular-nums">
+                    <span className="w-5 text-center font-mono text-lg font-bold text-[#ECECEF] tabular-nums leading-none">
                       {val}
                     </span>
                     <button
@@ -168,15 +121,12 @@ export function AttributePentagram({
                       onClick={() =>
                         onChangeAttribute(node.key, Math.min(10, val + 1))
                       }
-                      className="h-5 w-5 rounded-full bg-zinc-900 border border-white/25 text-xs font-mono font-bold text-zinc-100 hover:bg-zinc-800 hover:border-white"
+                      className="flex h-5 w-5 items-center justify-center rounded-full border border-[#3E3E4B] bg-[#1B1B21] font-mono text-xs font-bold text-[#ECECEF] hover:border-[#ECECEF]"
                       aria-label={`Aumentar ${node.label}`}
                     >
                       +
                     </button>
                   </div>
-                  <span className="text-[7px] font-semibold uppercase tracking-wider text-zinc-400">
-                    {node.label}
-                  </span>
                 </div>
               ) : (
                 <button
@@ -185,18 +135,12 @@ export function AttributePentagram({
                   title={`Clique para rolar ${node.label} (${
                     val > 0 ? `${val}d20 maior` : `${2 + Math.abs(val)}d20 menor`
                   })`}
-                  className="group flex h-[78px] w-[78px] flex-col items-center justify-center rounded-full border-2 border-[#ECECEF]/75 bg-[#1B1B21] transition-colors duration-150 hover:border-[#ECECEF] hover:bg-[#22222A] focus:outline-none focus:ring-1 focus:ring-[#ECECEF]/70"
+                  className="vera-attr-circle group flex h-[66px] w-[66px] cursor-pointer flex-col items-center justify-center rounded-full border border-[#3E3E4B] bg-[#0D0D10] transition-all duration-200 hover:scale-105 focus:outline-none"
                 >
-                  {/* Número grande em destaque */}
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold leading-none text-white tabular-nums tracking-tight">
+                  <span className="font-mono text-2xl font-bold leading-none text-[#ECECEF] tabular-nums tracking-tight">
                     {val}
                   </span>
-                  {/* Nome completo discreto */}
-                  <span className="mt-1 text-[7.5px] font-medium uppercase tracking-[0.12em] text-zinc-400 group-hover:text-zinc-300 leading-none">
-                    {node.label}
-                  </span>
-                  {/* Sigla em destaque */}
-                  <span className="mt-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-200 group-hover:text-white leading-none">
+                  <span className="mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A9AA6] group-hover:text-[#ECECEF] leading-none">
                     {node.key}
                   </span>
                 </button>
@@ -207,7 +151,7 @@ export function AttributePentagram({
       </div>
 
       {footer && (
-        <div className="mt-4 pt-3 border-t border-slate-700/50">{footer}</div>
+        <div className="mt-4 pt-3 border-t border-[#292932]">{footer}</div>
       )}
     </div>
   );

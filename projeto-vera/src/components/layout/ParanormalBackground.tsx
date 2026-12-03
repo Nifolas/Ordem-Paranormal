@@ -32,11 +32,15 @@ const ELEMENT_MASK_URLS: Record<BackgroundElement, string> = {
 };
 
 const ELEMENT_GLOW: Record<BackgroundElement, string> = {
-  conhecimento: "drop-shadow(0 0 18px rgba(212, 160, 23, 0.22))",
-  sangue: "drop-shadow(0 0 18px rgba(200, 30, 30, 0.22))",
-  energia: "drop-shadow(0 0 18px rgba(147, 51, 234, 0.22))",
-  morte: "drop-shadow(0 0 14px rgba(161, 161, 170, 0.14))",
-  medo: "drop-shadow(0 0 16px rgba(203, 213, 225, 0.16))",
+  conhecimento:
+    "drop-shadow(0 0 14px rgba(250, 204, 21, 0.42)) drop-shadow(0 0 32px rgba(212, 160, 23, 0.22))",
+  sangue:
+    "drop-shadow(0 0 14px rgba(239, 68, 68, 0.42)) drop-shadow(0 0 32px rgba(200, 30, 30, 0.22))",
+  energia:
+    "drop-shadow(0 0 14px rgba(168, 85, 247, 0.45)) drop-shadow(0 0 32px rgba(147, 51, 234, 0.22))",
+  morte: "drop-shadow(0 0 14px rgba(228, 228, 231, 0.22))",
+  medo:
+    "drop-shadow(0 0 14px rgba(103, 232, 249, 0.35)) drop-shadow(0 0 30px rgba(203, 213, 225, 0.18))",
 };
 
 /**

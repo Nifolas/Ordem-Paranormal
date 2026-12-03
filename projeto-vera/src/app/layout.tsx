@@ -9,10 +9,11 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
-import { ParanormalBackground } from "@/components/layout/ParanormalBackground";
+import { ElementalBackground } from "@/components/layout/ElementalBackground";
 import { RollOverlay } from "@/components/layout/RollOverlay";
 import { GuestMigrationBanner } from "@/components/layout/GuestMigrationBanner";
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -69,27 +70,30 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      data-theme="graphite"
+      data-theme="ordem"
+      data-bg-animations="on"
       suppressHydrationWarning
       className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${crimsonPro.variable} ${specialElite.variable} ${caveat.variable}`}
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("vera-theme");if(t==="paper"){var r=document.documentElement;r.dataset.theme="paper";r.classList.remove("dark");r.classList.add("light");}}catch(e){}})();`,
+            __html: `(function(){try{var raw=localStorage.getItem("vera_theme")||localStorage.getItem("vera-theme");var t=raw==="paper"?"claro":raw==="graphite"?"ordem":raw;var valid={ordem:1,claro:1,sangue:1,morte:1,conhecimento:1,energia:1,medo:1};var finalTheme=valid[t]?t:"ordem";var r=document.documentElement;r.dataset.theme=finalTheme;if(finalTheme==="claro"){r.classList.remove("dark");r.classList.add("light");}else{r.classList.add("dark");r.classList.remove("light");}var anim=localStorage.getItem("vera_bg_animations");r.dataset.bgAnimations=anim==="false"?"off":"on";}catch(e){}})();`,
           }}
         />
       </head>
-      <body className="font-sans antialiased bg-[#0D0D10] text-[#ECECEF] selection:bg-[#ECECEF] selection:text-[#0D0D10] cris-grain">
-        <AuthProvider>
-          <ParanormalBackground />
-          <div className="min-h-screen flex flex-col relative z-10">
-            <Navbar />
-            <GuestMigrationBanner />
-            <main className="flex-1">{children}</main>
-            <RollOverlay />
-          </div>
-        </AuthProvider>
+      <body className="font-sans antialiased bg-[#0D0D10] text-[#ECECEF] cris-grain">
+        <ThemeProvider>
+          <AuthProvider>
+            <ElementalBackground />
+            <div className="min-h-screen flex flex-col relative z-10">
+              <Navbar />
+              <GuestMigrationBanner />
+              <main className="flex-1">{children}</main>
+              <RollOverlay />
+            </div>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
