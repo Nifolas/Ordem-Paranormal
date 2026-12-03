@@ -38,7 +38,7 @@ import {
   getAgentEffectiveVitals,
   getTrailCarryBonus,
 } from "@/lib/ordem-rules";
-import { clamp, cn } from "@/lib/utils";
+import { clamp, cn, ELEMENT_STYLES } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { AttributePentagram } from "./AttributePentagram";
 import { TermTooltip } from "@/components/ui/TermTooltip";
@@ -582,6 +582,19 @@ export function LeftColumn({
   const activeConditionIds = new Set(conditionOptions.filter((c) => c.active).map((c) => c.key));
 
   const activeConditions = conditionOptions.filter((c) => c.active);
+  const customEffects = agent.status.customEffects ?? [];
+
+  const removeCustomEffect = (effectId: string) => {
+    onUpdate((prev) => ({
+      ...prev,
+      status: {
+        ...prev.status,
+        customEffects: (prev.status.customEffects ?? []).filter(
+          (ef) => ef.id !== effectId
+        ),
+      },
+    }));
+  };
 
   const toggleCondition = (
     key: string,
@@ -1357,7 +1370,9 @@ export function LeftColumn({
 
           {/* Active Condition Badges */}
           <div className="flex flex-wrap gap-1.5">
-            {activeConditions.length === 0 && !load.isOverloaded ? (
+            {activeConditions.length === 0 &&
+            customEffects.length === 0 &&
+            !load.isOverloaded ? (
               <span className="text-xs text-zinc-500">
                 Nenhuma condição ativa
               </span>
@@ -1384,6 +1399,34 @@ export function LeftColumn({
                     </button>
                   </span>
                 ))}
+
+                {customEffects.map((ef) => {
+                  const elemBadge = ef.element
+                    ? ELEMENT_STYLES[ef.element]?.badge
+                    : null;
+                  return (
+                    <span
+                      key={ef.id}
+                      title={ef.description || ef.label}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-1 text-[11px] font-medium",
+                        elemBadge ||
+                          "border-[#3E3E4B] bg-[#1B1B21] text-[#ECECEF]"
+                      )}
+                    >
+                      <Sparkles className="h-3 w-3 shrink-0" />
+                      <span>{ef.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeCustomEffect(ef.id)}
+                        className="opacity-70 hover:opacity-100 ml-0.5"
+                        title={`Remover ${ef.label}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  );
+                })}
 
                 {load.isOverloaded && (
                   <span

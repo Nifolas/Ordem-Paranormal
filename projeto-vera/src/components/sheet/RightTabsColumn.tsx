@@ -41,6 +41,15 @@ import {
   resolveRitualDamage,
   ritualVersionLabel,
 } from "@/lib/ritual-damage";
+import {
+  parseRitualCastEffect,
+  type ParsedRitualEffect,
+} from "@/lib/ritual-cast-parser";
+import {
+  RitualResultModal,
+  type RitualAppliedState,
+} from "@/components/sheet/RitualResultModal";
+import type { FormulaRollResult } from "@/engine/sheetCalculator";
 import { getAgentSkillList, SKILLS_BY_KEY, SKILLS_LIST } from "@/data/skills";
 import {
   calculateCombatStats,
@@ -118,6 +127,9 @@ const ELEMENTS: ParanormalElement[] = [
 ];
 
 interface ParanormalCostPrompt {
+  ritual: AgentRitual;
+  version: RitualVersion;
+  parsedEffect: ParsedRitualEffect;
   ritualName: string;
   element: ParanormalElement;
   peSpent: number;
@@ -219,6 +231,12 @@ export function RightTabsColumn({
   const [costPrompt, setCostPrompt] = useState<ParanormalCostPrompt | null>(
     null
   );
+  const [ritualResultState, setRitualResultState] = useState<{
+    ritual: AgentRitual;
+    parsed: ParsedRitualEffect;
+    rollResult: FormulaRollResult | null;
+    appliedState: RitualAppliedState;
+  } | null>(null);
 
   const [peAlert, setPeAlert] = useState<string | null>(null);
 
@@ -651,6 +669,223 @@ export function RightTabsColumn({
     }));
   };
 
+  const executeRitualEffectRoll = (
+    ritual: AgentRitual,
+    parsed: ParsedRitualEffect
+  ): FormulaRollResult | null => {
+    if (parsed.rollKind === "none" || !parsed.rollFormula) return null;
+    const extraBonus =
+      parsed.rollKind === "damage"
+        ? (ritual.damageBonus ?? 0) + (combatStats.itemDamageBonus ?? 0)
+        : 0;
+    const effectiveFormula = applyDamageBonusToFormula(
+      parsed.rollFormula,
+      extraBonus
+    );
+    try {
+      const res = rollDiceFormula({ formula: effectiveFormula });
+      const halfTotal = parsed.halfOnResist
+        ? Math.floor(res.total / 2)
+        : undefined;
+      pushRoll({
+        actorName: agent.name,
+        actorId: agent.id,
+        label: ritual.name,
+        kind: "ritual",
+        element: ritual.element,
+        ritualVersion: parsed.versionLabel,
+        damageType:
+          parsed.rollKind === "heal"
+            ? "Cura de PV"
+            : parsed.rollKind === "temp_pv"
+            ? "PV Temporários"
+            : parsed.damageType,
+        halfTotal,
+        formula: res.effectiveFormula,
+        diceRolled: res.diceRolled,
+        mode: "sum",
+        bonus: res.bonus,
+        total: res.total,
+        details: `${res.breakdown}${
+          parsed.rollLabel ? ` • ${parsed.rollLabel}` : ""
+        }${
+          extraBonus !== 0
+            ? ` (inclui ${extraBonus > 0 ? `+${extraBonus}` : extraBonus} extra)`
+            : ""
+        }`,
+      });
+      return res;
+    } catch {
+      return null;
+    }
+  };
+
+  const openRitualEffectPopup = (
+    ritual: AgentRitual,
+    version: RitualVersion,
+    preParsed?: ParsedRitualEffect
+  ) => {
+    const parsed = preParsed ?? parseRitualCastEffect(ritual, version);
+    if (!parsed.hasActionablePopup) return;
+    const rollResult = executeRitualEffectRoll(ritual, parsed);
+    setRitualResultState({
+      ritual,
+      parsed,
+      rollResult,
+      appliedState: "none",
+    });
+  };
+
+  const handleApplyRitualEffectSelf = () => {
+    if (!ritualResultState || ritualResultState.appliedState !== "none") return;
+    const { parsed, rollResult } = ritualResultState;
+    const appliedParts: string[] = [];
+
+    onUpdate((prev) => {
+      let nextPv = prev.status.pv;
+      let nextMachucado = prev.status.machucado;
+      let nextMorrendo = prev.status.morrendo;
+
+      if (parsed.rollKind === "heal" && rollResult) {
+        const healed = Math.min(vitals.maxPv, prev.status.pv.current + rollResult.total);
+        nextPv = { ...prev.status.pv, current: healed };
+        nextMachucado = healed <= Math.floor(vitals.maxPv / 2);
+        if (healed > 0) nextMorrendo = false;
+        appliedParts.push(`+${rollResult.total} PV`);
+      } else if (parsed.rollKind === "temp_pv" && rollResult) {
+        nextPv = {
+          ...prev.status.pv,
+          temp: (prev.status.pv.temp ?? 0) + rollResult.total,
+        };
+        appliedParts.push(`+${rollResult.total} PV temporários`);
+      } else if (
+        parsed.targetScope === "drain" &&
+        parsed.drainHealFraction &&
+        rollResult
+      ) {
+        const gain = Math.floor(rollResult.total * parsed.drainHealFraction);
+        if (gain > 0) {
+          if (parsed.drainGrantsTempPv) {
+            nextPv = {
+              ...prev.status.pv,
+              temp: (prev.status.pv.temp ?? 0) + gain,
+            };
+            appliedParts.push(`+${gain} PV temporários`);
+          } else {
+            const healed = Math.min(vitals.maxPv, prev.status.pv.current + gain);
+            nextPv = { ...prev.status.pv, current: healed };
+            nextMachucado = healed <= Math.floor(vitals.maxPv / 2);
+            if (healed > 0) nextMorrendo = false;
+            appliedParts.push(`+${gain} PV`);
+          }
+        }
+      }
+
+      const nextConditions =
+        parsed.officialConditionIds.length > 0 &&
+        (parsed.targetScope === "personal" ||
+          parsed.targetScope === "ally_or_self")
+          ? [
+              ...new Set([
+                ...(prev.status.conditions ?? []),
+                ...parsed.officialConditionIds,
+              ]),
+            ]
+          : prev.status.conditions;
+
+      let nextCustomEffects = prev.status.customEffects ?? [];
+      if (parsed.sheetEffect) {
+        const exists = nextCustomEffects.some(
+          (ef) => ef.id === parsed.sheetEffect!.id
+        );
+        if (!exists) {
+          nextCustomEffects = [
+            ...nextCustomEffects,
+            {
+              id: parsed.sheetEffect.id,
+              label: parsed.sheetEffect.label,
+              description: parsed.sheetEffect.description,
+              element: parsed.element,
+              sourceRitual: parsed.ritualName,
+            },
+          ];
+        }
+        appliedParts.push(`'${parsed.sheetEffect.label}'`);
+      }
+
+      return {
+        ...prev,
+        status: {
+          ...prev.status,
+          pv: nextPv,
+          machucado: nextMachucado,
+          morrendo: nextMorrendo,
+          conditions: nextConditions,
+          customEffects: nextCustomEffects,
+        },
+      };
+    });
+
+    pushRoll({
+      actorName: agent.name,
+      actorId: agent.id,
+      label: `${parsed.ritualName} (${parsed.versionLabel}) — Aplicado em Mim`,
+      kind: "ritual",
+      element: parsed.element,
+      ritualVersion: parsed.versionLabel,
+      formula: "Aplicado na ficha",
+      diceRolled: [],
+      bonus: 0,
+      total: rollResult?.total ?? 0,
+      details:
+        appliedParts.length > 0
+          ? `${parsed.ritualName}: ${appliedParts.join(" e ")} aplicados em ${agent.name}.`
+          : `${parsed.ritualName} aplicado na ficha de ${agent.name}.`,
+    });
+
+    setRitualResultState((prev) =>
+      prev ? { ...prev, appliedState: "self" } : null
+    );
+  };
+
+  const handleApplyRitualEffectAlly = () => {
+    if (!ritualResultState || ritualResultState.appliedState !== "none") return;
+    const { parsed, rollResult } = ritualResultState;
+    const summaryParts: string[] = [];
+
+    if (parsed.rollKind === "heal" && rollResult) {
+      summaryParts.push(`+${rollResult.total} PV`);
+    } else if (parsed.rollKind === "temp_pv" && rollResult) {
+      summaryParts.push(`+${rollResult.total} PV temporários`);
+    }
+    if (parsed.sideEffects.length > 0) {
+      summaryParts.push(`'${parsed.sideEffects[0]}'`);
+    } else if (parsed.buffs.length > 0) {
+      summaryParts.push(`'${parsed.buffs[0]}'`);
+    }
+
+    pushRoll({
+      actorName: agent.name,
+      actorId: agent.id,
+      label: `${parsed.ritualName} (${parsed.versionLabel}) — Aplicado em Aliado`,
+      kind: "ritual",
+      element: parsed.element,
+      ritualVersion: parsed.versionLabel,
+      formula: "Outro Alvo / Aliado",
+      diceRolled: [],
+      bonus: 0,
+      total: rollResult?.total ?? 0,
+      details:
+        summaryParts.length > 0
+          ? `${parsed.ritualName}: ${summaryParts.join(" e ")} aplicados em Aliado.`
+          : `${parsed.ritualName} aplicado em Aliado / Outro Alvo.`,
+    });
+
+    setRitualResultState((prev) =>
+      prev ? { ...prev, appliedState: "ally" } : null
+    );
+  };
+
   const handleCastRitual = (ritual: AgentRitual, version: RitualVersion) => {
     const resolvedSuperior = resolveSuperiorInfo(ritual);
     const cost = calculateRitualPeCost({
@@ -664,13 +899,15 @@ export function RightTabsColumn({
 
     if (!spendResource(cost)) return;
     const resName = vitals.usingPd ? "PD" : "PE";
+    const parsedEffect = parseRitualCastEffect(ritual, version);
 
     pushRoll({
       actorName: agent.name,
       actorId: agent.id,
-      label: `Conjurar: ${ritual.name} (${version})`,
+      label: `Conjurar: ${ritual.name} (${ritualVersionLabel(version)})`,
       kind: "ritual",
       element: ritual.element,
+      ritualVersion: ritualVersionLabel(version),
       formula: `-${cost} ${resName} • DT ${combatStats.ritualDT}`,
       diceRolled: [],
       bonus: 0,
@@ -678,14 +915,20 @@ export function RightTabsColumn({
       details: `${ritual.element} (${ritual.circle}º Círculo) • ${ritual.execution} • ${ritual.range}`,
     });
 
-    if (ritual.element !== "Medo") {
-      setCostPrompt({
-        ritualName: `${ritual.name} (${version})`,
-        element: ritual.element,
-        peSpent: cost,
-        dt: 20 + cost,
-      });
+    if (ritual.element === "Medo") {
+      openRitualEffectPopup(ritual, version, parsedEffect);
+      return;
     }
+
+    setCostPrompt({
+      ritual,
+      version,
+      parsedEffect,
+      ritualName: `${ritual.name} (${ritualVersionLabel(version)})`,
+      element: ritual.element,
+      peSpent: cost,
+      dt: 20 + cost,
+    });
   };
 
   const handleRollRitualDamage = (ritual: AgentRitual, version: RitualVersion) => {
@@ -2305,9 +2548,16 @@ export function RightTabsColumn({
                     Resultado: {costPrompt.rolled.total} vs DT {costPrompt.dt}
                   </p>
                   <p className="leading-relaxed">{costPrompt.rolled.summary}</p>
+                  {costPrompt.rolled.permanentSanLost > 0 && (
+                    <p className="mt-1 rounded-[2px] border border-red-500/50 bg-red-950/40 px-2 py-1 font-mono text-[11px] font-semibold text-red-200">
+                      Falha por 5+: −{costPrompt.rolled.permanentSanLost}{" "}
+                      Sanidade máxima permanente (o ritual ainda funciona
+                      normalmente pela regra v1.2).
+                    </p>
+                  )}
                 </div>
 
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button variant="outline" onClick={() => setCostPrompt(null)}>
                     Fechar
                   </Button>
@@ -2326,12 +2576,64 @@ export function RightTabsColumn({
                   {costPrompt.rolled.applied && (
                     <Badge variant="danger">Perda aplicada na ficha</Badge>
                   )}
+                  {costPrompt.parsedEffect.hasActionablePopup &&
+                    !(
+                      costPrompt.version === "Superior" &&
+                      !costPrompt.rolled.passed
+                    ) && (
+                      <Button
+                        variant="primary"
+                        onClick={() => {
+                          const targetRitual = costPrompt.ritual;
+                          const targetVersion = costPrompt.version;
+                          const targetParsed = costPrompt.parsedEffect;
+                          setCostPrompt(null);
+                          openRitualEffectPopup(
+                            targetRitual,
+                            targetVersion,
+                            targetParsed
+                          );
+                        }}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" /> Continuar para
+                        Efeito
+                      </Button>
+                    )}
                 </div>
               </div>
             )}
           </div>
         )}
       </Modal>
+
+      {/* ================= MODAL: RESULTADO DO RITUAL (PORTAL z-[100]) ================= */}
+      <RitualResultModal
+        open={Boolean(ritualResultState)}
+        parsed={ritualResultState?.parsed ?? null}
+        rollResult={ritualResultState?.rollResult ?? null}
+        appliedState={ritualResultState?.appliedState ?? "none"}
+        alreadyActiveOnSheet={Boolean(
+          ritualResultState?.parsed.sheetEffect &&
+            (agent.status.customEffects ?? []).some(
+              (ef) => ef.id === ritualResultState.parsed.sheetEffect!.id
+            )
+        )}
+        onClose={() => setRitualResultState(null)}
+        onReroll={() => {
+          if (!ritualResultState || ritualResultState.appliedState !== "none") {
+            return;
+          }
+          const nextRoll = executeRitualEffectRoll(
+            ritualResultState.ritual,
+            ritualResultState.parsed
+          );
+          setRitualResultState((prev) =>
+            prev ? { ...prev, rollResult: nextRoll } : null
+          );
+        }}
+        onApplySelf={handleApplyRitualEffectSelf}
+        onApplyAlly={handleApplyRitualEffectAlly}
+      />
 
       <EditAttackModal
         attack={editingAttack}

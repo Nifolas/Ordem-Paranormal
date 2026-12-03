@@ -725,6 +725,14 @@ export interface AgentDescription {
   notes: string;
 }
 
+export interface CustomStatusEffect {
+  id: string;
+  label: string;
+  description?: string;
+  element?: ParanormalElement;
+  sourceRitual?: string;
+}
+
 export interface Agent {
   id: string;
   name: string;
@@ -748,6 +756,8 @@ export interface Agent {
   status: {
     /** IDs das condições gerais ativas, além dos estados legados abaixo. */
     conditions?: string[];
+    /** Buffs de rituais ou efeitos colaterais customizados ativos na seção Condições. */
+    customEffects?: CustomStatusEffect[];
     pv: StatPool;
     san: StatPool;
     pe: StatPool;
