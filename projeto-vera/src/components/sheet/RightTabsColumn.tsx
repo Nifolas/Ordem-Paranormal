@@ -70,7 +70,7 @@ import {
 } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, formatSigned, generateId } from "@/lib/utils";
 import { ELEMENT_VISUALS } from "@/lib/ui-icons";
-import { ElementSymbol, GeneralSymbol, ThemedRitualSymbol } from "@/components/ui/ElementSymbol";
+import { ElementSymbol, ElementWatermark, GeneralSymbol, ThemedRitualSymbol } from "@/components/ui/ElementSymbol";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { COMMUNITY_ITEMS, COMMUNITY_RITUALS } from "@/data/supplements";
 import {
@@ -1839,11 +1839,17 @@ export function RightTabsColumn({
                           <div
                             key={ritual.id}
                             className={cn(
-                              "rounded-md border border-[#22222A] border-l-[3px] bg-[#0D0D11] hover:border-[#32323E] p-4 space-y-3.5 transition-colors",
+                              "relative overflow-hidden rounded-[3px] border border-[#22222A] border-l-[3px] bg-[#0D0D11] hover:border-[#32323E] p-4 space-y-3.5 transition-colors",
                               st.borderLeft
                             )}
                           >
-                            <div className="flex items-start justify-between gap-3">
+                            {/* Marca d'água sutil do símbolo do elemento no canto direito */}
+                            <ElementWatermark
+                              element={ritual.element}
+                              className="pointer-events-none select-none absolute -right-4 top-1/2 -translate-y-1/2 h-28 w-28 opacity-[0.08]"
+                            />
+
+                            <div className="relative z-10 flex items-start justify-between gap-3">
                               <div className="min-w-0 space-y-2 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <h4 className="font-display text-[15px] font-bold text-[#F4F4F5]">

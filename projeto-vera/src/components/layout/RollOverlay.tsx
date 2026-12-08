@@ -38,12 +38,14 @@ function RollCard({
   return (
     <div
       className={cn(
-        "relative rounded-md border border-[#22222A] border-l-[3px] bg-[#101014] p-3.5 shadow-xl transition-colors",
+        "relative rounded-[3px] border border-[#22222A] border-l-[3px] bg-[#101014] p-3.5 shadow-xl transition-colors",
         !compact && "animate-slide-up-fade",
-        isCrit
-          ? "border-l-amber-400 border-[#32323E]"
+        record.isNat20
+          ? "border-amber-400/70 border-l-amber-400 shadow-[0_0_20px_-4px_rgba(250,204,21,0.45)]"
+          : isCrit
+          ? "border-l-amber-400 border-amber-500/40"
           : isDisaster
-          ? "border-l-[#DC2626] animate-disaster-shake"
+          ? "border-red-500/75 border-l-[#DC2626] shadow-[0_0_18px_-4px_rgba(239,68,68,0.42)] vera-dice-disaster-shake"
           : elemStyle
           ? elemStyle.borderLeft
           : "border-l-[#525266]"
@@ -73,23 +75,23 @@ function RollCard({
               </span>
             )}
             {record.isNat20 && (
-              <span className="inline-flex items-center gap-0.5 rounded-sm bg-amber-500/10 px-1.5 py-0.2 font-mono text-[10px] font-bold text-amber-300 border border-amber-500/30">
-                <Sparkles className="h-2.5 w-2.5" /> 20 NAT
+              <span className="inline-flex items-center gap-0.5 rounded-[2px] bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300 border border-amber-400/50">
+                <Sparkles className="h-2.5 w-2.5" /> 20 NATURAL
               </span>
             )}
             {record.isCriticalThreat && !record.isNat20 && (
-              <span className="inline-flex items-center gap-0.5 rounded-sm bg-amber-500/10 px-1.5 py-0.2 font-mono text-[10px] font-bold text-amber-300 border border-amber-500/30">
+              <span className="inline-flex items-center gap-0.5 rounded-[2px] bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300 border border-amber-400/45">
                 CRÍTICO
               </span>
             )}
             {record.isCriticalDamage && (
-              <span className="inline-flex items-center gap-0.5 rounded-sm bg-red-600/10 px-1.5 py-0.2 font-mono text-[10px] font-bold text-red-400 border border-red-600/30">
+              <span className="inline-flex items-center gap-0.5 rounded-[2px] bg-red-600/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-red-300 border border-red-500/45">
                 DANO CRÍTICO
               </span>
             )}
             {record.isNat1 && (
-              <span className="inline-flex items-center gap-0.5 rounded-sm bg-red-600/10 px-1.5 py-0.2 font-mono text-[10px] font-bold text-red-400 border border-red-600/30">
-                <AlertTriangle className="h-2.5 w-2.5" /> 1 NAT
+              <span className="inline-flex items-center gap-0.5 rounded-[2px] bg-red-600/20 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-red-300 border border-red-500/55">
+                <AlertTriangle className="h-2.5 w-2.5" /> DESASTRE
               </span>
             )}
           </div>
@@ -125,7 +127,7 @@ function RollCard({
       </div>
 
       {record.diceRolled.length > 0 && (
-        <div className="mt-2.5 flex items-center flex-wrap gap-1">
+        <div className="mt-2.5 flex items-center flex-wrap gap-1.5">
           {record.diceRolled.map((die, idx) => {
             const isChosen =
               record.mode !== "sum" &&
@@ -137,16 +139,16 @@ function RollCard({
               <span
                 key={`${record.id}-d-${idx}`}
                 className={cn(
-                  "inline-flex h-6 min-w-[26px] items-center justify-center rounded-sm px-1.5 font-mono text-xs font-semibold border",
+                  "inline-flex items-center justify-center rounded-[2px] font-mono border tabular-nums",
                   record.mode === "sum"
-                    ? "bg-[#16161C] text-[#F4F4F5] border-[#22222A]"
+                    ? "h-6 min-w-[26px] px-1.5 text-xs font-semibold bg-[#16161C] text-[#F4F4F5] border-[#22222A]"
                     : isChosen
                     ? die === 20
-                      ? "bg-amber-500/15 text-amber-200 border-amber-500/50"
+                      ? "h-7 min-w-[30px] px-2 text-sm font-extrabold bg-amber-500/20 text-amber-200 border-amber-400/70 shadow-sm"
                       : die === 1
-                      ? "bg-red-600/15 text-red-300 border-red-600/50"
-                      : "bg-[#F4F4F5] text-[#09090B] border-[#F4F4F5]"
-                    : "bg-[#09090B] text-[#6E6E7E] border-[#22222A] line-through"
+                      ? "h-7 min-w-[30px] px-2 text-sm font-extrabold bg-red-600/20 text-red-200 border-red-500/70"
+                      : "h-7 min-w-[30px] px-2 text-sm font-extrabold bg-[#F4F4F5] text-[#09090B] border-[#F4F4F5]"
+                    : "h-5 min-w-[22px] px-1 text-[11px] font-medium bg-[#09090B] text-[#8E8E9E] border-[#22222A] opacity-45 line-through"
                 )}
               >
                 {die}

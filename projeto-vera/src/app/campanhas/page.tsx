@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/primitives";
 import { GeneralSymbol } from "@/components/ui/ElementSymbol";
 import { SigilText } from "@/components/ui/SigilText";
+import { SkeletonCard } from "@/components/ui/SkeletonCard";
 
 export default function CampanhasPage() {
   const router = useRouter();
@@ -128,11 +129,11 @@ export default function CampanhasPage() {
             <SigilText text="Campanhas" /> <GeneralSymbol name="calamidade" className="h-7 w-7 opacity-70" />
           </h1>
         </div>
-        <Card className="p-10 text-center border-[#292932] bg-[#141418]">
-          <p className="font-mono text-xs text-[#9A9AA6]">
-            Verificando credenciais...
-          </p>
-        </Card>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <SkeletonCard key={idx} variant="campaign" />
+          ))}
+        </div>
       </div>
     );
   }

@@ -36,6 +36,10 @@ import {
   clearGuestScopedStorage,
   readScopedStorage,
 } from "@/services/storage";
+import {
+  removeUserProfileAvatarAssets,
+  uploadUserProfileAvatar,
+} from "@/lib/supabase/storage-upload";
 import { useAppStore } from "@/store/useAppStore";
 
 export type SyncStatus = "cloud" | "local" | "syncing" | "error";
@@ -50,9 +54,11 @@ const SYNC_DEBOUNCE_MS = 1200;
 interface AuthContextValue {
   user: User | null;
   username: string;
+  avatarUrl: string | null;
   loading: boolean;
   supabaseConfigured: boolean;
   syncStatus: SyncStatus;
+  lastSyncedAt: Date | null;
   pendingGuestImport: PendingGuestImport | null;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (
@@ -63,6 +69,8 @@ interface AuthContextValue {
   ) => Promise<{ error: string | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   updateDisplayName: (newName: string) => Promise<{ error: string | null }>;
+  updateAvatar: (file: File) => Promise<{ error: string | null }>;
+  removeAvatar: () => Promise<{ error: string | null }>;
   importGuestData: () => void;
   dismissGuestImport: () => void;
   /** Carrega sob demanda o JSONB completo de um agente (com cache em memória na sessão). */
@@ -109,6 +117,43 @@ function deriveUsername(user: User | null): string {
   return "Agente";
 }
 
+function getAvatarCacheKey(userId: string): string {
+  return `vera_avatar_${userId}`;
+}
+
+function readCachedAvatar(userId: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(getAvatarCacheKey(userId));
+    return raw && raw.trim().length > 0 ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAvatar(userId: string, url: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    const key = getAvatarCacheKey(userId);
+    if (url && url.trim().length > 0) {
+      window.localStorage.setItem(key, url);
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function deriveAvatarUrl(user: User | null): string | null {
+  if (!user) return null;
+  const metaUrl =
+    (user.user_metadata?.avatar_url as string | undefined) ||
+    (user.user_metadata?.picture as string | undefined);
+  if (metaUrl && metaUrl.trim().length > 0) return metaUrl.trim();
+  return readCachedAvatar(user.id);
+}
+
 function isFullAgentCached(agent: Agent): boolean {
   return Boolean(agent.skills && Object.keys(agent.skills).length > 0);
 }
@@ -117,7 +162,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabaseConfigured = isSupabaseConfigured();
   const [user, setUser] = useState<User | null>(null);
   const [username, setUsername] = useState<string>("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const [syncStatus, setSyncStatusState] = useState<SyncStatus>(
     supabaseConfigured ? "cloud" : "local"
   );
@@ -163,6 +210,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSyncStatus("error");
       } else if (inFlightOpsRef.current === 0) {
         setSyncStatus("cloud");
+        setLastSyncedAt(new Date());
       }
     },
     []
@@ -265,6 +313,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         hydratedCampaignIdsRef.current = new Set();
         setUser(null);
         setUsername("");
+        setAvatarUrl(null);
+        setLastSyncedAt(null);
         setPendingGuestImport(null);
         setSyncStatus("local");
         suppressAutoSyncRef.current = true;
@@ -283,6 +333,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       hydratedCampaignIdsRef.current = new Set();
       setUser(nextUser);
       setUsername(deriveUsername(nextUser));
+      const initialAvatar = deriveAvatarUrl(nextUser);
+      setAvatarUrl(initialAvatar);
 
       const supabase = createSupabaseBrowserClient();
       if (!supabase) {
@@ -383,7 +435,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       setSyncStatus("cloud");
+      setLastSyncedAt(new Date());
       setLoading(false);
+
+      // Consulta silenciosa em public.profiles.avatar_url (se a tabela existir)
+      if (!initialAvatar) {
+        void (async () => {
+          try {
+            const { data } = await supabase
+              .from("profiles")
+              .select("avatar_url")
+              .eq("id", nextUser.id)
+              .maybeSingle();
+            const profUrl = (data as { avatar_url?: string | null } | null)?.avatar_url;
+            if (profUrl && activeUserIdRef.current === nextUser.id) {
+              setAvatarUrl(profUrl);
+              writeCachedAvatar(nextUser.id, profUrl);
+            }
+          } catch {
+            // Tabela profiles opcional — ignora silenciosamente
+          }
+        })();
+      }
     },
     [clearAllPendingTimers]
   );
@@ -676,6 +749,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     hydratedCampaignIdsRef.current = new Set();
     setUser(null);
     setUsername("");
+    setAvatarUrl(null);
+    setLastSyncedAt(null);
     setPendingGuestImport(null);
     setSyncStatus("local");
     suppressAutoSyncRef.current = true;
@@ -723,6 +798,93 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user]
   );
 
+  const updateAvatar = useCallback(
+    async (file: File): Promise<{ error: string | null }> => {
+      if (!user) {
+        return { error: "Nenhuma sessão ativa." };
+      }
+      try {
+        const { url } = await uploadUserProfileAvatar(file, user.id);
+
+        // Atualização otimista imediata na Navbar e cache local
+        setAvatarUrl(url);
+        writeCachedAvatar(user.id, url);
+
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          // 1) Tenta salvar em public.profiles (best-effort caso a tabela exista)
+          try {
+            await supabase
+              .from("profiles")
+              .upsert(
+                {
+                  id: user.id,
+                  avatar_url: url,
+                  updated_at: new Date().toISOString(),
+                },
+                { onConflict: "id" }
+              );
+          } catch {
+            // Tabela profiles opcional
+          }
+
+          // 2) Salva em user_metadata para persistir após F5 mesmo sem tabela profiles
+          const { error: authErr } = await supabase.auth.updateUser({
+            data: { avatar_url: url },
+          });
+          if (authErr) {
+            return { error: translateAuthError(authErr.message) };
+          }
+        }
+
+        return { error: null };
+      } catch (err) {
+        return {
+          error:
+            err instanceof Error
+              ? err.message
+              : "Não foi possível atualizar a foto de perfil.",
+        };
+      }
+    },
+    [user]
+  );
+
+  const removeAvatar = useCallback(async (): Promise<{ error: string | null }> => {
+    if (!user) {
+      return { error: "Nenhuma sessão ativa." };
+    }
+    setAvatarUrl(null);
+    writeCachedAvatar(user.id, null);
+
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) {
+      await removeUserProfileAvatarAssets(supabase, user.id);
+      try {
+        await supabase
+          .from("profiles")
+          .upsert(
+            {
+              id: user.id,
+              avatar_url: null,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "id" }
+          );
+      } catch {
+        // Tabela profiles opcional
+      }
+
+      const { error: authErr } = await supabase.auth.updateUser({
+        data: { avatar_url: null },
+      });
+      if (authErr) {
+        return { error: translateAuthError(authErr.message) };
+      }
+    }
+    return { error: null };
+  }, [user]);
+
   const importGuestData = useCallback(() => {
     if (!user) return;
     const guestData = readScopedStorage(null);
@@ -739,14 +901,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       username,
+      avatarUrl,
       loading,
       supabaseConfigured,
       syncStatus,
+      lastSyncedAt,
       pendingGuestImport,
       signIn,
       signUp,
       signOut,
       updateDisplayName,
+      updateAvatar,
+      removeAvatar,
       importGuestData,
       dismissGuestImport,
       ensureAgentLoaded,
@@ -755,14 +921,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [
       user,
       username,
+      avatarUrl,
       loading,
       supabaseConfigured,
       syncStatus,
+      lastSyncedAt,
       pendingGuestImport,
       signIn,
       signUp,
       signOut,
       updateDisplayName,
+      updateAvatar,
+      removeAvatar,
       importGuestData,
       dismissGuestImport,
       ensureAgentLoaded,

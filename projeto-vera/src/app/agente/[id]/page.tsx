@@ -36,6 +36,7 @@ import {
   type SheetWorkspaceTab,
 } from "@/components/sheet/RightTabsColumn";
 import { Button, Card } from "@/components/ui/primitives";
+import { SkeletonCard } from "@/components/ui/SkeletonCard";
 
 type MobileTabId = "resumo" | SheetWorkspaceTab;
 
@@ -72,12 +73,8 @@ export default function AgenteSheetPage({
 
   if (authLoading || loadingFullSheet) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <Card className="p-8 space-y-2">
-          <p className="font-mono text-xs uppercase tracking-wider text-[#9A9AA6]">
-            Carregando dossiê completo...
-          </p>
-        </Card>
+      <div className="mx-auto max-w-[1600px] px-3 py-4 sm:px-6">
+        <SkeletonCard variant="sheet" />
       </div>
     );
   }

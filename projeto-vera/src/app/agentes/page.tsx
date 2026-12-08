@@ -33,9 +33,73 @@ import {
   parseImportedAgent,
   parseImportedBackup,
 } from "@/services/storage";
-import { cn, ELEMENT_STYLES } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { ElementSymbol } from "@/components/ui/ElementSymbol";
 import { SigilText } from "@/components/ui/SigilText";
+import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
+import type { ParanormalElement, Patente } from "@/types/ordem";
+
+const PATENTE_STRIP_STYLE: Record<Patente, { bar: string; text: string }> = {
+  Recruta: { bar: "bg-[#71717A]", text: "text-[#A1A1AA]" },
+  Operador: { bar: "bg-[#94A3B8]", text: "text-slate-300" },
+  "Agente Especial": { bar: "bg-[#D97706]", text: "text-amber-400" },
+  "Oficial de Operações": { bar: "bg-[#E2E8F0]", text: "text-slate-100" },
+  "Agente de Elite": { bar: "bg-[#FACC15]", text: "text-yellow-300" },
+};
+
+type AffinityKey = "sangue" | "morte" | "conhecimento" | "energia" | "medo";
+
+const AFFINITY_CARD_STYLES: Record<
+  AffinityKey,
+  {
+    sideBarBg: string;
+    symbolDropShadow: string;
+    avatarRing: string;
+  }
+> = {
+  sangue: {
+    sideBarBg: "linear-gradient(180deg, #ef4444, #dc2626)",
+    symbolDropShadow: "drop-shadow(0 0 18px rgba(239, 68, 68, 0.55))",
+    avatarRing: "border-red-500/65 shadow-[0_0_14px_-4px_rgba(239,68,68,0.5)]",
+  },
+  morte: {
+    sideBarBg: "linear-gradient(180deg, #f4f4f5, #a1a1aa)",
+    symbolDropShadow: "drop-shadow(0 0 16px rgba(255, 255, 255, 0.38))",
+    avatarRing: "border-zinc-200/65 shadow-[0_0_14px_-4px_rgba(244,244,245,0.42)]",
+  },
+  conhecimento: {
+    sideBarBg: "linear-gradient(180deg, #facc15, #d97706)",
+    symbolDropShadow: "drop-shadow(0 0 18px rgba(250, 204, 21, 0.55))",
+    avatarRing: "border-yellow-400/65 shadow-[0_0_14px_-4px_rgba(250,204,21,0.48)]",
+  },
+  energia: {
+    sideBarBg: "linear-gradient(180deg, #a855f7, #22d3ee)",
+    symbolDropShadow: "drop-shadow(0 0 18px rgba(168, 85, 247, 0.58))",
+    avatarRing: "border-purple-400/65 shadow-[0_0_14px_-4px_rgba(168,85,247,0.5)]",
+  },
+  medo: {
+    sideBarBg: "linear-gradient(180deg, #67e8f9, #94a3b8)",
+    symbolDropShadow: "drop-shadow(0 0 18px rgba(103, 232, 249, 0.55))",
+    avatarRing: "border-cyan-300/65 shadow-[0_0_14px_-4px_rgba(103,232,249,0.45)]",
+  },
+};
+
+function getAffinityKey(el?: ParanormalElement): AffinityKey | null {
+  if (!el) return null;
+  const norm = el.toLowerCase();
+  if (
+    norm === "sangue" ||
+    norm === "morte" ||
+    norm === "conhecimento" ||
+    norm === "energia" ||
+    norm === "medo"
+  ) {
+    return norm;
+  }
+  return null;
+}
 
 export default function AgentesPage() {
   const router = useRouter();
@@ -168,11 +232,11 @@ export default function AgentesPage() {
             <SigilText text="Meus Agentes" />
           </h1>
         </div>
-        <Card className="p-10 text-center border-[#292932] bg-[#141418]">
-          <p className="font-mono text-xs text-[#9A9AA6]">
-            Verificando credenciais...
-          </p>
-        </Card>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <SkeletonCard key={idx} variant="agent" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -359,19 +423,24 @@ export default function AgentesPage() {
       </div>
 
       {filteredAgents.length === 0 ? (
-        <Card className="p-12 text-center border-dashed">
-          <User className="mx-auto h-8 w-8 text-[#6E6E7E]" />
-          <h2 className="mt-3 font-display text-base font-semibold text-[#F4F4F5]">
-            Nenhum dossiê encontrado
-          </h2>
-          <p className="mt-1 text-xs text-[#8E8E9E] max-w-md mx-auto">
-            Inicie um novo dossiê de investigador no Wizard ou carregue os 2
-            agentes de demonstração.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+        <Card className="p-10 sm:p-12 text-center border-dashed border-[#292932] bg-[#141418] space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[3px] border border-[#292932] bg-[#1B1B21] text-[#9A9AA6]">
+            <User className="h-5 w-5" strokeWidth={1.5} />
+          </div>
+          <div className="space-y-1">
+            <h2 className="font-display text-base font-bold text-[#F4F4F5]">
+              {agents.length === 0
+                ? "Nenhum agente registrado ainda"
+                : "Nenhum dossiê encontrado para a busca"}
+            </h2>
+            <p className="text-xs text-[#8E8E9E] max-w-md mx-auto">
+              Crie sua primeira credencial no Wizard de Agente ou carregue os 2 dossiês de demonstração.
+            </p>
+          </div>
+          <div className="pt-2 flex flex-wrap justify-center gap-2.5">
             <Link href="/agentes/novo">
               <Button variant="primary">
-                <Plus className="h-4 w-4" /> Criar Novo Agente
+                <Plus className="h-4 w-4" /> Criar Primeiro Agente
               </Button>
             </Link>
             <Button
@@ -387,7 +456,7 @@ export default function AgentesPage() {
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredAgents.map((agent) => {
+          {filteredAgents.map((agent, idx) => {
             const cls = getClassById(agent.classId);
             const trilha = allTrails.find(
               (t) =>
@@ -397,42 +466,111 @@ export default function AgentesPage() {
             const origin =
               getOriginById(agent.originId, homebrew.origins) ??
               BASE_ORIGINS.find((o) => o.id === agent.originId);
-            const elemStyle = agent.affinityElement
-              ? ELEMENT_STYLES[agent.affinityElement]
+            const affinityKey = getAffinityKey(agent.affinityElement);
+            const affinityStyle = affinityKey
+              ? AFFINITY_CARD_STYLES[affinityKey]
               : null;
+            const patenteStyle =
+              PATENTE_STRIP_STYLE[agent.patente] ?? PATENTE_STRIP_STYLE.Recruta;
+            const docCode = `DOC-${String(idx + 1).padStart(2, "0")}`;
 
             return (
               <Card
                 key={agent.id}
+                data-affinity={affinityKey ?? undefined}
                 className={cn(
-                  "group flex flex-col justify-between overflow-hidden rounded-[3px] border-[#292932] bg-[#141418] transition-colors hover:border-[#3E3E4B] border-l-[3px]",
-                  elemStyle ? elemStyle.borderLeft : "border-l-[#3E3E4B]"
+                  "group relative flex flex-col justify-between overflow-hidden rounded-[3px] border bg-[#141418] transition-all duration-200",
+                  affinityKey
+                    ? "vera-agent-card-affinity"
+                    : "border-[#292932] hover:border-[var(--border-hover)]"
                 )}
               >
-                {/* Top dossier stamp bar */}
-                <div className="flex items-center justify-between border-b border-[#292932] bg-[#0D0D10] px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                  <span className="truncate">{agent.patente}</span>
-                  <span className="shrink-0 font-bold text-[#ECECEF]">
-                    {agent.classId === "sobrevivente"
-                      ? `Estágio ${agent.stage ?? 1}`
-                      : `NEX ${agent.nex}%`}
+                {/* Barra lateral esquerda luminosa de 3px na cor da Afinidade */}
+                {affinityStyle && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 top-0 bottom-0 z-20 w-[3px]"
+                    style={{ background: affinityStyle.sideBarBg }}
+                  />
+                )}
+
+                {/* Micro-carimbo de Dossiê limpo (sem ícone minúsculo espremido) */}
+                <div className="relative z-10 flex items-center justify-between gap-2 border-b border-[#292932] bg-[#0D0D10]/90 px-4 py-2 font-mono text-[10px] uppercase tracking-wider">
+                  <span className="truncate text-[#8E8E9E]">
+                    {docCode} <span className="opacity-50">//</span> ATIVO
                   </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={cn("font-semibold", patenteStyle.text)}>
+                      {agent.patente}
+                    </span>
+                    <span className="text-[#6E6E7A]">·</span>
+                    <span className="font-bold text-[#ECECEF] tabular-nums">
+                      {agent.classId === "sobrevivente"
+                        ? `EST ${agent.stage ?? 1}`
+                        : `NEX ${agent.nex}%`}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Compact dossier body (no PV/SAN/PE/PD bars) */}
-                <div className="p-4">
-                  <div className="flex items-start gap-3">
-                    {agent.avatar ? (
-                      <img
-                        src={agent.avatar}
-                        alt={agent.name}
-                        className="h-12 w-12 rounded-[2px] object-cover border border-[#292932] shrink-0"
+                {/* Corpo da Credencial com Aura Direcional + Emblema Elemental Grande */}
+                <div
+                  className="relative flex-1 overflow-hidden p-4"
+                  style={
+                    affinityKey
+                      ? { backgroundImage: "var(--aff-aura)" }
+                      : undefined
+                  }
+                >
+                  {/* Emblema Elemental Grande no lado direito */}
+                  {agent.affinityElement && affinityStyle && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none select-none absolute -right-3 top-1/2 -translate-y-1/2 z-0 h-28 w-28 sm:h-32 sm:w-32 opacity-[0.28] transition-all duration-300 group-hover:opacity-[0.46] group-hover:scale-105"
+                      style={{ filter: affinityStyle.symbolDropShadow }}
+                    >
+                      <ElementSymbol
+                        element={agent.affinityElement}
+                        colored
+                        className="h-full w-full"
                       />
-                    ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[2px] border border-[#292932] bg-[#1B1B21] font-mono text-sm font-bold text-[#ECECEF]">
-                        {agent.name.slice(0, 2).toUpperCase()}
-                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    className={cn(
+                      "relative z-10 flex items-start gap-3.5",
+                      affinityKey && "pr-14 sm:pr-20"
                     )}
+                  >
+                    <div
+                      className={cn(
+                        "relative h-14 w-14 shrink-0 overflow-hidden rounded-[3px] border bg-[#1B1B21] transition-shadow duration-200",
+                        affinityStyle
+                          ? affinityStyle.avatarRing
+                          : "border-[#292932]"
+                      )}
+                    >
+                      {agent.avatar ? (
+                        <>
+                          <img
+                            src={agent.avatar}
+                            alt={agent.name}
+                            className="h-full w-full object-cover"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-black/65 to-transparent"
+                          />
+                        </>
+                      ) : (
+                        <UserAvatar
+                          src={null}
+                          alt={agent.name}
+                          shape="rounded"
+                          className="h-full w-full border-0"
+                        />
+                      )}
+                    </div>
 
                     <div className="min-w-0 flex-1">
                       <Link
@@ -442,31 +580,31 @@ export default function AgentesPage() {
                         {agent.name}
                       </Link>
                       {agent.player?.trim() && (
-                        <p className="truncate text-[11px] text-[#6E6E7A]">
+                        <p className="truncate text-[11px] text-[#8E8E9E]">
                           Jogador: {agent.player}
                         </p>
                       )}
-                      <p className="font-mono text-[11px] text-[#9A9AA6] truncate mt-0.5">
+                      <p className="font-mono text-[11px] text-[#B4B4BE] truncate mt-0.5">
                         {cls.name}
                         {trilha ? ` · ${trilha.name}` : ""}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         {origin && (
                           <Badge
                             variant="outline"
-                            className="rounded-[2px] border-[#292932] bg-[#1B1B21] font-mono text-[10px] leading-none text-[#9A9AA6]"
+                            className="rounded-[2px] border-[#292932] bg-[#1B1B21] font-mono text-[10px] leading-none text-[#B4B4BE]"
                           >
                             {origin.name}
                           </Badge>
                         )}
-                        {agent.affinityElement && elemStyle && (
-                          <span
-                            className={cn(
-                              "inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] leading-none",
-                              elemStyle.badge
-                            )}
-                          >
-                            {agent.affinityElement}
+                        {agent.affinityElement && affinityKey && (
+                          <span className="vera-affinity-badge inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider leading-none">
+                            <ElementSymbol
+                              element={agent.affinityElement}
+                              colored
+                              className="h-3.5 w-3.5 shrink-0"
+                            />
+                            <span>AFINIDADE · {agent.affinityElement}</span>
                           </span>
                         )}
                       </div>
@@ -475,9 +613,16 @@ export default function AgentesPage() {
                 </div>
 
                 {/* Actions Footer */}
-                <div className="flex items-center justify-between gap-1 border-t border-[#292932] bg-[#0D0D10] px-3.5 py-2">
+                <div className="relative z-10 flex items-center justify-between gap-1 border-t border-[#292932] bg-[#0D0D10]/90 px-3.5 py-2">
                   <Link href={`/agente/${agent.id}`} className="flex-1">
-                    <Button variant="default" size="sm" className="w-full">
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className={cn(
+                        "w-full",
+                        affinityKey && "vera-affinity-dossier-btn"
+                      )}
+                    >
                       <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} /> Abrir Dossiê
                     </Button>
                   </Link>

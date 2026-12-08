@@ -18,6 +18,8 @@ import {
   X,
 } from "lucide-react";
 import { TermTooltip } from "@/components/ui/TermTooltip";
+import { ElementSymbol } from "@/components/ui/ElementSymbol";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import type {
   Agent,
   AgentClassId,
@@ -76,6 +78,16 @@ const ELEMENTS: ParanormalElement[] = [
   "Conhecimento",
   "Energia",
 ];
+
+const AFFINITY_TOP_LINE: Record<ParanormalElement, string> = {
+  Sangue: "linear-gradient(90deg, transparent 3%, #ef4444 50%, transparent 97%)",
+  Morte: "linear-gradient(90deg, transparent 3%, #e4e4e7 50%, transparent 97%)",
+  Conhecimento: "linear-gradient(90deg, transparent 3%, #facc15 50%, transparent 97%)",
+  Energia: "linear-gradient(90deg, transparent 3%, #22d3ee 28%, #a855f7 55%, #ec4899 78%, transparent 97%)",
+  Medo: "linear-gradient(90deg, transparent 3%, #67e8f9 50%, transparent 97%)",
+  Variável: "linear-gradient(90deg, transparent 3%, #38bdf8 50%, transparent 97%)",
+  Realidade: "linear-gradient(90deg, transparent 3%, #10b981 50%, transparent 97%)",
+};
 
 export function SheetTacticalHeader({
   agent,
@@ -339,44 +351,84 @@ export function SheetTacticalHeader({
     <>
       <div
         className={cn(
-          "relative z-30 rounded-lg border border-white/10 bg-zinc-950/85 backdrop-blur-sm border-l-[3px] shadow-sm",
+          "relative z-30 overflow-hidden rounded-[3px] border border-white/10 bg-zinc-950/85 backdrop-blur-sm border-l-[3px] shadow-sm",
           elemStyle ? elemStyle.borderLeft : "border-l-zinc-500"
         )}
       >
+        {/* Fio de luz superior discreto na cor da Afinidade (visível em todos os temas) */}
+        {agent.affinityElement && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] opacity-90"
+            style={{
+              background: AFFINITY_TOP_LINE[agent.affinityElement],
+            }}
+          />
+        )}
+
         {/* Unified Clean Top Bar: ← Agentes + Avatar & Identity + NEX Selector + Interlúdio + ⋯ Opções */}
         <div className="px-4 py-3.5 sm:px-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3.5 min-w-0">
             <Link
               href="/agentes"
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#121218] px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-white transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-[3px] border border-white/10 bg-[#121218] px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-white transition-colors shrink-0"
               title="Voltar para lista de agentes"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Agentes</span>
             </Link>
 
-            <label className="group relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-md border border-white/15 bg-[#09090B]">
-              {agent.avatar ? (
-                <img
-                  src={agent.avatar}
-                  alt={agent.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center font-mono text-sm font-bold text-zinc-300">
-                  {agent.name.slice(0, 2).toUpperCase()}
+            <div className="relative shrink-0">
+              <label
+                className={cn(
+                  "group relative block h-12 w-12 cursor-pointer overflow-hidden rounded-[3px] border bg-[#09090B]",
+                  agent.affinityElement && elemStyle
+                    ? elemStyle.border
+                    : "border-white/15"
+                )}
+              >
+                {agent.avatar ? (
+                  <img
+                    src={agent.avatar}
+                    alt={agent.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <UserAvatar
+                    src={null}
+                    alt={agent.name}
+                    shape="rounded"
+                    className="h-full w-full border-0"
+                  />
+                )}
+                <div className="absolute inset-0 flex items-center justify-center bg-black/70 opacity-0 transition-opacity group-hover:opacity-100">
+                  <Upload className="h-3.5 w-3.5 text-zinc-100" />
                 </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+              </label>
+
+              {/* Selo compacto de Afinidade ancorado no canto inferior direito do retrato */}
+              {agent.affinityElement && elemStyle && (
+                <span
+                  title={`Afinidade com ${agent.affinityElement}`}
+                  className={cn(
+                    "pointer-events-none absolute -bottom-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border bg-[var(--bg-base)] shadow-md",
+                    elemStyle.border
+                  )}
+                >
+                  <ElementSymbol
+                    element={agent.affinityElement}
+                    colored
+                    className="h-3.5 w-3.5"
+                  />
+                </span>
               )}
-              <div className="absolute inset-0 flex items-center justify-center bg-black/70 opacity-0 transition-opacity group-hover:opacity-100">
-                <Upload className="h-3.5 w-3.5 text-zinc-100" />
-              </div>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarUpload}
-                className="hidden"
-              />
-            </label>
+            </div>
 
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">

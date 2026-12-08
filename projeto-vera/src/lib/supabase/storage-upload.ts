@@ -4,7 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export const VERA_ASSETS_BUCKET = "vera-assets";
+export const USER_AVATARS_BUCKET = "avatars";
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_AVATAR_INPUT_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_AVATAR_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -187,5 +190,167 @@ export async function deleteUserBucketAsset(
     await supabase.storage.from(VERA_ASSETS_BUCKET).remove([storagePath]);
   } catch {
     // Remoção de arquivo é best-effort
+  }
+}
+
+function canvasToOptimizedBlob(
+  canvas: HTMLCanvasElement,
+  quality: number
+): Promise<{ blob: Blob; contentType: string }> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (webpBlob) => {
+        if (webpBlob && webpBlob.type === "image/webp") {
+          resolve({ blob: webpBlob, contentType: "image/webp" });
+          return;
+        }
+        canvas.toBlob(
+          (jpegBlob) => {
+            if (jpegBlob) {
+              resolve({ blob: jpegBlob, contentType: "image/jpeg" });
+            } else {
+              reject(new Error("Falha ao comprimir a imagem."));
+            }
+          },
+          "image/jpeg",
+          quality
+        );
+      },
+      "image/webp",
+      quality
+    );
+  });
+}
+
+/**
+ * Recorta a imagem em quadrado central (1:1) e redimensiona via <canvas> para `size x size`
+ * em WebP/JPEG com qualidade controlada.
+ */
+export async function compressSquareAvatar(
+  file: Blob,
+  size = 256,
+  quality = 0.82
+): Promise<{ blob: Blob; contentType: string }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await loadImageElement(objectUrl);
+    const srcW = img.naturalWidth || img.width || size;
+    const srcH = img.naturalHeight || img.height || size;
+    const cropSize = Math.min(srcW, srcH);
+    const sx = Math.max(0, Math.floor((srcW - cropSize) / 2));
+    const sy = Math.max(0, Math.floor((srcH - cropSize) / 2));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D indisponível.");
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, size, size);
+
+    return await canvasToOptimizedBlob(canvas, quality);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Valida, recorta 1:1 (256x256, qualidade 0.82) e envia foto de perfil do usuário:
+ * 1) Tenta bucket `avatars` (`${userId}/profile.webp`)
+ * 2) Tenta bucket `vera-assets` (`${userId}/avatars/profile.webp`)
+ * 3) Fallback automático e silencioso: data URL WebP 160x160 leve para salvar no perfil/metadata.
+ */
+export async function uploadUserProfileAvatar(
+  file: File,
+  userId: string
+): Promise<{ url: string; uploadedToBucket: boolean }> {
+  if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
+    throw new Error("Formato inválido. Use PNG, JPG ou WebP.");
+  }
+  if (file.size > MAX_AVATAR_INPUT_BYTES) {
+    throw new Error("A imagem deve ter no máximo 5 MB.");
+  }
+
+  const { blob: mainBlob, contentType } = await compressSquareAvatar(file, 256, 0.82);
+  const ext = contentType === "image/webp" ? "webp" : "jpg";
+  const supabase = createSupabaseBrowserClient();
+
+  if (supabase) {
+    // 1) Tenta bucket `avatars`
+    try {
+      const pathA = `${userId}/profile.${ext}`;
+      const { error: errA } = await supabase.storage
+        .from(USER_AVATARS_BUCKET)
+        .upload(pathA, mainBlob, {
+          contentType,
+          upsert: true,
+          cacheControl: "3600",
+        });
+      if (!errA) {
+        const { data } = supabase.storage
+          .from(USER_AVATARS_BUCKET)
+          .getPublicUrl(pathA);
+        if (data?.publicUrl) {
+          return {
+            url: `${data.publicUrl}?v=${Date.now()}`,
+            uploadedToBucket: true,
+          };
+        }
+      }
+    } catch {
+      // Fallback para o próximo bucket
+    }
+
+    // 2) Tenta bucket `vera-assets`
+    try {
+      const pathB = `${userId}/avatars/profile.${ext}`;
+      const { error: errB } = await supabase.storage
+        .from(VERA_ASSETS_BUCKET)
+        .upload(pathB, mainBlob, {
+          contentType,
+          upsert: true,
+          cacheControl: "3600",
+        });
+      if (!errB) {
+        const { data } = supabase.storage
+          .from(VERA_ASSETS_BUCKET)
+          .getPublicUrl(pathB);
+        if (data?.publicUrl) {
+          return {
+            url: `${data.publicUrl}?v=${Date.now()}`,
+            uploadedToBucket: true,
+          };
+        }
+      }
+    } catch {
+      // Fallback silencioso para data URL leve
+    }
+  }
+
+  // 3) Fallback automático e silencioso: 160x160 leve em data URL
+  const { blob: lightBlob } = await compressSquareAvatar(file, 160, 0.78);
+  const dataUrl = await blobToDataUrl(lightBlob);
+  return { url: dataUrl, uploadedToBucket: false };
+}
+
+export async function removeUserProfileAvatarAssets(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<void> {
+  try {
+    await supabase.storage
+      .from(USER_AVATARS_BUCKET)
+      .remove([`${userId}/profile.webp`, `${userId}/profile.jpg`]);
+  } catch {
+    // best-effort
+  }
+  try {
+    await supabase.storage
+      .from(VERA_ASSETS_BUCKET)
+      .remove([`${userId}/avatars/profile.webp`, `${userId}/avatars/profile.jpg`]);
+  } catch {
+    // best-effort
   }
 }

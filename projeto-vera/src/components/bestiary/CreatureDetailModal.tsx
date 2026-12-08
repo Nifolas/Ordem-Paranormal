@@ -16,7 +16,7 @@ import {
   Sparkles,
   Swords,
 } from "lucide-react";
-import type { Threat, ThreatAttack } from "@/types/ordem";
+import type { ParanormalElement, Threat, ThreatAttack } from "@/types/ordem";
 import { getCreatureImage, getCreatureVariants } from "@/lib/asset-map";
 import {
   buildGroupTokenGallery,
@@ -52,6 +52,16 @@ function splitChips(raw?: string): string[] {
     .split(/[;,]|\s+e\s+/i)
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+function detectChipElement(chip: string): ParanormalElement | null {
+  const lower = chip.toLowerCase();
+  if (lower.includes("sangue")) return "Sangue";
+  if (lower.includes("morte")) return "Morte";
+  if (lower.includes("conhecimento")) return "Conhecimento";
+  if (lower.includes("energia")) return "Energia";
+  if (lower.includes("medo")) return "Medo";
+  return null;
 }
 
 export function CreatureDetailModal({
@@ -243,6 +253,12 @@ export function CreatureDetailModal({
                     />
                   </div>
                 )}
+
+                {/* Vinheta suave nas bordas para fundir a arte ao fundo do card */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-8 bg-gradient-to-t from-[var(--bg-base)]/80 via-transparent to-transparent"
+                />
 
                 {activeImageSrc && (
                   <button
@@ -489,55 +505,86 @@ export function CreatureDetailModal({
                   vulnerabilityChips.length > 0) && (
                   <div className="rounded-[3px] border border-[#292932] bg-[#1B1B21] p-3.5 space-y-2.5">
                     {resistanceChips.length > 0 && (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A9AA6]">
                           Resistências
                         </span>
                         <div className="flex flex-wrap gap-1.5">
-                          {resistanceChips.map((chip) => (
-                            <span
-                              key={chip}
-                              className="rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[11px] text-[#ECECEF]"
-                            >
-                              {chip}
-                            </span>
-                          ))}
+                          {resistanceChips.map((chip) => {
+                            const chipEl = detectChipElement(chip);
+                            return (
+                              <span
+                                key={chip}
+                                className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[11px] text-[#ECECEF]"
+                              >
+                                {chipEl && (
+                                  <ElementSymbol
+                                    element={chipEl}
+                                    colored
+                                    className="h-3.5 w-3.5 shrink-0"
+                                  />
+                                )}
+                                {chip}
+                              </span>
+                            );
+                          })}
                         </div>
                       </div>
                     )}
 
                     {immunityChips.length > 0 && (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A9AA6]">
                           Imunidades
                         </span>
                         <div className="flex flex-wrap gap-1.5">
-                          {immunityChips.map((chip) => (
-                            <span
-                              key={chip}
-                              className="rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[11px] text-[#ECECEF]"
-                            >
-                              {chip}
-                            </span>
-                          ))}
+                          {immunityChips.map((chip) => {
+                            const chipEl = detectChipElement(chip);
+                            return (
+                              <span
+                                key={chip}
+                                className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-0.5 font-mono text-[11px] text-[#ECECEF]"
+                              >
+                                {chipEl && (
+                                  <ElementSymbol
+                                    element={chipEl}
+                                    colored
+                                    className="h-3.5 w-3.5 shrink-0"
+                                  />
+                                )}
+                                {chip}
+                              </span>
+                            );
+                          })}
                         </div>
                       </div>
                     )}
 
                     {vulnerabilityChips.length > 0 && (
-                      <div className="space-y-1">
-                        <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-red-400">
+                      <div className="space-y-1.5 rounded-[2px] border border-red-500/35 bg-red-950/20 p-2.5">
+                        <span className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-red-400">
+                          <AlertTriangle className="h-3 w-3 shrink-0" />
                           Vulnerabilidades
                         </span>
                         <div className="flex flex-wrap gap-1.5">
-                          {vulnerabilityChips.map((chip) => (
-                            <span
-                              key={chip}
-                              className="rounded-[2px] border border-red-900/60 bg-red-950/30 px-2 py-0.5 font-mono text-[11px] text-red-300"
-                            >
-                              {chip}
-                            </span>
-                          ))}
+                          {vulnerabilityChips.map((chip) => {
+                            const chipEl = detectChipElement(chip);
+                            return (
+                              <span
+                                key={chip}
+                                className="inline-flex items-center gap-1.5 rounded-[2px] border border-red-500/50 bg-red-950/50 px-2 py-0.5 font-mono text-[11px] font-semibold text-red-200"
+                              >
+                                {chipEl && (
+                                  <ElementSymbol
+                                    element={chipEl}
+                                    colored
+                                    className="h-3.5 w-3.5 shrink-0"
+                                  />
+                                )}
+                                {chip}
+                              </span>
+                            );
+                          })}
                         </div>
                       </div>
                     )}

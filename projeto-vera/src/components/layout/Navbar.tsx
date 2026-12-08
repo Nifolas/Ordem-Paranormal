@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/BrandLogo";
 import { BeginnerGuideModal } from "@/components/guide/BeginnerGuideModal";
 import { Button } from "@/components/ui/primitives";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { SigilText } from "@/components/ui/SigilText";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -56,16 +57,30 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, username, loading, syncStatus, signOut } = useAuth();
+  const {
+    user,
+    username,
+    avatarUrl,
+    loading,
+    syncStatus,
+    lastSyncedAt,
+    signOut,
+  } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [syncTooltipOpen, setSyncTooltipOpen] = useState(false);
+  const [syncTooltipPos, setSyncTooltipPos] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(
     null
   );
   const accountBtnRef = useRef<HTMLButtonElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const syncDotRef = useRef<HTMLButtonElement>(null);
 
   const isNavItemActive = (matches: readonly string[]) =>
     matches.some(
@@ -78,7 +93,34 @@ export function Navbar() {
   useEffect(() => {
     setMobileOpen(false);
     setAccountMenuOpen(false);
+    setSyncTooltipOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!syncTooltipOpen) return;
+    const updateDotPos = () => {
+      const rect = syncDotRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setSyncTooltipPos({
+        top: rect.bottom + 8,
+        left: rect.left + rect.width / 2,
+      });
+    };
+    updateDotPos();
+    const handleClickOutside = (e: MouseEvent) => {
+      if (!syncDotRef.current?.contains(e.target as Node)) {
+        setSyncTooltipOpen(false);
+      }
+    };
+    window.addEventListener("resize", updateDotPos);
+    window.addEventListener("scroll", updateDotPos, true);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      window.removeEventListener("resize", updateDotPos);
+      window.removeEventListener("scroll", updateDotPos, true);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [syncTooltipOpen]);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -128,7 +170,23 @@ export function Navbar() {
     router.push("/");
   };
 
-  const initials = (username || "AG").slice(0, 2).toUpperCase();
+  const formattedLastSync = lastSyncedAt
+    ? lastSyncedAt.toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+
+  const syncTooltipLabel =
+    syncStatus === "syncing"
+      ? "Sincronizando alterações..."
+      : syncStatus === "error"
+      ? "Erro ao sincronizar · tentando novamente"
+      : syncStatus === "local"
+      ? "Salvo apenas neste navegador"
+      : formattedLastSync
+      ? `Salvo na nuvem · ${formattedLastSync}`
+      : "Salvo na nuvem";
 
   return (
     <>
@@ -206,45 +264,35 @@ export function Navbar() {
               <span className="hidden sm:inline">Ajuda</span>
             </Button>
 
-            {/* Indicador discreto de sincronização na nuvem (apenas logado) */}
+            {/* Indicador minimalista de sincronização (apenas bolinha + tooltip via Portal) */}
             {!loading && user && (
-              <span
-                title={
-                  syncStatus === "syncing"
-                    ? "Salvando alterações na nuvem..."
-                    : syncStatus === "error"
-                    ? "Erro ao sincronizar na nuvem (salvo localmente)"
-                    : syncStatus === "local"
-                    ? "Sessão local"
-                    : "Salvo na nuvem"
-                }
-                className="hidden lg:inline-flex items-center gap-1.5 rounded-[2px] border border-[#292932] bg-[#141418] px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]"
+              <button
+                ref={syncDotRef}
+                type="button"
+                aria-label={syncTooltipLabel}
+                onMouseEnter={() => setSyncTooltipOpen(true)}
+                onMouseLeave={() => setSyncTooltipOpen(false)}
+                onFocus={() => setSyncTooltipOpen(true)}
+                onBlur={() => setSyncTooltipOpen(false)}
+                onClick={() => setSyncTooltipOpen((prev) => !prev)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-[3px] hover:bg-white/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] transition-colors"
               >
                 <span
                   className={cn(
-                    "h-1.5 w-1.5 rounded-full",
+                    "h-2.5 w-2.5 rounded-full transition-colors",
                     syncStatus === "syncing"
-                      ? "bg-amber-400 animate-pulse"
+                      ? "bg-[#F59E0B] animate-pulse"
                       : syncStatus === "error"
-                      ? "bg-red-400"
+                      ? "bg-[#EF4444]"
                       : syncStatus === "local"
-                      ? "bg-[#6E6E7A]"
-                      : "bg-emerald-400"
+                      ? "bg-[#71717A]"
+                      : "bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.55)]"
                   )}
                 />
-                <span>
-                  {syncStatus === "syncing"
-                    ? "Salvando..."
-                    : syncStatus === "error"
-                    ? "Erro ao salvar"
-                    : syncStatus === "local"
-                    ? "Local"
-                    : "Salvo na nuvem"}
-                </span>
-              </span>
+              </button>
             )}
 
-            {/* Aba / Menu de Login ou Conta (no lugar do antigo Rolador) */}
+            {/* Aba / Menu de Login ou Conta (com UserAvatar sem iniciais) */}
             {!loading && user ? (
               <button
                 ref={accountBtnRef}
@@ -253,15 +301,18 @@ export function Navbar() {
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
                 className={cn(
-                  "inline-flex h-8 items-center gap-2 rounded-[3px] border px-2.5 text-xs font-medium transition-colors",
+                  "inline-flex h-8 items-center gap-2 rounded-[3px] border px-2 text-xs font-medium transition-colors",
                   accountMenuOpen || isLoginActive
                     ? "border-[#ECECEF] bg-[#1B1B21] text-[#ECECEF]"
                     : "border-[#292932] bg-[#141418] text-[#ECECEF] hover:border-[#3E3E4B]"
                 )}
               >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] border border-[#292932] bg-[#1B1B21] font-mono text-[10px] font-semibold text-[#ECECEF]">
-                  {initials}
-                </span>
+                <UserAvatar
+                  src={avatarUrl}
+                  alt={username}
+                  size="xs"
+                  shape="circle"
+                />
                 <span className="hidden sm:inline max-w-[120px] truncate">
                   {username}
                 </span>
@@ -341,13 +392,54 @@ export function Navbar() {
                     : "text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
                 )}
               >
-                <User className="h-4 w-4" strokeWidth={1.5} />
+                {user ? (
+                  <UserAvatar
+                    src={avatarUrl}
+                    alt={username}
+                    size="xs"
+                    shape="circle"
+                  />
+                ) : (
+                  <User className="h-4 w-4" strokeWidth={1.5} />
+                )}
                 {user ? `Minha Conta (${username})` : "Login"}
               </Link>
             </div>
           </>
         )}
       </header>
+
+      {/* Tooltip customizado da bolinha de sincronização via Portal (z-[100]) */}
+      {syncTooltipOpen &&
+        user &&
+        syncTooltipPos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              position: "fixed",
+              top: `${syncTooltipPos.top}px`,
+              left: `${syncTooltipPos.left}px`,
+              transform: "translateX(-50%)",
+              backgroundColor: "var(--bg-panel)",
+              borderColor: "var(--border-hairline)",
+              color: "var(--text-primary)",
+            }}
+            className="pointer-events-none z-[100] rounded-[3px] border px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap shadow-xl animate-in fade-in duration-150"
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                backgroundColor: "var(--bg-panel)",
+                borderColor: "var(--border-hairline)",
+              }}
+              className="absolute -top-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-l border-t"
+            />
+            <span className="relative z-10">{syncTooltipLabel}</span>
+          </div>,
+          document.body
+        )}
 
       {/* Menu Dropdown da Conta via Portal (z-[100]) */}
       {accountMenuOpen &&
@@ -365,37 +457,45 @@ export function Navbar() {
             }}
             className="z-[100] w-60 rounded-[3px] border border-[#292932] bg-[#141418] p-1.5 shadow-2xl shadow-black/60"
           >
-            <div className="border-b border-[#292932] px-2.5 py-2 space-y-1">
-              <p className="truncate text-xs font-semibold text-[#ECECEF]">
-                {username}
-              </p>
-              <p className="truncate font-mono text-[10px] text-[#6E6E7A]">
-                {user.email}
-              </p>
-              <div className="flex items-center gap-1.5 pt-0.5 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
-                {syncStatus === "local" ? (
-                  <>
-                    <HardDrive className="h-3 w-3 text-[#9A9AA6]" strokeWidth={1.5} />
-                    <span>Sessão local</span>
-                  </>
-                ) : (
-                  <>
-                    <Cloud
-                      className={cn(
-                        "h-3 w-3",
-                        syncStatus === "syncing"
-                          ? "text-amber-300"
-                          : "text-emerald-400"
-                      )}
-                      strokeWidth={1.5}
-                    />
-                    <span>
-                      {syncStatus === "syncing"
-                        ? "Sincronizando..."
-                        : "Conectado na nuvem"}
-                    </span>
-                  </>
-                )}
+            <div className="flex items-center gap-2.5 border-b border-[#292932] px-2.5 py-2">
+              <UserAvatar
+                src={avatarUrl}
+                alt={username}
+                size="md"
+                shape="circle"
+              />
+              <div className="min-w-0 space-y-0.5">
+                <p className="truncate text-xs font-semibold text-[#ECECEF]">
+                  {username}
+                </p>
+                <p className="truncate font-mono text-[10px] text-[#6E6E7A]">
+                  {user.email}
+                </p>
+                <div className="flex items-center gap-1.5 pt-0.5 font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
+                  {syncStatus === "local" ? (
+                    <>
+                      <HardDrive className="h-3 w-3 text-[#9A9AA6]" strokeWidth={1.5} />
+                      <span>Sessão local</span>
+                    </>
+                  ) : (
+                    <>
+                      <Cloud
+                        className={cn(
+                          "h-3 w-3",
+                          syncStatus === "syncing"
+                            ? "text-amber-300"
+                            : "text-emerald-400"
+                        )}
+                        strokeWidth={1.5}
+                      />
+                      <span>
+                        {syncStatus === "syncing"
+                          ? "Sincronizando..."
+                          : "Conectado na nuvem"}
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 

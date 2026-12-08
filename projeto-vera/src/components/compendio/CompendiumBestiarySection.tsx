@@ -147,6 +147,11 @@ export function CompendiumBestiarySection({
                 className="relative z-10 mx-auto h-full w-28 opacity-55"
               />
             )}
+            {/* Vinheta suave nas bordas integrando a arte ao fundo do card */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-12 bg-gradient-to-t from-[var(--bg-panel)] via-[var(--bg-panel)]/35 to-transparent"
+            />
             <div className="absolute right-2.5 top-2.5 z-20 flex items-center">
               <Badge
                 variant="default"

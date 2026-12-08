@@ -1,30 +1,45 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Camera,
   CheckCircle2,
   Cloud,
   HardDrive,
+  Loader2,
   LogOut,
   Save,
+  Trash2,
   User,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useAppStore } from "@/store/useAppStore";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Button, Card, Input } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 export default function ContaPage() {
   const router = useRouter();
-  const { user, username, loading, syncStatus, updateDisplayName, signOut } =
-    useAuth();
+  const {
+    user,
+    username,
+    avatarUrl,
+    loading,
+    syncStatus,
+    updateDisplayName,
+    updateAvatar,
+    removeAvatar,
+    signOut,
+  } = useAuth();
   const { agents, campaigns } = useAppStore();
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [displayName, setDisplayName] = useState(username);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
@@ -71,6 +86,52 @@ export default function ContaPage() {
     );
   }
 
+  const handleAvatarFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setFeedback({
+        type: "err",
+        text: "Formato inválido. Selecione uma imagem PNG, JPG ou WebP.",
+      });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({
+        type: "err",
+        text: "A imagem deve ter no máximo 5 MB.",
+      });
+      return;
+    }
+
+    setFeedback(null);
+    setUploadingAvatar(true);
+    const { error } = await updateAvatar(file);
+    setUploadingAvatar(false);
+    if (error) {
+      setFeedback({ type: "err", text: error });
+      return;
+    }
+    setFeedback({ type: "ok", text: "Foto de perfil atualizada." });
+  };
+
+  const handleRemoveAvatar = async () => {
+    setFeedback(null);
+    setUploadingAvatar(true);
+    const { error } = await removeAvatar();
+    setUploadingAvatar(false);
+    if (error) {
+      setFeedback({ type: "err", text: error });
+      return;
+    }
+    setFeedback({ type: "ok", text: "Foto de perfil removida." });
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
@@ -101,13 +162,67 @@ export default function ContaPage() {
       </div>
 
       <Card className="rounded-[3px] border-[#292932] bg-[#141418] p-5 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#292932] pb-4">
-          <div>
-            <p className="text-sm font-semibold text-[#ECECEF]">{username}</p>
-            <p className="font-mono text-xs text-[#9A9AA6]">{user.email}</p>
+        {/* Seção Foto de Perfil + Identidade */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#292932] pb-5">
+          <div className="flex items-center gap-4 min-w-0">
+            <UserAvatar
+              src={avatarUrl}
+              alt={username}
+              size="xl"
+              shape="circle"
+            />
+            <div className="min-w-0 space-y-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#ECECEF] truncate">
+                  {username}
+                </p>
+                <p className="font-mono text-xs text-[#9A9AA6] truncate">
+                  {user.email}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => void handleAvatarFileChange(e)}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="default"
+                  size="xs"
+                  disabled={uploadingAvatar}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  )}
+                  <span>{avatarUrl ? "Alterar foto" : "Enviar foto"}</span>
+                </Button>
+                {avatarUrl && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    disabled={uploadingAvatar}
+                    onClick={() => void handleRemoveAvatar()}
+                    className="text-red-400 hover:border-red-500/40 hover:text-red-300"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Remover foto</span>
+                  </Button>
+                )}
+              </div>
+              <p className="font-mono text-[10px] text-[#6E6E7A]">
+                PNG, JPG ou WebP até 5 MB · recorte quadrado automático
+              </p>
+            </div>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#292932] bg-[#1B1B21] px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#ECECEF]">
+          <span className="self-start sm:self-center inline-flex items-center gap-1.5 rounded-[2px] border border-[#292932] bg-[#1B1B21] px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#ECECEF] shrink-0">
             {syncStatus === "local" ? (
               <>
                 <HardDrive className="h-3 w-3 text-[#9A9AA6]" strokeWidth={1.5} />

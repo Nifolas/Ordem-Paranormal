@@ -78,6 +78,7 @@ function VitalStackBar({
   max,
   autoCalc,
   alertBadge,
+  alertTone,
   onAdjust,
   onSetCurrent,
   onSetTemp,
@@ -94,6 +95,7 @@ function VitalStackBar({
   max: number;
   autoCalc: boolean;
   alertBadge?: string | null;
+  alertTone?: "warning-pv" | "critical-pv" | "warning-mental" | "critical-mental" | null;
   onAdjust: (delta: number) => void;
   onSetCurrent: (val: number) => void;
   onSetTemp?: (val: number) => void;
@@ -161,11 +163,34 @@ function VitalStackBar({
       ? "vera-vital-pd"
       : "";
 
+  const alertCardClass =
+    alertTone === "critical-pv"
+      ? "border-red-500/90 bg-red-950/25 shadow-[0_0_18px_-4px_rgba(239,68,68,0.45)] vera-critical-pulse"
+      : alertTone === "warning-pv"
+      ? "border-red-500/70 bg-red-950/15"
+      : alertTone === "critical-mental"
+      ? "border-purple-500/90 bg-purple-950/25 shadow-[0_0_18px_-4px_rgba(168,85,247,0.45)] vera-critical-pulse"
+      : alertTone === "warning-mental"
+      ? "border-cyan-400/65 bg-purple-950/15"
+      : "border-white/10 bg-[#0C0C10]/95";
+
+  const alertBadgeClass =
+    alertTone === "critical-pv"
+      ? "border-red-500/70 bg-red-600/25 text-red-200 font-bold"
+      : alertTone === "warning-pv"
+      ? "border-red-500/50 bg-red-500/15 text-red-300 font-semibold"
+      : alertTone === "critical-mental"
+      ? "border-purple-400/75 bg-purple-600/25 text-purple-200 font-bold"
+      : alertTone === "warning-mental"
+      ? "border-cyan-400/55 bg-cyan-500/15 text-cyan-200 font-semibold"
+      : "border-amber-500/35 bg-amber-500/10 text-amber-300";
+
   return (
     <div
       ref={popoverRef}
       className={cn(
-        "vera-vital-card relative rounded-lg border border-white/10 bg-[#0C0C10]/95 px-3.5 py-2.5 space-y-2",
+        "vera-vital-card relative rounded-[3px] border px-3.5 py-2.5 space-y-2 transition-colors duration-200",
+        alertCardClass,
         vitalVariantClass
       )}
     >
@@ -185,7 +210,12 @@ function VitalStackBar({
             )}
           </span>
           {alertBadge && (
-            <span className="rounded-sm border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] uppercase text-amber-300">
+            <span
+              className={cn(
+                "rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider leading-none",
+                alertBadgeClass
+              )}
+            >
               {alertBadge}
             </span>
           )}
@@ -809,17 +839,28 @@ export function LeftColumn({
 
       {/* 3. Barras Vitais Empilhadas e Limpas (VIDA / SANIDADE / ESFORÇO) */}
       <Card className="p-3.5 space-y-2.5">
-        <VitalStackBar
-          label="VIDA (PV)"
-          glossaryTerm="PV"
-          icon={Heart}
-          accentClass="text-rose-300"
-          barColor="bg-rose-500/85"
-          current={Number(agent.status.pv.current) || 0}
-          temp={Number(agent.status.pv.temp) || 0}
-          max={Number(vitals.maxPv) || 1}
-          autoCalc={agent.status.pv.autoCalc}
-          alertBadge={autoConds.machucado ? "Machucado" : null}
+        {(() => {
+          const pvCur = Number(agent.status.pv.current) || 0;
+          const pvMax = Number(vitals.maxPv) || 1;
+          const pvState =
+            pvCur <= 0
+              ? { badge: "MORRENDO", tone: "critical-pv" as const }
+              : pvCur <= Math.floor(pvMax / 2)
+              ? { badge: "MACHUCADO", tone: "warning-pv" as const }
+              : { badge: null, tone: null };
+          return (
+            <VitalStackBar
+              label="VIDA (PV)"
+              glossaryTerm="PV"
+              icon={Heart}
+              accentClass="text-rose-300"
+              barColor="bg-rose-500/85"
+              current={pvCur}
+              temp={Number(agent.status.pv.temp) || 0}
+              max={pvMax}
+              autoCalc={agent.status.pv.autoCalc}
+              alertBadge={pvState.badge}
+              alertTone={pvState.tone}
           onAdjust={(delta) =>
             onUpdate((prev) => {
               const nextVal = Math.max(
@@ -879,21 +920,32 @@ export function LeftColumn({
             }))
           }
         />
+          );
+        })()}
 
         {vitals.usingPd ? (
-          <VitalStackBar
-            label="DETERMINAÇÃO (PD)"
-            glossaryTerm="PD"
-            icon={Sparkles}
-            accentClass="text-violet-300"
-            barColor="bg-violet-500/85"
-            current={Number(pdPool.current) || 0}
-            temp={Number(pdPool.temp) || 0}
-            max={Number(vitals.maxPd) || 1}
-            autoCalc={pdPool.autoCalc}
-            alertBadge={
-              pdPool.current <= Math.floor(vitals.maxPd / 2) ? "Abalado" : null
-            }
+          (() => {
+            const pdCur = Number(pdPool.current) || 0;
+            const pdMax = Number(vitals.maxPd) || 1;
+            const pdState =
+              pdCur <= 0
+                ? { badge: "ESGOTADO", tone: "critical-mental" as const }
+                : pdCur <= Math.floor(pdMax / 2)
+                ? { badge: "ABALADO", tone: "warning-mental" as const }
+                : { badge: null, tone: null };
+            return (
+              <VitalStackBar
+                label="DETERMINAÇÃO (PD)"
+                glossaryTerm="PD"
+                icon={Sparkles}
+                accentClass="text-violet-300"
+                barColor="bg-violet-500/85"
+                current={pdCur}
+                temp={Number(pdPool.temp) || 0}
+                max={pdMax}
+                autoCalc={pdPool.autoCalc}
+                alertBadge={pdState.badge}
+                alertTone={pdState.tone}
             onAdjust={(delta) =>
               onUpdate((prev) => {
                 const cur = prev.status.pd ?? pdPool;
@@ -962,18 +1014,31 @@ export function LeftColumn({
               })
             }
           />
+            );
+          })()
         ) : (
           <>
-            <VitalStackBar
-              label="SANIDADE (SAN)"
-              glossaryTerm="SAN"
-              icon={Brain}
-              accentClass="text-sky-300"
-              barColor="bg-sky-500/85"
-              current={Number(agent.status.san.current) || 0}
-              max={Number(vitals.maxSan) || 1}
-              autoCalc={agent.status.san.autoCalc}
-              alertBadge={autoConds.perturbado ? "Perturbado" : null}
+            {(() => {
+              const sanCur = Number(agent.status.san.current) || 0;
+              const sanMax = Number(vitals.maxSan) || 1;
+              const sanState =
+                sanCur <= 0
+                  ? { badge: "ENLOUQUECENDO", tone: "critical-mental" as const }
+                  : sanCur <= Math.floor(sanMax / 2)
+                  ? { badge: "PERTURBADO", tone: "warning-mental" as const }
+                  : { badge: null, tone: null };
+              return (
+                <VitalStackBar
+                  label="SANIDADE (SAN)"
+                  glossaryTerm="SAN"
+                  icon={Brain}
+                  accentClass="text-sky-300"
+                  barColor="bg-sky-500/85"
+                  current={sanCur}
+                  max={sanMax}
+                  autoCalc={agent.status.san.autoCalc}
+                  alertBadge={sanState.badge}
+                  alertTone={sanState.tone}
               onAdjust={(delta) =>
                 onUpdate((prev) => {
                   const nextVal = Math.max(
@@ -1028,6 +1093,8 @@ export function LeftColumn({
                 }))
               }
             />
+              );
+            })()}
 
             <VitalStackBar
               label="ESFORÇO (PE)"
