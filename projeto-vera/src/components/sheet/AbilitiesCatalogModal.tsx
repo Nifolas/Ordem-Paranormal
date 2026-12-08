@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { sortPowersCanonically } from "@/lib/element-order";
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   Compass,
   Layers,
   Plus,
   Search,
   Shield,
+  SlidersHorizontal,
   Sparkles,
   Wand2,
   Zap,
@@ -111,6 +113,106 @@ function getCostPillStyle(pw: PowerDefinition): {
   };
 }
 
+const CATALOG_BATCH_SIZE = 40;
+
+const PowerListRow = React.memo(function PowerListRow({
+  pw,
+  active,
+  hasIt,
+  prereqMet,
+  onSelect,
+  onQuickAdd,
+}: {
+  pw: PowerDefinition;
+  active: boolean;
+  hasIt: boolean;
+  prereqMet: boolean;
+  onSelect: (id: string) => void;
+  onQuickAdd: (pw: PowerDefinition) => void;
+}) {
+  const elStyle = pw.element ? ELEMENT_STYLES[pw.element] : null;
+  const costPill = getCostPillStyle(pw);
+
+  return (
+    <div
+      className={cn(
+        "group relative flex w-full items-center gap-2 rounded-[3px] border border-l-2 px-2.5 py-2 text-left transition-colors overflow-hidden vera-list-row",
+        elStyle ? elStyle.borderLeft : "border-l-[#3E3E4B]",
+        active
+          ? "bg-[#22222A] border-[#ECECEF]"
+          : "bg-[#1B1B21] border-[#292932] hover:border-[#3E3E4B] hover:bg-[#1F1F27]"
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onSelect(pw.id)}
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none touch-manipulation"
+      >
+        {pw.element && (
+          <ElementSymbol
+            element={pw.element}
+            colored
+            className="h-4 w-4 shrink-0"
+          />
+        )}
+
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="truncate text-sm font-semibold text-[#ECECEF] leading-tight">
+              {pw.name}
+            </span>
+            {hasIt && (
+              <Check
+                className="h-3.5 w-3.5 shrink-0 text-emerald-400"
+                strokeWidth={1.5}
+              />
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#9A9AA6] leading-none">
+            <span className="truncate">{SOURCE_LABELS[pw.source]}</span>
+            <SourceBadge source={pw.source} />
+            {pw.prerequisites && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-0.5 rounded-[2px] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase",
+                  prereqMet
+                    ? "bg-emerald-950/60 text-emerald-300 border border-emerald-800/50"
+                    : "bg-amber-950/60 text-amber-300 border border-amber-800/50"
+                )}
+              >
+                {prereqMet ? "✓ Cumpre" : "⚠ Requer"}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <span
+          className={cn(
+            "shrink-0 rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
+            costPill.cls
+          )}
+        >
+          {costPill.label}
+        </span>
+      </button>
+
+      {/* Botão rápido + para adicionar diretamente no celular ou desktop */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onQuickAdd(pw);
+        }}
+        title={`Adicionar ${pw.name} à ficha`}
+        aria-label={`Adicionar ${pw.name} à ficha`}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-[#292932] bg-[#141418] text-[#ECECEF] hover:border-[#ECECEF] hover:bg-[#ECECEF] hover:text-[#0D0D10] transition-colors touch-manipulation"
+      >
+        <Plus className="h-4 w-4" strokeWidth={1.75} />
+      </button>
+    </div>
+  );
+});
+
 export function AbilitiesCatalogModal({
   open,
   onClose,
@@ -130,14 +232,29 @@ export function AbilitiesCatalogModal({
 
   const [tab, setTab] = useState<CatalogTab>("classe");
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [sourceFilter, setSourceFilter] = useState<"todos" | ContentSource>(
     "todos"
   );
   const [showSourcesPanel, setShowSourcesPanel] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileViewingDetail, setMobileViewingDetail] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(CATALOG_BATCH_SIZE);
   const [elementFilter, setElementFilter] = useState<
     "todos" | ParanormalElement
   >("todos");
   const [selectedPowerId, setSelectedPowerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setMobileViewingDetail(false);
+      setMobileFiltersOpen(false);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    setVisibleCount(CATALOG_BATCH_SIZE);
+  }, [tab, deferredSearch, sourceFilter, elementFilter]);
 
   // Custom ability form state
   const [cName, setCName] = useState("");
@@ -212,7 +329,7 @@ export function AbilitiesCatalogModal({
   ]);
 
   const filteredList = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return catalogList.filter((p) => {
       if (sourceFilter !== "todos" && p.source !== sourceFilter) return false;
       if (
@@ -229,7 +346,17 @@ export function AbilitiesCatalogModal({
         (p.prerequisites?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [catalogList, search, sourceFilter, elementFilter, tab]);
+  }, [catalogList, deferredSearch, sourceFilter, elementFilter, tab]);
+
+  const ownedNamesSet = useMemo(
+    () => new Set(agent.abilities.map((a) => a.name.toLowerCase())),
+    [agent.abilities]
+  );
+
+  const visibleList = useMemo(
+    () => filteredList.slice(0, visibleCount),
+    [filteredList, visibleCount]
+  );
 
   const selectedPower = useMemo(() => {
     if (filteredList.length === 0) return null;
@@ -375,20 +502,30 @@ export function AbilitiesCatalogModal({
     return "border-indigo-500/35 bg-indigo-500/10 text-indigo-300";
   };
 
+  const activeFilterCount =
+    (sourceFilter !== "todos" ? 1 : 0) +
+    (tab === "paranormais" && elementFilter !== "todos" ? 1 : 0);
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Catálogo de Habilidades & Poderes"
       description="Selecione uma categoria, inspecione pré-requisitos e efeitos completos no painel à direita e adicione à ficha."
-      maxWidth="max-w-5xl w-[95vw]"
-      heightClass="h-[88vh]"
+      maxWidth="lg:max-w-5xl lg:w-[95vw]"
+      heightClass="lg:h-[88vh]"
+      fullScreenMobile
       noPadding
     >
-      <div className="flex flex-col h-full min-h-0 bg-[#141824] overflow-x-hidden">
-        {/* Top Segmented Category Pills + Clean Filters */}
-        <div className="shrink-0 border-b border-slate-700/60 bg-[#141824] px-5 py-3.5 space-y-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-col flex-1 h-full min-h-0 bg-[#141824] overflow-hidden">
+        {/* Top Segmented Category Pills + Clean Filters (hidden on mobile when inspecting detail) */}
+        <div
+          className={cn(
+            "vera-modal-filters shrink-0 border-b border-slate-700/60 bg-[#141824] px-3 py-2 lg:px-5 lg:py-3.5 space-y-2 lg:space-y-3",
+            mobileViewingDetail && tab !== "custom" && "hidden lg:block"
+          )}
+        >
+          <div className="flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto vera-no-scrollbar pb-0.5 lg:pb-0">
             {tabs.map((t) => {
               const active = tab === t.id;
               return (
@@ -398,9 +535,10 @@ export function AbilitiesCatalogModal({
                   onClick={() => {
                     setTab(t.id);
                     setSelectedPowerId(null);
+                    setMobileViewingDetail(false);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 lg:px-3 lg:py-1.5 text-[11px] lg:text-xs font-medium whitespace-nowrap transition-colors touch-manipulation",
                     t.id === "custom" && !active && "border-dashed border-slate-600 text-indigo-300",
                     active
                       ? t.activeCls
@@ -415,56 +553,165 @@ export function AbilitiesCatalogModal({
           </div>
 
           {tab !== "custom" && (
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex-1 min-w-[200px]">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Buscar poder, efeito ou pré-requisito..."
-                    className="h-9 pl-9 text-xs rounded-xl"
+                    className="h-8 lg:h-9 pl-9 text-xs rounded-xl"
                   />
                 </div>
 
-                <Select
-                  value={sourceFilter}
-                  onChange={(e) =>
-                    setSourceFilter(e.target.value as "todos" | ContentSource)
-                  }
-                  className="h-9 w-auto text-xs rounded-xl"
+                {/* Mobile collapsible Filters button */}
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen((v) => !v)}
+                  className={cn(
+                    "lg:hidden inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 font-mono text-[11px] transition-colors touch-manipulation",
+                    mobileFiltersOpen || activeFilterCount > 0
+                      ? "border-indigo-400 bg-indigo-500/20 text-white"
+                      : "border-slate-700/70 bg-[#1B2030] text-slate-300"
+                  )}
                 >
-                  <option value="todos">Todos os Livros</option>
-                  {OFFICIAL_SOURCES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {SOURCE_LABELS[s.id]}
-                    </option>
-                  ))}
-                  {COMMUNITY_SOURCES.filter((s) =>
-                    (agent.enabledSources ?? []).includes(s.id)
-                  ).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {SOURCE_LABELS[s.id]}
-                    </option>
-                  ))}
-                  <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
-                </Select>
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>Filtros</span>
+                  {activeFilterCount > 0 && (
+                    <span className="rounded-full bg-indigo-400/30 px-1.5 text-[10px]">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </button>
 
-                {onUpdateSources && (
-                  <button
-                    type="button"
-                    onClick={() => setShowSourcesPanel((v) => !v)}
-                    className={cn(
-                      "h-9 rounded-xl border px-3 font-mono text-[11px] transition-colors",
-                      showSourcesPanel
-                        ? "border-indigo-400 bg-indigo-500/20 text-white"
-                        : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
-                    )}
+                {/* Desktop inline controls */}
+                <div className="hidden lg:flex items-center gap-2 shrink-0">
+                  <Select
+                    value={sourceFilter}
+                    onChange={(e) =>
+                      setSourceFilter(e.target.value as "todos" | ContentSource)
+                    }
+                    className="h-9 w-auto text-xs rounded-xl"
                   >
-                    {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
-                  </button>
-                )}
+                    <option value="todos">Todos os Livros</option>
+                    {OFFICIAL_SOURCES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {SOURCE_LABELS[s.id]}
+                      </option>
+                    ))}
+                    {COMMUNITY_SOURCES.filter((s) =>
+                      (agent.enabledSources ?? []).includes(s.id)
+                    ).map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {SOURCE_LABELS[s.id]}
+                      </option>
+                    ))}
+                    <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
+                  </Select>
+
+                  {onUpdateSources && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSourcesPanel((v) => !v)}
+                      className={cn(
+                        "h-9 rounded-xl border px-3 font-mono text-[11px] transition-colors touch-manipulation",
+                        showSourcesPanel
+                          ? "border-indigo-400 bg-indigo-500/20 text-white"
+                          : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                      )}
+                    >
+                      {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {/* Mobile expanded filters drawer */}
+              {mobileFiltersOpen && (
+                <div className="lg:hidden space-y-2 rounded-lg border border-slate-700/60 bg-[#1B2030] p-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                      value={sourceFilter}
+                      onChange={(e) =>
+                        setSourceFilter(e.target.value as "todos" | ContentSource)
+                      }
+                      className="h-8 flex-1 min-w-[140px] text-xs rounded-lg"
+                    >
+                      <option value="todos">Todos os Livros</option>
+                      {OFFICIAL_SOURCES.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {SOURCE_LABELS[s.id]}
+                        </option>
+                      ))}
+                      {COMMUNITY_SOURCES.filter((s) =>
+                        (agent.enabledSources ?? []).includes(s.id)
+                      ).map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {SOURCE_LABELS[s.id]}
+                        </option>
+                      ))}
+                      <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
+                    </Select>
+
+                    {onUpdateSources && (
+                      <button
+                        type="button"
+                        onClick={() => setShowSourcesPanel((v) => !v)}
+                        className={cn(
+                          "h-8 rounded-lg border px-2.5 font-mono text-[10px] transition-colors touch-manipulation",
+                          showSourcesPanel
+                            ? "border-indigo-400 bg-indigo-500/20 text-white"
+                            : "border-slate-700/70 bg-[#141418] text-slate-300"
+                        )}
+                      >
+                        {showSourcesPanel ? "Ocultar Fontes" : "Suplementos"}
+                      </button>
+                    )}
+                  </div>
+
+                  {tab === "paranormais" && (
+                    <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto vera-no-scrollbar">
+                      <button
+                        type="button"
+                        onClick={() => setElementFilter("todos")}
+                        className={cn(
+                          "shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap touch-manipulation",
+                          elementFilter === "todos"
+                            ? "border-indigo-400 bg-indigo-500/20 text-white"
+                            : "border-slate-700/70 bg-[#141418] text-slate-300"
+                        )}
+                      >
+                        Todos
+                      </button>
+                      {PARANORMAL_ELEMENTS.map((el) => {
+                        const st = ELEMENT_STYLES[el];
+                        const ev = ELEMENT_VISUALS[el];
+                        const ElIcon = ev.icon;
+                        const active = elementFilter === el;
+                        return (
+                          <button
+                            key={el}
+                            type="button"
+                            onClick={() =>
+                              setElementFilter(active ? "todos" : el)
+                            }
+                            className={cn(
+                              "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap touch-manipulation",
+                              active
+                                ? st.badge
+                                : "border-slate-700/70 bg-[#141418] text-slate-300"
+                            )}
+                          >
+                            <ElIcon className={cn("h-3 w-3", ev.iconColor)} />
+                            {el}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {onUpdateSources && showSourcesPanel && (
                 <div className="rounded-xl border border-slate-700/60 bg-[#1B2030] p-3">
@@ -481,9 +728,9 @@ export function AbilitiesCatalogModal({
                 </div>
               )}
 
-              {/* 5 Elements Quick Pills when on Paranormais */}
+              {/* 5 Elements Quick Pills when on Paranormais (Desktop inline) */}
               {tab === "paranormais" && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="hidden lg:flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setElementFilter("todos")}
@@ -529,8 +776,9 @@ export function AbilitiesCatalogModal({
         {tab === "custom" ? (
           <form
             onSubmit={handleCreateCustom}
-            className="flex-1 overflow-y-auto overflow-x-hidden p-6 max-w-2xl space-y-4"
+            className="flex flex-1 flex-col min-h-0 overflow-hidden"
           >
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain vera-touch-scroll p-4 sm:p-6 max-w-2xl space-y-4">
             <div>
               <label className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                 Nome da Habilidade *
@@ -627,106 +875,94 @@ export function AbilitiesCatalogModal({
               />
               Conta como Transcender (reduz ganho de SAN máxima do nível)
             </label>
+            </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-700/60">
+            <div className="shrink-0 sticky bottom-0 flex justify-end gap-2 border-t border-slate-700/60 bg-[#141824] px-4 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))]">
               <Button variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button type="submit" variant="primary">
+              <Button type="submit" variant="primary" className="flex-1 sm:flex-initial">
                 <Plus className="h-4 w-4" /> Adicionar à Ficha
               </Button>
             </div>
           </form>
         ) : (
-          /* 2-Column Master-Detail Browser */
-          <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#292932] overflow-hidden">
+          /* 2-Column Master-Detail Browser (Desktop) / Full-Screen Master->Detail (Mobile < lg) */
+          <div className="flex-1 min-h-0 flex flex-col lg:flex-row lg:divide-x divide-[#292932] overflow-hidden">
             {/* Left Power List */}
-            <div className="w-full md:w-[340px] lg:w-[370px] shrink-0 overflow-y-auto overflow-x-hidden p-3 space-y-1.5 bg-[#141418]">
+            <div
+              className={cn(
+                "w-full lg:w-[370px] flex-1 lg:flex-none min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain vera-touch-scroll p-3 space-y-1.5 bg-[#141418]",
+                mobileViewingDetail ? "hidden lg:block" : "block"
+              )}
+            >
               {filteredList.length === 0 ? (
                 <div className="rounded-[3px] border border-dashed border-[#292932] bg-[#1B1B21] p-8 text-center text-xs text-[#9A9AA6]">
                   Nenhum poder encontrado para os filtros aplicados.
                 </div>
               ) : (
-                filteredList.map((pw) => {
-                  const active = selectedPower?.id === pw.id;
-                  const req = checkPowerPrerequisites(agent, pw.prerequisites);
-                  const hasIt = agent.abilities.some(
-                    (a) => a.name.toLowerCase() === pw.name.toLowerCase()
-                  );
-                  const elStyle = pw.element ? ELEMENT_STYLES[pw.element] : null;
-                  const costPill = getCostPillStyle(pw);
-
-                  return (
+                <>
+                  {visibleList.map((pw) => {
+                    const active = selectedPower?.id === pw.id;
+                    const req = pw.prerequisites
+                      ? checkPowerPrerequisites(agent, pw.prerequisites)
+                      : { met: true };
+                    const hasIt = ownedNamesSet.has(pw.name.toLowerCase());
+                    return (
+                      <PowerListRow
+                        key={pw.id}
+                        pw={pw}
+                        active={active}
+                        hasIt={hasIt}
+                        prereqMet={req.met}
+                        onSelect={(id) => {
+                          setSelectedPowerId(id);
+                          setMobileViewingDetail(true);
+                        }}
+                        onQuickAdd={handleConfirmAdd}
+                      />
+                    );
+                  })}
+                  {filteredList.length > visibleList.length && (
                     <button
-                      key={pw.id}
                       type="button"
-                      onClick={() => setSelectedPowerId(pw.id)}
-                      className={cn(
-                        "group relative flex w-full items-center gap-2.5 rounded-[3px] border border-l-2 px-3 py-2.5 text-left transition-colors overflow-hidden",
-                        elStyle ? elStyle.borderLeft : "border-l-[#3E3E4B]",
-                        active
-                          ? "bg-[#22222A] border-[#ECECEF]"
-                          : "bg-[#1B1B21] border-[#292932] hover:border-[#3E3E4B] hover:bg-[#1F1F27]"
-                      )}
+                      onClick={() =>
+                        setVisibleCount((c) => c + CATALOG_BATCH_SIZE)
+                      }
+                      className="w-full rounded-[3px] border border-[#292932] bg-[#1B1B21] py-2.5 font-mono text-xs text-[#ECECEF] hover:border-[#3E3E4B] hover:bg-[#23232B] transition-colors touch-manipulation"
                     >
-                      {pw.element && (
-                        <ElementSymbol
-                          element={pw.element}
-                          colored
-                          className="h-4 w-4 shrink-0"
-                        />
-                      )}
-
-                      {/* Center Title + Subtitle */}
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="truncate text-sm font-semibold text-[#ECECEF] leading-tight">
-                            {pw.name}
-                          </span>
-                          {hasIt && (
-                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" strokeWidth={1.5} />
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#9A9AA6] leading-none">
-                          <span className="truncate">
-                            {SOURCE_LABELS[pw.source]}
-                          </span>
-                          <SourceBadge source={pw.source} />
-                          {pw.prerequisites && (
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-0.5 rounded-[2px] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase",
-                                req.met
-                                  ? "bg-emerald-950/60 text-emerald-300 border border-emerald-800/50"
-                                  : "bg-amber-950/60 text-amber-300 border border-amber-800/50"
-                              )}
-                            >
-                              {req.met ? "✓ Cumpre" : "⚠ Requer"}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Right Cost Stamp */}
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
-                          costPill.cls
-                        )}
-                      >
-                        {costPill.label}
-                      </span>
+                      Mostrar mais ({filteredList.length - visibleList.length} restantes)
                     </button>
-                  );
-                })
+                  )}
+                </>
               )}
             </div>
 
             {/* Right Detail Panel */}
-            <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[#141418] overflow-hidden">
+            <div
+              className={cn(
+                "flex-1 min-w-0 flex-col min-h-0 bg-[#141418] overflow-hidden",
+                mobileViewingDetail ? "flex" : "hidden lg:flex"
+              )}
+            >
               {selectedPower ? (
                 <>
-                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5 sm:p-6 space-y-5">
+                  {/* Mobile sticky back bar */}
+                  <div className="lg:hidden shrink-0 flex items-center justify-between gap-2 border-b border-[#292932] bg-[#141418] px-3 py-2">
+                    <button
+                      type="button"
+                      onClick={() => setMobileViewingDetail(false)}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2.5 py-1 text-xs font-medium text-[#ECECEF] touch-manipulation"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Voltar à lista
+                    </button>
+                    <span className="truncate font-mono text-[11px] text-[#9A9AA6]">
+                      {selectedPower.name}
+                    </span>
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain vera-touch-scroll p-4 sm:p-6 space-y-4 sm:space-y-5">
                     {/* Header Banner (Dossiê Técnico) */}
                     <div className="relative overflow-hidden rounded-[3px] border border-[#292932] bg-[#1B1B21] p-5">
                       {selectedPower.element ? (
@@ -855,8 +1091,8 @@ export function AbilitiesCatalogModal({
                   </div>
 
                   {/* Sticky Add Footer */}
-                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/60 bg-[#141824] px-6 py-4">
-                    <div className="flex items-center gap-2 text-xs">
+                  <div className="shrink-0 sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/60 bg-[#141824] px-3.5 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] lg:px-6 lg:py-4">
+                    <div className="hidden sm:flex items-center gap-2 text-xs">
                       {alreadyHasSelected ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 font-medium text-emerald-300">
                           <Check className="h-3.5 w-3.5" /> Já está na ficha
@@ -874,14 +1110,20 @@ export function AbilitiesCatalogModal({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm" onClick={onClose}>
+                    <div className="flex w-full sm:w-auto items-center justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={onClose}
+                        className="hidden sm:inline-flex"
+                      >
                         Fechar
                       </Button>
                       <Button
                         variant="primary"
                         size="md"
                         onClick={() => handleConfirmAdd(selectedPower)}
+                        className="w-full sm:w-auto"
                       >
                         <Plus className="h-4 w-4" /> Adicionar à Ficha
                       </Button>

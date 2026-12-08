@@ -195,16 +195,17 @@ export function CreatureDetailModal({
         onClose={onClose}
         title={threat.name}
         description={`${threat.type} • ${threat.size} • VD ${threat.vd}`}
-        maxWidth="max-w-3xl w-[95vw]"
-        heightClass="h-[88vh]"
+        maxWidth="lg:max-w-3xl lg:w-[95vw]"
+        heightClass="lg:h-[88vh]"
+        fullScreenMobile
         noPadding
       >
-        <div className="flex h-full min-h-0 flex-col bg-[#141418] overflow-x-hidden">
+        <div className="flex flex-1 h-full min-h-0 flex-col bg-[#141418] overflow-hidden">
           {/* Cabeçalho Sóbrio & Compacto (Estilo Dossiê) */}
-          <div className="shrink-0 border-b border-[#292932] bg-[#141418] px-5 py-4 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="vera-modal-filters shrink-0 border-b border-[#292932] bg-[#141418] px-3.5 py-2.5 lg:px-5 lg:py-4 space-y-2 lg:space-y-3">
+            <div className="flex flex-row items-center gap-3 lg:gap-4">
               {/* Arte da criatura com marca d'água colorida do elemento ao fundo */}
-              <div className="relative h-32 w-32 sm:h-36 sm:w-36 shrink-0 self-center sm:self-auto overflow-hidden rounded-[3px] border border-[#292932] bg-[#0D0D10]">
+              <div className="relative h-20 w-20 sm:h-32 sm:w-32 lg:h-36 lg:w-36 shrink-0 overflow-hidden rounded-[3px] border border-[#292932] bg-[#0D0D10]">
                 <ElementWatermark
                   element={threat.element}
                   className="absolute inset-0 m-auto h-28 w-28 opacity-[0.15]"
@@ -351,7 +352,7 @@ export function CreatureDetailModal({
             </div>
 
             {/* Barra de Abas estilo C.R.I.S. (2 abas principais, linhas secas) */}
-            <div className="flex items-center gap-1 border-t border-[#292932] pt-3">
+            <div className="flex flex-nowrap items-center gap-1 overflow-x-auto vera-no-scrollbar border-t border-[#292932] pt-2 lg:pt-3">
               <button
                 type="button"
                 onClick={() => setActiveTab("status")}
@@ -392,7 +393,7 @@ export function CreatureDetailModal({
           </div>
 
           {/* Conteúdo rolável da aba ativa */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 vera-dropdown-scroll">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain vera-touch-scroll px-3.5 py-3 lg:px-5 lg:py-4 vera-dropdown-scroll">
             {activeTab === "status" ? (
               <div className="space-y-4">
                 {/* 1. Resumo de Aparência discreto */}

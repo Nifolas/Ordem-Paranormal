@@ -170,26 +170,52 @@ export function readScopedStorage(userId: string | null): ScopedPersistedData {
   };
 }
 
+export function writeScopedStorageSlices(
+  userId: string | null,
+  slices: Partial<ScopedPersistedData> & {
+    meta?: {
+      threats?: Threat[];
+      handouts: HandoutDocument[];
+      rollHistory: RollRecord[];
+    };
+  }
+): void {
+  if (typeof window === "undefined") return;
+  const keys = getScopedStorageKeys(userId);
+  if (slices.agents !== undefined) {
+    localStorageRepository.setItem(keys.agents, JSON.stringify(slices.agents));
+  }
+  if (slices.campaigns !== undefined) {
+    localStorageRepository.setItem(
+      keys.campaigns,
+      JSON.stringify(slices.campaigns)
+    );
+  }
+  if (slices.homebrew !== undefined) {
+    localStorageRepository.setItem(
+      keys.homebrew,
+      JSON.stringify(slices.homebrew)
+    );
+  }
+  if (slices.meta !== undefined) {
+    localStorageRepository.setItem(keys.meta, JSON.stringify(slices.meta));
+  }
+}
+
 export function writeScopedStorage(
   userId: string | null,
   data: ScopedPersistedData
 ): void {
-  if (typeof window === "undefined") return;
-  const keys = getScopedStorageKeys(userId);
-  localStorageRepository.setItem(keys.agents, JSON.stringify(data.agents));
-  localStorageRepository.setItem(
-    keys.campaigns,
-    JSON.stringify(data.campaigns)
-  );
-  localStorageRepository.setItem(keys.homebrew, JSON.stringify(data.homebrew));
-  localStorageRepository.setItem(
-    keys.meta,
-    JSON.stringify({
+  writeScopedStorageSlices(userId, {
+    agents: data.agents,
+    campaigns: data.campaigns,
+    homebrew: data.homebrew,
+    meta: {
       threats: data.threats,
       handouts: data.handouts,
       rollHistory: data.rollHistory,
-    })
-  );
+    },
+  });
 }
 
 export function clearGuestScopedStorage(): void {

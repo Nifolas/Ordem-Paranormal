@@ -1537,17 +1537,17 @@ export function LeftColumn({
           {/* Modal via Portal: Marcar/Desmarcar Condições */}
           {condPopoverOpen && typeof document !== "undefined" &&
             createPortal(
-              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setCondPopoverOpen(false); }}>
-                <div ref={condPortalRef} role="dialog" aria-modal="true" aria-label="Condições do agente" className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/20 bg-[#121218] text-[#F4F4F5] shadow-2xl">
-                  <div className="flex items-center justify-between border-b border-white/10 p-4">
-                    <div><h2 className="font-display font-semibold">Condições</h2><p className="text-xs text-zinc-400">Marque as condições ativas do agente.</p></div>
-                    <button type="button" onClick={() => setCondPopoverOpen(false)} aria-label="Fechar condições" className="rounded-md p-2 text-zinc-400 hover:bg-white/10"><X className="h-4 w-4" /></button>
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-0 lg:p-4 overscroll-contain" onMouseDown={(e) => { if (e.target === e.currentTarget) setCondPopoverOpen(false); }}>
+                <div ref={condPortalRef} role="dialog" aria-modal="true" aria-label="Condições do agente" className="flex h-[100dvh] lg:h-auto lg:max-h-[85vh] w-full max-w-full lg:max-w-2xl flex-col min-h-0 overflow-hidden rounded-none lg:rounded-xl border-0 lg:border border-white/20 bg-[#121218] text-[#F4F4F5] shadow-2xl overscroll-contain">
+                  <div className="vera-modal-header shrink-0 flex items-center justify-between border-b border-white/10 px-3.5 py-2.5 lg:p-4">
+                    <div><h2 className="font-display text-sm font-semibold">Condições</h2><p className="vera-modal-desc hidden lg:block text-xs text-zinc-400">Marque as condições ativas do agente.</p></div>
+                    <button type="button" onClick={() => setCondPopoverOpen(false)} aria-label="Fechar condições" className="rounded-md p-1.5 text-zinc-400 hover:bg-white/10 touch-manipulation"><X className="h-4 w-4" /></button>
                   </div>
-                  <div className="space-y-3 border-b border-white/10 p-4">
-                    <Input value={conditionSearch} onChange={(e) => setConditionSearch(e.target.value)} placeholder="Buscar condição ou efeito..." aria-label="Buscar condição ou efeito" />
-                    <div className="flex flex-wrap gap-2">{["Todas", "Vitais", "Medo", "Mentais", "Paralisia", "Fadiga & Físicas", "Sentidos", "Combate"].map((tab) => <button key={tab} type="button" aria-pressed={conditionCategory === tab} onClick={() => setConditionCategory(tab)} className={cn("rounded-full border px-3 py-1 text-xs transition-colors", conditionCategory === tab ? "border-indigo-400 bg-indigo-500/20 text-indigo-200" : "border-white/15 text-zinc-300 hover:border-indigo-400 hover:text-white")}>{tab}</button>)}</div>
+                  <div className="vera-modal-filters shrink-0 space-y-2 lg:space-y-3 border-b border-white/10 px-3 py-2 lg:p-4">
+                    <Input value={conditionSearch} onChange={(e) => setConditionSearch(e.target.value)} placeholder="Buscar condição ou efeito..." aria-label="Buscar condição ou efeito" className="h-8 lg:h-9 text-xs" />
+                    <div className="flex flex-nowrap lg:flex-wrap gap-1.5 overflow-x-auto vera-no-scrollbar pb-0.5 lg:pb-0">{["Todas", "Vitais", "Medo", "Mentais", "Paralisia", "Fadiga & Físicas", "Sentidos", "Combate"].map((tab) => <button key={tab} type="button" aria-pressed={conditionCategory === tab} onClick={() => setConditionCategory(tab)} className={cn("shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] lg:text-xs transition-colors touch-manipulation", conditionCategory === tab ? "border-indigo-400 bg-indigo-500/20 text-indigo-200" : "border-white/15 text-zinc-300 hover:border-indigo-400 hover:text-white")}>{tab}</button>)}</div>
                   </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain vera-touch-scroll p-3 lg:p-4">
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {conditionOptions.filter((c) => {
                     const full = CONDITIONS.find((item) => item.id === c.key);
@@ -1556,7 +1556,7 @@ export function LeftColumn({
                     <label
                       key={cond.key}
                       className={cn(
-                        "flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-xs transition-colors select-none",
+                        "flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-xs transition-colors select-none touch-manipulation vera-list-row",
                         cond.active
                           ? cond.cls
                           : "border-white/10 bg-zinc-950 text-zinc-300 hover:bg-zinc-900"
@@ -1582,9 +1582,9 @@ export function LeftColumn({
                     </label>
                   ))}
                   </div></div>
-                  <div className="flex items-center justify-between border-t border-white/10 p-4">
-                    <div className="flex items-center gap-3 text-xs text-zinc-400"><span>{activeConditions.length} condições ativas</span><button type="button" onClick={() => conditionOptions.filter(c=>c.active).forEach(c=>toggleCondition(c.key,false))} className="text-rose-300 hover:text-rose-200">Limpar todas</button></div>
-                    <Button variant="primary" onClick={() => setCondPopoverOpen(false)}>Concluir</Button>
+                  <div className="shrink-0 sticky bottom-0 flex items-center justify-between border-t border-white/10 bg-[#121218] px-3.5 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] lg:p-4">
+                    <div className="flex items-center gap-3 text-xs text-zinc-400"><span>{activeConditions.length} ativas</span><button type="button" onClick={() => conditionOptions.filter(c=>c.active).forEach(c=>toggleCondition(c.key,false))} className="text-rose-300 hover:text-rose-200 touch-manipulation">Limpar</button></div>
+                    <Button variant="primary" size="sm" onClick={() => setCondPopoverOpen(false)}>Concluir</Button>
                   </div>
                 </div>
               </div>,

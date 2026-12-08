@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { sortByElementThenName } from "@/lib/element-order";
 import {
+  ArrowLeft,
   Backpack,
   Check,
   Crosshair,
@@ -14,6 +15,7 @@ import {
   Plus,
   Search,
   Shield,
+  SlidersHorizontal,
   Sparkles,
   Swords,
   Tag,
@@ -162,6 +164,107 @@ function renderHighlightedMechanics(text: string): React.ReactNode {
   });
 }
 
+const INV_BATCH_SIZE = 40;
+
+const InventoryCatalogRow = React.memo(function InventoryCatalogRow({
+  item,
+  active,
+  justAdded,
+  onSelect,
+  onQuickAdd,
+}: {
+  item: InventoryItem;
+  active: boolean;
+  justAdded: boolean;
+  onSelect: (id: string) => void;
+  onQuickAdd: (item: InventoryItem) => void;
+}) {
+  const catKey = normalizeItemCategoryType(item);
+  const elStyle = item.element ? ELEMENT_STYLES[item.element] : null;
+  const isParanormalElement =
+    Boolean(item.element) &&
+    (catKey === "amaldicoado" || catKey === "paranormal");
+
+  return (
+    <div
+      className={cn(
+        "group relative flex w-full items-center gap-2 rounded-[3px] border border-l-2 px-2.5 py-2 text-left transition-colors overflow-hidden vera-list-row",
+        elStyle ? elStyle.borderLeft : "border-l-[#3E3E4B]",
+        active
+          ? "bg-[#22222A] border-[#ECECEF]"
+          : "bg-[#1B1B21] border-[#292932] hover:border-[#3E3E4B] hover:bg-[#1F1F27]"
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onSelect(item.id)}
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none touch-manipulation"
+      >
+        {isParanormalElement && item.element && (
+          <ElementSymbol
+            element={item.element}
+            colored
+            className="h-4 w-4 shrink-0"
+          />
+        )}
+
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="truncate text-sm font-semibold text-[#ECECEF] leading-tight">
+            {item.name}
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#9A9AA6] leading-none">
+            <span className="truncate">
+              {ITEM_CATEGORY_BY_KEY[catKey].singular} · {item.spaces} esp.
+            </span>
+            {item.damageFormula && (
+              <span className="font-mono text-[10px] text-[#ECECEF]">
+                · {item.damageFormula}
+              </span>
+            )}
+            {item.defenseBonus ? (
+              <span className="font-mono text-[10px] text-emerald-400">
+                · +{item.defenseBonus} DEF
+              </span>
+            ) : null}
+            {item.element && (
+              <span className={cn("font-mono text-[10px] font-medium", elStyle?.text)}>
+                · {item.element}
+              </span>
+            )}
+            <SourceBadge source={item.source} />
+          </div>
+        </div>
+
+        <span className="shrink-0 rounded-[2px] border border-[#292932] bg-[#141418] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#9A9AA6] tabular-nums">
+          Cat {ROMAN_CAT[item.category]}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onQuickAdd(item);
+        }}
+        title={`Adicionar ${item.name} à ficha`}
+        aria-label={`Adicionar ${item.name} à ficha`}
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border transition-colors touch-manipulation",
+          justAdded
+            ? "border-emerald-500 bg-emerald-600/20 text-emerald-300"
+            : "border-[#292932] bg-[#141418] text-[#ECECEF] hover:border-[#ECECEF] hover:bg-[#ECECEF] hover:text-[#0D0D10]"
+        )}
+      >
+        {justAdded ? (
+          <Check className="h-4 w-4" strokeWidth={1.75} />
+        ) : (
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+        )}
+      </button>
+    </div>
+  );
+});
+
 export function InventoryCatalogModal({
   open,
   onClose,
@@ -179,10 +282,14 @@ export function InventoryCatalogModal({
 
   const [activeTab, setActiveTab] = useState<CatalogTab>(initialTab);
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [sourceFilter, setSourceFilter] = useState<"todos" | ContentSource>(
     "todos"
   );
   const [showSourcesPanel, setShowSourcesPanel] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileViewingDetail, setMobileViewingDetail] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(INV_BATCH_SIZE);
   const [weaponProfFilter, setWeaponProfFilter] = useState<
     "Todas" | "Simples" | "Tática" | "Pesada"
   >("Todas");
@@ -190,6 +297,17 @@ export function InventoryCatalogModal({
     "Todos" | ParanormalElement
   >("Todos");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setMobileViewingDetail(false);
+      setMobileFiltersOpen(false);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    setVisibleCount(INV_BATCH_SIZE);
+  }, [activeTab, deferredSearch, sourceFilter, weaponProfFilter, elementFilter]);
   const [addQuantity, setAddQuantity] = useState<number>(1);
   const [alsoAddAttack, setAlsoAddAttack] = useState<boolean>(true);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
@@ -247,7 +365,7 @@ export function InventoryCatalogModal({
 
   const filteredItems = useMemo(() => {
     if (activeTab === "custom") return [];
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const matched = allLibraryItems.filter((item) => {
       const catKey = normalizeItemCategoryType(item);
       if (activeTab !== "todos" && catKey !== activeTab) return false;
@@ -286,11 +404,16 @@ export function InventoryCatalogModal({
   }, [
     allLibraryItems,
     activeTab,
-    search,
+    deferredSearch,
     sourceFilter,
     weaponProfFilter,
     elementFilter,
   ]);
+
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, visibleCount),
+    [filteredItems, visibleCount]
+  );
 
   const selectedItem = useMemo(() => {
     if (filteredItems.length === 0) return null;
@@ -299,34 +422,33 @@ export function InventoryCatalogModal({
     );
   }, [filteredItems, selectedId]);
 
-  const handleAddSelected = () => {
-    if (!selectedItem) return;
-    const catKey = normalizeItemCategoryType(selectedItem);
+  const addItemToSheet = (targetItem: InventoryItem, qty: number) => {
+    const catKey = normalizeItemCategoryType(targetItem);
     const created: InventoryItem = {
-      ...selectedItem,
+      ...targetItem,
       id: generateId("inv"),
       type: catKey,
-      quantity: Math.max(1, addQuantity),
+      quantity: Math.max(1, qty),
       equipped: false,
       modifications: [],
       curses: [],
     };
 
     const attackToAdd: AgentAttack | null =
-      catKey === "arma" && alsoAddAttack && selectedItem.damageFormula
+      catKey === "arma" && alsoAddAttack && targetItem.damageFormula
         ? {
             id: generateId("atk"),
-            name: selectedItem.name,
-            skill: selectedItem.skill ?? "luta",
+            name: targetItem.name,
+            skill: targetItem.skill ?? "luta",
             attackBonus: 0,
-            damageFormula: selectedItem.damageFormula,
+            damageFormula: targetItem.damageFormula,
             extraDamageFormula: "",
             extraDamageMultipliesOnCrit: false,
-            damageType: selectedItem.damageType ?? "Corte",
-            threatRange: selectedItem.threatRange ?? 20,
-            critMultiplier: selectedItem.critMultiplier ?? 2,
-            range: selectedItem.weaponRange ?? "Corpo a Corpo",
-            notes: selectedItem.weaponGrip ?? "",
+            damageType: targetItem.damageType ?? "Corte",
+            threatRange: targetItem.threatRange ?? 20,
+            critMultiplier: targetItem.critMultiplier ?? 2,
+            range: targetItem.weaponRange ?? "Corpo a Corpo",
+            notes: targetItem.weaponGrip ?? "",
           }
         : null;
 
@@ -336,8 +458,13 @@ export function InventoryCatalogModal({
       attacks: attackToAdd ? [attackToAdd, ...prev.attacks] : prev.attacks,
     }));
 
-    setJustAddedId(selectedItem.id);
+    setJustAddedId(targetItem.id);
     window.setTimeout(() => setJustAddedId(null), 1600);
+  };
+
+  const handleAddSelected = () => {
+    if (!selectedItem) return;
+    addItemToSheet(selectedItem, addQuantity);
   };
 
   const handleCreateCustom = (e: React.FormEvent) => {
@@ -384,29 +511,41 @@ export function InventoryCatalogModal({
     : null;
   const SelectedItemIcon = selectedItem ? getItemVisualIcon(selectedItem) : Backpack;
 
+  const activeFilterCount =
+    (sourceFilter !== "todos" ? 1 : 0) +
+    (activeTab === "arma" && weaponProfFilter !== "Todas" ? 1 : 0) +
+    (activeTab === "amaldicoado" && elementFilter !== "Todos" ? 1 : 0);
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Catálogo de Equipamentos & Itens"
       description="Navegue pelas categorias oficiais e suplementos, inspecione estatísticas e adicione à mochila."
-      maxWidth="max-w-5xl w-[95vw]"
-      heightClass="h-[88vh]"
+      maxWidth="lg:max-w-5xl lg:w-[95vw]"
+      heightClass="lg:h-[88vh]"
+      fullScreenMobile
       noPadding
     >
-      <div className="flex flex-col h-full min-h-0 bg-[#141418] overflow-x-hidden">
-        {/* Top Filters & Category Tabs */}
-        <div className="shrink-0 border-b border-[#292932] bg-[#141418] px-5 py-3.5 space-y-3">
-          {/* Category Strip */}
-          <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-col flex-1 h-full min-h-0 bg-[#141418] overflow-hidden">
+        {/* Top Filters & Category Tabs (hidden on mobile when viewing item detail) */}
+        <div
+          className={cn(
+            "vera-modal-filters shrink-0 border-b border-[#292932] bg-[#141418] px-3 py-2 lg:px-5 lg:py-3.5 space-y-2 lg:space-y-3",
+            mobileViewingDetail && activeTab !== "custom" && "hidden lg:block"
+          )}
+        >
+          {/* Category Strip: single horizontal line on mobile, wrap on desktop */}
+          <div className="flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto vera-no-scrollbar pb-0.5 lg:pb-0">
             <button
               type="button"
               onClick={() => {
                 setActiveTab("todos");
                 setSelectedId(null);
+                setMobileViewingDetail(false);
               }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider whitespace-nowrap transition-colors touch-manipulation",
                 activeTab === "todos"
                   ? "border-[#ECECEF] bg-[#ECECEF] text-[#0D0D10] font-semibold"
                   : "border-[#292932] bg-[#1B1B21] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
@@ -427,9 +566,10 @@ export function InventoryCatalogModal({
                   onClick={() => {
                     setActiveTab(cat.key);
                     setSelectedId(null);
+                    setMobileViewingDetail(false);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider transition-colors",
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider whitespace-nowrap transition-colors touch-manipulation",
                     active
                       ? "border-[#ECECEF] bg-[#ECECEF] text-[#0D0D10] font-semibold"
                       : "border-[#292932] bg-[#1B1B21] text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF]"
@@ -445,113 +585,219 @@ export function InventoryCatalogModal({
           </div>
 
           {/* Search + Book Dropdown + Fontes + Criar Custom */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             {activeTab !== "custom" ? (
               <>
-                <div className="relative flex-1 min-w-[200px]">
+                <div className="relative flex-1 min-w-0">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Buscar item por nome, efeito ou elemento..."
-                    className="h-9 pl-9 text-xs rounded-xl"
+                    className="h-8 lg:h-9 pl-9 text-xs rounded-xl"
                   />
                 </div>
 
-                <Select
-                  value={sourceFilter}
-                  onChange={(e) =>
-                    setSourceFilter(e.target.value as "todos" | ContentSource)
-                  }
-                  className="h-9 w-auto text-xs rounded-xl"
-                >
-                  <option value="todos">Todos os Livros</option>
-                  {OFFICIAL_SOURCES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {SOURCE_LABELS[s.id]}
-                    </option>
-                  ))}
-                  {COMMUNITY_SOURCES.filter((s) =>
-                    (agent.enabledSources ?? []).includes(s.id)
-                  ).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {SOURCE_LABELS[s.id]}
-                    </option>
-                  ))}
-                  <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
-                </Select>
-
-                {activeTab === "arma" && (
-                  <Select
-                    value={weaponProfFilter}
-                    onChange={(e) =>
-                      setWeaponProfFilter(
-                        e.target.value as "Todas" | "Simples" | "Tática" | "Pesada"
-                      )
-                    }
-                    className="h-9 w-auto text-xs rounded-xl"
-                  >
-                    <option value="Todas">Todas Proficiências</option>
-                    <option value="Simples">Simples</option>
-                    <option value="Tática">Tática</option>
-                    <option value="Pesada">Pesada</option>
-                  </Select>
-                )}
-
-                {activeTab === "amaldicoado" && (
-                  <Select
-                    value={elementFilter}
-                    onChange={(e) =>
-                      setElementFilter(
-                        e.target.value as "Todos" | ParanormalElement
-                      )
-                    }
-                    className="h-9 w-auto text-xs rounded-xl"
-                  >
-                    <option value="Todos">Todos Elementos</option>
-                    {ELEMENTS.map((el) => (
-                      <option key={el} value={el}>
-                        {el}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-
+                {/* Mobile collapsible Filters button */}
                 <button
                   type="button"
-                  onClick={() => setShowSourcesPanel((v) => !v)}
+                  onClick={() => setMobileFiltersOpen((v) => !v)}
                   className={cn(
-                    "h-9 rounded-xl border px-3 font-mono text-[11px] transition-colors",
-                    showSourcesPanel
+                    "lg:hidden inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 font-mono text-[11px] transition-colors touch-manipulation",
+                    mobileFiltersOpen || activeFilterCount > 0
                       ? "border-indigo-400 bg-indigo-500/20 text-white"
-                      : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                      : "border-slate-700/70 bg-[#1B2030] text-slate-300"
                   )}
                 >
-                  {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>Filtros</span>
+                  {activeFilterCount > 0 && (
+                    <span className="rounded-full bg-indigo-400/30 px-1.5 text-[10px]">
+                      {activeFilterCount}
+                    </span>
+                  )}
                 </button>
+
+                {/* Desktop inline controls */}
+                <div className="hidden lg:flex items-center gap-2 shrink-0">
+                  <Select
+                    value={sourceFilter}
+                    onChange={(e) =>
+                      setSourceFilter(e.target.value as "todos" | ContentSource)
+                    }
+                    className="h-9 w-auto text-xs rounded-xl"
+                  >
+                    <option value="todos">Todos os Livros</option>
+                    {OFFICIAL_SOURCES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {SOURCE_LABELS[s.id]}
+                      </option>
+                    ))}
+                    {COMMUNITY_SOURCES.filter((s) =>
+                      (agent.enabledSources ?? []).includes(s.id)
+                    ).map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {SOURCE_LABELS[s.id]}
+                      </option>
+                    ))}
+                    <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
+                  </Select>
+
+                  {activeTab === "arma" && (
+                    <Select
+                      value={weaponProfFilter}
+                      onChange={(e) =>
+                        setWeaponProfFilter(
+                          e.target.value as "Todas" | "Simples" | "Tática" | "Pesada"
+                        )
+                      }
+                      className="h-9 w-auto text-xs rounded-xl"
+                    >
+                      <option value="Todas">Todas Proficiências</option>
+                      <option value="Simples">Simples</option>
+                      <option value="Tática">Tática</option>
+                      <option value="Pesada">Pesada</option>
+                    </Select>
+                  )}
+
+                  {activeTab === "amaldicoado" && (
+                    <Select
+                      value={elementFilter}
+                      onChange={(e) =>
+                        setElementFilter(
+                          e.target.value as "Todos" | ParanormalElement
+                        )
+                      }
+                      className="h-9 w-auto text-xs rounded-xl"
+                    >
+                      <option value="Todos">Todos Elementos</option>
+                      {ELEMENTS.map((el) => (
+                        <option key={el} value={el}>
+                          {el}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowSourcesPanel((v) => !v)}
+                    className={cn(
+                      "h-9 rounded-xl border px-3 font-mono text-[11px] transition-colors touch-manipulation",
+                      showSourcesPanel
+                        ? "border-indigo-400 bg-indigo-500/20 text-white"
+                        : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
+                    )}
+                  >
+                    {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
+                  </button>
+                </div>
               </>
             ) : (
-              <div className="flex-1 text-xs text-slate-400">
-                Preencha os campos abaixo para registrar um item personalizado diretamente no inventário.
+              <div className="flex-1 text-xs text-slate-400 truncate">
+                Preencha os campos para registrar um item personalizado.
               </div>
             )}
 
             <button
               type="button"
-              onClick={() =>
-                setActiveTab(activeTab === "custom" ? "todos" : "custom")
-              }
+              onClick={() => {
+                setActiveTab(activeTab === "custom" ? "todos" : "custom");
+                setMobileViewingDetail(false);
+              }}
               className={cn(
-                "h-9 inline-flex items-center gap-1.5 rounded-xl border border-dashed px-3.5 text-xs font-semibold transition-colors shrink-0",
+                "h-8 lg:h-9 inline-flex items-center gap-1 rounded-xl border border-dashed px-2.5 lg:px-3.5 text-[11px] lg:text-xs font-semibold transition-colors shrink-0 touch-manipulation",
                 activeTab === "custom"
                   ? "border-indigo-400 bg-indigo-500/20 text-white"
                   : "border-slate-600 bg-[#1B2030] text-indigo-300 hover:border-indigo-400 hover:bg-indigo-500/10"
               )}
             >
               <Plus className="h-3.5 w-3.5" />
-              {activeTab === "custom" ? "Voltar ao Catálogo" : "Criar Custom"}
+              <span className="hidden sm:inline">
+                {activeTab === "custom" ? "Voltar ao Catálogo" : "Criar Custom"}
+              </span>
+              <span className="sm:hidden">
+                {activeTab === "custom" ? "Voltar" : "Custom"}
+              </span>
             </button>
           </div>
+
+          {/* Mobile expanded filters drawer */}
+          {activeTab !== "custom" && mobileFiltersOpen && (
+            <div className="lg:hidden flex flex-wrap items-center gap-2 rounded-lg border border-slate-700/60 bg-[#1B2030] p-2.5">
+              <Select
+                value={sourceFilter}
+                onChange={(e) =>
+                  setSourceFilter(e.target.value as "todos" | ContentSource)
+                }
+                className="h-8 flex-1 min-w-[130px] text-xs rounded-lg"
+              >
+                <option value="todos">Todos os Livros</option>
+                {OFFICIAL_SOURCES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {SOURCE_LABELS[s.id]}
+                  </option>
+                ))}
+                {COMMUNITY_SOURCES.filter((s) =>
+                  (agent.enabledSources ?? []).includes(s.id)
+                ).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {SOURCE_LABELS[s.id]}
+                  </option>
+                ))}
+                <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
+              </Select>
+
+              {activeTab === "arma" && (
+                <Select
+                  value={weaponProfFilter}
+                  onChange={(e) =>
+                    setWeaponProfFilter(
+                      e.target.value as "Todas" | "Simples" | "Tática" | "Pesada"
+                    )
+                  }
+                  className="h-8 w-auto text-xs rounded-lg"
+                >
+                  <option value="Todas">Todas Proficiências</option>
+                  <option value="Simples">Simples</option>
+                  <option value="Tática">Tática</option>
+                  <option value="Pesada">Pesada</option>
+                </Select>
+              )}
+
+              {activeTab === "amaldicoado" && (
+                <Select
+                  value={elementFilter}
+                  onChange={(e) =>
+                    setElementFilter(
+                      e.target.value as "Todos" | ParanormalElement
+                    )
+                  }
+                  className="h-8 w-auto text-xs rounded-lg"
+                >
+                  <option value="Todos">Todos Elementos</option>
+                  {ELEMENTS.map((el) => (
+                    <option key={el} value={el}>
+                      {el}
+                    </option>
+                  ))}
+                </Select>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowSourcesPanel((v) => !v)}
+                className={cn(
+                  "h-8 rounded-lg border px-2.5 font-mono text-[10px] transition-colors touch-manipulation",
+                  showSourcesPanel
+                    ? "border-indigo-400 bg-indigo-500/20 text-white"
+                    : "border-slate-700/70 bg-[#141418] text-slate-300"
+                )}
+              >
+                {showSourcesPanel ? "Ocultar Fontes" : "Suplementos"}
+              </button>
+            </div>
+          )}
 
           {activeTab !== "custom" && showSourcesPanel && (
             <div className="rounded-xl border border-slate-700/60 bg-[#1B2030] p-3">
@@ -579,8 +825,9 @@ export function InventoryCatalogModal({
         {activeTab === "custom" ? (
           <form
             onSubmit={handleCreateCustom}
-            className="flex-1 overflow-y-auto overflow-x-hidden p-6 space-y-4 max-w-2xl"
+            className="flex flex-1 flex-col min-h-0 overflow-hidden"
           >
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain vera-touch-scroll p-4 sm:p-6 space-y-4 max-w-2xl">
             <div>
               <h3 className="font-display text-base font-bold text-slate-100">
                 Criar Equipamento Customizado
@@ -769,109 +1016,87 @@ export function InventoryCatalogModal({
                 placeholder="Descreva propriedades, bônus em perícias ou efeitos paranormais..."
               />
             </div>
+            </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-700/60">
+            <div className="shrink-0 sticky bottom-0 flex justify-end gap-2 border-t border-slate-700/60 bg-[#141418] px-4 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))]">
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button type="submit" variant="primary">
+              <Button type="submit" variant="primary" className="flex-1 sm:flex-initial">
                 <Plus className="h-3.5 w-3.5" /> Adicionar Item Customizado
               </Button>
             </div>
           </form>
         ) : (
-          <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[#292932] overflow-hidden">
-            {/* Left Master List: clean dossier typography + 2px left accent bar */}
-            <div className="w-full md:w-[340px] lg:w-[370px] shrink-0 overflow-y-auto overflow-x-hidden p-3 space-y-1.5 bg-[#141418]">
+          <div className="flex-1 min-h-0 flex flex-col lg:flex-row lg:divide-x divide-[#292932] overflow-hidden">
+            {/* Left Master List */}
+            <div
+              className={cn(
+                "w-full lg:w-[370px] flex-1 lg:flex-none min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain vera-touch-scroll p-3 space-y-1.5 bg-[#141418]",
+                mobileViewingDetail ? "hidden lg:block" : "block"
+              )}
+            >
               {filteredItems.length === 0 ? (
                 <div className="rounded-[3px] border border-dashed border-[#292932] bg-[#1B1B21] p-8 text-center text-xs text-[#9A9AA6]">
                   Nenhum item encontrado com esses filtros.
                 </div>
               ) : (
-                filteredItems.map((item) => {
-                  const catKey = normalizeItemCategoryType(item);
-                  const active = selectedItem?.id === item.id;
-                  const elStyle = item.element
-                    ? ELEMENT_STYLES[item.element]
-                    : null;
-                  const isParanormalElement =
-                    Boolean(item.element) &&
-                    (catKey === "amaldicoado" || catKey === "paranormal");
-
-                  return (
-                    <button
+                <>
+                  {visibleItems.map((item) => (
+                    <InventoryCatalogRow
                       key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedId(item.id);
+                      item={item}
+                      active={selectedItem?.id === item.id}
+                      justAdded={justAddedId === item.id}
+                      onSelect={(id) => {
+                        setSelectedId(id);
                         setAddQuantity(1);
                         setFateCubeRoll(null);
+                        setMobileViewingDetail(true);
                       }}
-                      className={cn(
-                        "group relative flex w-full items-center gap-2.5 rounded-[3px] border border-l-2 px-3 py-2.5 text-left transition-colors overflow-hidden",
-                        elStyle ? elStyle.borderLeft : "border-l-[#3E3E4B]",
-                        active
-                          ? "bg-[#22222A] border-[#ECECEF]"
-                          : "bg-[#1B1B21] border-[#292932] hover:border-[#3E3E4B] hover:bg-[#1F1F27]"
-                      )}
+                      onQuickAdd={(it) => addItemToSheet(it, 1)}
+                    />
+                  ))}
+                  {filteredItems.length > visibleItems.length && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setVisibleCount((c) => c + INV_BATCH_SIZE)
+                      }
+                      className="w-full rounded-[3px] border border-[#292932] bg-[#1B1B21] py-2.5 font-mono text-xs text-[#ECECEF] hover:border-[#3E3E4B] hover:bg-[#23232B] transition-colors touch-manipulation"
                     >
-                      {isParanormalElement && item.element && (
-                        <ElementSymbol
-                          element={item.element}
-                          colored
-                          className="h-4 w-4 shrink-0"
-                        />
-                      )}
-
-                      {/* Center: 1-line truncated Title + clean bottom metadata line */}
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="truncate text-sm font-semibold text-[#ECECEF] leading-tight">
-                          {item.name}
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#9A9AA6] leading-none">
-                          <span className="truncate">
-                            {ITEM_CATEGORY_BY_KEY[catKey].singular} ·{" "}
-                            {item.spaces} esp.
-                          </span>
-                          {item.damageFormula && (
-                            <span className="font-mono text-[10px] text-[#ECECEF]">
-                              · {item.damageFormula}
-                            </span>
-                          )}
-                          {item.defenseBonus ? (
-                            <span className="font-mono text-[10px] text-emerald-400">
-                              · +{item.defenseBonus} DEF
-                            </span>
-                          ) : null}
-                          {item.element && (
-                            <span
-                              className={cn(
-                                "font-mono text-[10px] font-medium",
-                                elStyle?.text
-                              )}
-                            >
-                              · {item.element}
-                            </span>
-                          )}
-                          <SourceBadge source={item.source} />
-                        </div>
-                      </div>
-
-                      {/* Right: Clean Rectangular Category Stamp */}
-                      <span className="shrink-0 rounded-[2px] border border-[#292932] bg-[#141418] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#9A9AA6] tabular-nums">
-                        Cat {ROMAN_CAT[item.category]}
-                      </span>
+                      Mostrar mais ({filteredItems.length - visibleItems.length} restantes)
                     </button>
-                  );
-                })
+                  )}
+                </>
               )}
             </div>
 
             {/* Right Detail Panel */}
-            <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[#141418] overflow-hidden">
+            <div
+              className={cn(
+                "flex-1 min-w-0 flex-col min-h-0 bg-[#141418] overflow-hidden",
+                mobileViewingDetail ? "flex" : "hidden lg:flex"
+              )}
+            >
               {selectedItem && selectedCatKey && selectedCatVis ? (
                 <>
-                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5 sm:p-6 space-y-5">
+                  {/* Mobile sticky back bar */}
+                  <div className="lg:hidden shrink-0 flex items-center justify-between gap-2 border-b border-[#292932] bg-[#141418] px-3 py-2">
+                    <button
+                      type="button"
+                      onClick={() => setMobileViewingDetail(false)}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2.5 py-1 text-xs font-medium text-[#ECECEF] touch-manipulation"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Voltar à lista
+                    </button>
+                    <span className="truncate font-mono text-[11px] text-[#9A9AA6]">
+                      {selectedItem.name}
+                    </span>
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain vera-touch-scroll p-4 sm:p-6 space-y-4 sm:space-y-5">
                     {/* Header Banner (Dossiê Técnico) */}
                     <div className="relative overflow-hidden rounded-[3px] border border-[#292932] bg-[#1B1B21] p-5">
                       {selectedItem.element && (
@@ -1157,9 +1382,9 @@ export function InventoryCatalogModal({
                   </div>
 
                   {/* Polished Sticky Footer with Quantity Stepper */}
-                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/60 bg-[#141824] px-6 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                  <div className="shrink-0 sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/60 bg-[#141824] px-3.5 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] lg:px-6 lg:py-3.5">
+                    <div className="flex items-center gap-2">
+                      <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wider text-slate-400">
                         Quantidade
                       </span>
                       <div className="inline-flex items-center rounded-xl border border-slate-700 bg-[#1B2030] p-0.5">
@@ -1169,12 +1394,12 @@ export function InventoryCatalogModal({
                             setAddQuantity((q) => Math.max(1, q - 1))
                           }
                           disabled={addQuantity <= 1}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700/60 hover:text-white disabled:opacity-35 transition-colors"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700/60 hover:text-white disabled:opacity-35 transition-colors touch-manipulation"
                           aria-label="Diminuir quantidade"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="w-9 text-center font-mono text-sm font-bold text-slate-100 tabular-nums">
+                        <span className="w-8 text-center font-mono text-sm font-bold text-slate-100 tabular-nums">
                           {addQuantity}
                         </span>
                         <button
@@ -1182,7 +1407,7 @@ export function InventoryCatalogModal({
                           onClick={() =>
                             setAddQuantity((q) => Math.min(99, q + 1))
                           }
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700/60 hover:text-white transition-colors"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700/60 hover:text-white transition-colors touch-manipulation"
                           aria-label="Aumentar quantidade"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -1190,14 +1415,20 @@ export function InventoryCatalogModal({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm" onClick={onClose}>
+                    <div className="flex flex-1 sm:flex-initial items-center justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={onClose}
+                        className="hidden sm:inline-flex"
+                      >
                         Fechar
                       </Button>
                       <Button
                         variant="primary"
                         size="md"
                         onClick={handleAddSelected}
+                        className="flex-1 sm:flex-initial"
                       >
                         {justAddedId === selectedItem.id ? (
                           <>
@@ -1205,7 +1436,7 @@ export function InventoryCatalogModal({
                           </>
                         ) : (
                           <>
-                            <Plus className="h-4 w-4" /> Adicionar ao Inventário
+                            <Plus className="h-4 w-4" /> Adicionar à Ficha
                           </>
                         )}
                       </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import {
   Briefcase,
   Check,
@@ -107,7 +107,7 @@ function createEmptySkillForm(): Omit<AgentSkill, "id"> {
   };
 }
 
-export function SkillsColumn({
+export const SkillsColumn = React.memo(function SkillsColumn({
   agent,
   onUpdate,
   onRollSkill,
@@ -118,6 +118,7 @@ export function SkillsColumn({
 }) {
   const { quickDiceMod } = useAppStore();
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [filterMode, setFilterMode] = useState<"todas" | "treinadas">("todas");
   const [isEditingSkills, setIsEditingSkills] = useState(false);
   const [expandedDescIds, setExpandedDescIds] = useState<
@@ -151,7 +152,7 @@ export function SkillsColumn({
   }, [skillList]);
 
   const filteredSkills = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return skillList.filter((sk) => {
       if (filterMode === "treinadas" && sk.treinamento === 0) return false;
       if (!q) return true;
@@ -162,7 +163,7 @@ export function SkillsColumn({
         sk.atributoBase.toLowerCase().includes(q)
       );
     });
-  }, [search, filterMode, skillList]);
+  }, [deferredSearch, filterMode, skillList]);
 
   const updateSkillById = (skillId: string, patch: Partial<AgentSkill>) => {
     onUpdate((prev) => {
@@ -951,4 +952,4 @@ export function SkillsColumn({
       </Modal>
     </div>
   );
-}
+});

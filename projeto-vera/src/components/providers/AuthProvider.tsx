@@ -45,7 +45,7 @@ export interface PendingGuestImport {
   campaignCount: number;
 }
 
-const SYNC_DEBOUNCE_MS = 1800;
+const SYNC_DEBOUNCE_MS = 1200;
 
 interface AuthContextValue {
   user: User | null;
@@ -118,9 +118,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [username, setUsername] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>(
+  const [syncStatus, setSyncStatusState] = useState<SyncStatus>(
     supabaseConfigured ? "cloud" : "local"
   );
+  const syncStatusRef = useRef<SyncStatus>(
+    supabaseConfigured ? "cloud" : "local"
+  );
+  const setSyncStatus = useCallback((next: SyncStatus) => {
+    if (syncStatusRef.current === next) return;
+    syncStatusRef.current = next;
+    setSyncStatusState(next);
+  }, []);
   const [pendingGuestImport, setPendingGuestImport] =
     useState<PendingGuestImport | null>(null);
 

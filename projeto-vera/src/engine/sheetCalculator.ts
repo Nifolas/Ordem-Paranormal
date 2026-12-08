@@ -4,6 +4,7 @@ import type {
   AppliedCurse,
   AttributeKey,
   BonusSource,
+  CreditLimit,
   InterludeDish,
   ItemCategory,
   ItemCategoryType,
@@ -141,46 +142,162 @@ export const PATENTE_PD_LIMITS: Record<Patente, number> = {
   "Agente de Elite": 15,
 };
 
+export const PATENTES_ORDER: readonly Patente[] = [
+  "Recruta",
+  "Operador",
+  "Agente Especial",
+  "Oficial de Operações",
+  "Agente de Elite",
+] as const;
+
+export const CREDIT_LIMITS_ORDER: readonly CreditLimit[] = [
+  "Baixo",
+  "Médio",
+  "Alto",
+  "Ilimitado",
+] as const;
+
+export const CREDIT_LIMIT_DESCRIPTIONS: Record<CreditLimit, string> = {
+  Baixo: "Cobre despesas básicas, transporte simples e itens cotidianos.",
+  Médio: "Cobre hospedagem padrão, passagens e equipamentos comuns sem burocracia.",
+  Alto: "Cobre hotéis de luxo, fretamentos privados e recursos operacionais caros.",
+  Ilimitado: "Acesso praticamente irrestrito aos fundos e contatos da Ordo Realitas.",
+};
+
 export const PATENTE_DETAILS: Record<
   Patente,
   {
     minPrestige: number;
-    credit: "Baixo" | "Médio" | "Alto" | "Ilimitado";
+    maxPrestige: number;
+    credit: CreditLimit;
     categoryLimits: Record<1 | 2 | 3 | 4, number>;
     pdLimitByPatent: number;
   }
 > = {
   Recruta: {
     minPrestige: 0,
+    maxPrestige: 19,
     credit: "Baixo",
     categoryLimits: { 1: 2, 2: 0, 3: 0, 4: 0 },
     pdLimitByPatent: 1,
   },
   Operador: {
     minPrestige: 20,
+    maxPrestige: 49,
     credit: "Médio",
     categoryLimits: { 1: 3, 2: 1, 3: 0, 4: 0 },
     pdLimitByPatent: 3,
   },
   "Agente Especial": {
     minPrestige: 50,
+    maxPrestige: 99,
     credit: "Médio",
     categoryLimits: { 1: 3, 2: 2, 3: 1, 4: 0 },
     pdLimitByPatent: 6,
   },
   "Oficial de Operações": {
     minPrestige: 100,
+    maxPrestige: 199,
     credit: "Alto",
     categoryLimits: { 1: 3, 2: 3, 3: 2, 4: 1 },
     pdLimitByPatent: 10,
   },
   "Agente de Elite": {
     minPrestige: 200,
+    maxPrestige: Number.POSITIVE_INFINITY,
     credit: "Ilimitado",
     categoryLimits: { 1: 3, 2: 3, 3: 3, 4: 2 },
     pdLimitByPatent: 15,
   },
 };
+
+/**
+ * Tabela 3.1 (Livro Básico v1.2, p. 52): converte Pontos de Prestígio em Patente.
+ */
+export function getPatenteFromPrestige(prestigePoints: number): Patente {
+  const pp = Number.isFinite(prestigePoints) ? Math.max(0, Math.floor(prestigePoints)) : 0;
+  if (pp >= 200) return "Agente de Elite";
+  if (pp >= 100) return "Oficial de Operações";
+  if (pp >= 50) return "Agente Especial";
+  if (pp >= 20) return "Operador";
+  return "Recruta";
+}
+
+export function getPrestigeRangeForPatente(patente: Patente): {
+  min: number;
+  max: number;
+} {
+  const d = PATENTE_DETAILS[patente] ?? PATENTE_DETAILS.Recruta;
+  return { min: d.minPrestige, max: d.maxPrestige };
+}
+
+/**
+ * Resolve PP e Limite de Crédito com compatibilidade retroativa para fichas antigas
+ * que não possuem `prestigePoints` ou `creditLimit` salvos.
+ */
+export function resolveAgentPrestigeAndCredit(
+  agent: Pick<Agent, "patente" | "prestigePoints" | "creditLimit">
+): {
+  patente: Patente;
+  prestigePoints: number;
+  creditLimit: CreditLimit;
+  defaultCreditLimit: CreditLimit;
+  isCustomCredit: boolean;
+} {
+  const patente: Patente = PATENTE_DETAILS[agent.patente]
+    ? agent.patente
+    : "Recruta";
+  const details = PATENTE_DETAILS[patente];
+  const prestigePoints =
+    typeof agent.prestigePoints === "number" && Number.isFinite(agent.prestigePoints)
+      ? Math.max(0, Math.floor(agent.prestigePoints))
+      : details.minPrestige;
+  const defaultCreditLimit = details.credit;
+  const creditLimit: CreditLimit = agent.creditLimit ?? defaultCreditLimit;
+  return {
+    patente,
+    prestigePoints,
+    creditLimit,
+    defaultCreditLimit,
+    isCustomCredit: creditLimit !== defaultCreditLimit,
+  };
+}
+
+/**
+ * Lê o grau de treinamento atual da perícia Profissão (compatível com skillList e skills legado).
+ */
+export function getProfessionTrainingDegree(
+  agent: Pick<Agent, "skills" | "skillList">
+): TrainingDegree {
+  const fromList = agent.skillList?.find((s) => s.id === "profissao")?.treinamento;
+  const raw = fromList ?? agent.skills?.profissao?.training ?? 0;
+  if (raw >= 15) return 15;
+  if (raw >= 10) return 10;
+  if (raw >= 5) return 5;
+  return 0;
+}
+
+/**
+ * Regra oficial de Profissão (Livro Básico v1.2, p. 48):
+ * Treinado (+5) -> +1 item Cat I | Veterano (+10) -> +1 item Cat II | Expert (+15) -> +1 item Cat III.
+ * Não cumulativo: ao subir de grau, o +1 migra para a nova categoria.
+ */
+export function getProfessionCategoryBonus(training: TrainingDegree): {
+  category: 1 | 2 | 3 | null;
+  bonus: number;
+  trainingLabel: string;
+} {
+  if (training >= 15) {
+    return { category: 3, bonus: 1, trainingLabel: TRAINING_LABELS[15] };
+  }
+  if (training >= 10) {
+    return { category: 2, bonus: 1, trainingLabel: TRAINING_LABELS[10] };
+  }
+  if (training >= 5) {
+    return { category: 1, bonus: 1, trainingLabel: TRAINING_LABELS[5] };
+  }
+  return { category: null, bonus: 0, trainingLabel: TRAINING_LABELS[0] };
+}
 
 export const RITUAL_CIRCLE_BASE_PE: Record<1 | 2 | 3 | 4, number> = {
   1: 1,
@@ -947,6 +1064,7 @@ export function calculateLoadAndCategories(params: {
   extraCapacityBonus?: number;
   organization?: OrganizationId;
   classId?: AgentClassId;
+  professionTraining?: TrainingDegree;
 }) {
   const {
     forAttr,
@@ -955,6 +1073,7 @@ export function calculateLoadAndCategories(params: {
     extraCapacityBonus = 0,
     organization,
     classId,
+    professionTraining = 0,
   } = params;
 
   const extraCarryFromItems = inventory
@@ -992,15 +1111,28 @@ export function calculateLoadAndCategories(params: {
     categoryCounts[finalCat] = (categoryCounts[finalCat] ?? 0) + qty;
   }
 
-  const baseCategoryLimits = PATENTE_CATEGORY_LIMITS[patente];
-  const categoryLimits: Record<1 | 2 | 3 | 4, number> = {
-    ...baseCategoryLimits,
+  const patentLimits = PATENTE_CATEGORY_LIMITS[patente] ?? PATENTE_CATEGORY_LIMITS.Recruta;
+  const baseCategoryLimits: Record<1 | 2 | 3 | 4, number> = {
+    ...patentLimits,
     // Predador — Marca da Maldição: reduz em 1 o limite de itens de Categoria I
     1:
       classId === "predador"
-        ? Math.max(0, baseCategoryLimits[1] - 1)
-        : baseCategoryLimits[1],
+        ? Math.max(0, patentLimits[1] - 1)
+        : patentLimits[1],
   };
+
+  // Bônus oficial não-cumulativo da perícia Profissão (p. 48)
+  const professionBonus = getProfessionCategoryBonus(professionTraining);
+  const categoryLimits: Record<1 | 2 | 3 | 4, number> = {
+    ...baseCategoryLimits,
+    ...(professionBonus.category !== null
+      ? {
+          [professionBonus.category]:
+            baseCategoryLimits[professionBonus.category] + professionBonus.bonus,
+        }
+      : {}),
+  };
+
   const categoryExceeded: Record<1 | 2 | 3 | 4, boolean> = {
     1: categoryCounts[1] > categoryLimits[1],
     2: categoryCounts[2] > categoryLimits[2],
@@ -1020,7 +1152,9 @@ export function calculateLoadAndCategories(params: {
     overloadSkillPenalty: isOverloaded ? -5 : 0,
     overloadDisplacementPenalty: isOverloaded ? -3 : 0,
     categoryCounts,
+    baseCategoryLimits,
     categoryLimits,
+    professionBonus,
     categoryExceeded,
   };
 }

@@ -10,6 +10,11 @@ import {
   canAddCurseToItem,
   evaluateParanormalCost,
   getMaxAllowedTrainingDegree,
+  getPatenteFromPrestige,
+  getProfessionCategoryBonus,
+  getProfessionTrainingDegree,
+  PATENTE_DETAILS,
+  resolveAgentPrestigeAndCredit,
   rollDiceFormula,
   rollOrdemTest,
   validateInitialAttributes,
@@ -462,6 +467,137 @@ describe("sheetCalculator — Ordem Paranormal v1.2 + Sobrevivendo ao Horror", (
           "sobrevivente"
         ).valid
       ).toBe(true);
+    });
+  });
+
+  describe("Tabela 3.1 (Patentes, Prestígio, Crédito) e Bônus da Perícia Profissão", () => {
+    it("mapeia corretamente Pontos de Prestígio para Patente, Crédito e Limites Cat I-IV", () => {
+      expect(getPatenteFromPrestige(0)).toBe("Recruta");
+      expect(getPatenteFromPrestige(19)).toBe("Recruta");
+      expect(getPatenteFromPrestige(20)).toBe("Operador");
+      expect(getPatenteFromPrestige(49)).toBe("Operador");
+      expect(getPatenteFromPrestige(50)).toBe("Agente Especial");
+      expect(getPatenteFromPrestige(99)).toBe("Agente Especial");
+      expect(getPatenteFromPrestige(100)).toBe("Oficial de Operações");
+      expect(getPatenteFromPrestige(199)).toBe("Oficial de Operações");
+      expect(getPatenteFromPrestige(200)).toBe("Agente de Elite");
+      expect(getPatenteFromPrestige(350)).toBe("Agente de Elite");
+
+      expect(PATENTE_DETAILS.Recruta.credit).toBe("Baixo");
+      expect(PATENTE_DETAILS.Recruta.categoryLimits).toEqual({ 1: 2, 2: 0, 3: 0, 4: 0 });
+      expect(PATENTE_DETAILS.Operador.credit).toBe("Médio");
+      expect(PATENTE_DETAILS.Operador.categoryLimits).toEqual({ 1: 3, 2: 1, 3: 0, 4: 0 });
+      expect(PATENTE_DETAILS["Agente Especial"].credit).toBe("Médio");
+      expect(PATENTE_DETAILS["Agente Especial"].categoryLimits).toEqual({ 1: 3, 2: 2, 3: 1, 4: 0 });
+      expect(PATENTE_DETAILS["Oficial de Operações"].credit).toBe("Alto");
+      expect(PATENTE_DETAILS["Oficial de Operações"].categoryLimits).toEqual({ 1: 3, 2: 3, 3: 2, 4: 1 });
+      expect(PATENTE_DETAILS["Agente de Elite"].credit).toBe("Ilimitado");
+      expect(PATENTE_DETAILS["Agente de Elite"].categoryLimits).toEqual({ 1: 3, 2: 3, 3: 3, 4: 2 });
+    });
+
+    it("mantém compatibilidade retroativa para fichas antigas sem prestigePoints/creditLimit", () => {
+      const legacy = resolveAgentPrestigeAndCredit({
+        patente: "Oficial de Operações",
+      });
+      expect(legacy.prestigePoints).toBe(100);
+      expect(legacy.creditLimit).toBe("Alto");
+      expect(legacy.isCustomCredit).toBe(false);
+
+      const customCredit = resolveAgentPrestigeAndCredit({
+        patente: "Operador",
+        prestigePoints: 35,
+        creditLimit: "Alto",
+      });
+      expect(customCredit.prestigePoints).toBe(35);
+      expect(customCredit.creditLimit).toBe("Alto");
+      expect(customCredit.defaultCreditLimit).toBe("Médio");
+      expect(customCredit.isCustomCredit).toBe(true);
+    });
+
+    it("aplica bônus não cumulativo de +1 na categoria da perícia Profissão (Treinado→Cat I, Veterano→Cat II, Expert→Cat III)", () => {
+      expect(getProfessionCategoryBonus(0)).toEqual({
+        category: null,
+        bonus: 0,
+        trainingLabel: "Destreinado",
+      });
+      expect(getProfessionCategoryBonus(5)).toEqual({
+        category: 1,
+        bonus: 1,
+        trainingLabel: "Treinado",
+      });
+      expect(getProfessionCategoryBonus(10)).toEqual({
+        category: 2,
+        bonus: 1,
+        trainingLabel: "Veterano",
+      });
+      expect(getProfessionCategoryBonus(15)).toEqual({
+        category: 3,
+        bonus: 1,
+        trainingLabel: "Expert",
+      });
+
+      // Agente Especial base: {1: 3, 2: 2, 3: 1, 4: 0}
+      const destreinado = calculateLoadAndCategories({
+        forAttr: 2,
+        patente: "Agente Especial",
+        inventory: [],
+        professionTraining: 0,
+      });
+      expect(destreinado.categoryLimits).toEqual({ 1: 3, 2: 2, 3: 1, 4: 0 });
+
+      const treinado = calculateLoadAndCategories({
+        forAttr: 2,
+        patente: "Agente Especial",
+        inventory: [],
+        professionTraining: 5,
+      });
+      expect(treinado.categoryLimits).toEqual({ 1: 4, 2: 2, 3: 1, 4: 0 });
+      expect(treinado.professionBonus.category).toBe(1);
+
+      const veterano = calculateLoadAndCategories({
+        forAttr: 2,
+        patente: "Agente Especial",
+        inventory: [],
+        professionTraining: 10,
+      });
+      // Não cumulativo: Cat I volta a 3, Cat II sobe para 3
+      expect(veterano.categoryLimits).toEqual({ 1: 3, 2: 3, 3: 1, 4: 0 });
+      expect(veterano.professionBonus.category).toBe(2);
+
+      const expert = calculateLoadAndCategories({
+        forAttr: 2,
+        patente: "Agente Especial",
+        inventory: [],
+        professionTraining: 15,
+      });
+      // Não cumulativo: Cat I e II voltam ao base, Cat III sobe para 2
+      expect(expert.categoryLimits).toEqual({ 1: 3, 2: 2, 3: 2, 4: 0 });
+      expect(expert.professionBonus.category).toBe(3);
+
+      // Leitura de skillList vs skills legado
+      expect(
+        getProfessionTrainingDegree({
+          skills: { profissao: { attribute: "INT", training: 10, bonus: 0 } } as Agent["skills"],
+        })
+      ).toBe(10);
+      expect(
+        getProfessionTrainingDegree({
+          skills: {} as Agent["skills"],
+          skillList: [
+            {
+              id: "profissao",
+              nome: "Profissão",
+              descricao: "",
+              atributoBase: "INT",
+              treinamento: 15,
+              bonusOutros: 0,
+              somenteTreinada: true,
+              penalidadeCarga: false,
+              requerKit: false,
+            },
+          ],
+        })
+      ).toBe(15);
     });
   });
 });

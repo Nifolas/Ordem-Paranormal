@@ -72,7 +72,7 @@ export function AttributePentagram({
       </div>
 
       {/* Pentagrama C.R.I.S. com o Símbolo oficial do Outro Lado */}
-      <div className="relative mx-auto w-full max-w-[300px] aspect-square select-none my-1">
+      <div className="relative mx-auto w-full max-w-[280px] sm:max-w-[300px] aspect-square select-none my-1">
         {/* Versão Clara (traços brancos) para temas escuros e elementais */}
         <img
           src="/symbols/geral/outro-lado.png"

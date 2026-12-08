@@ -25,7 +25,7 @@ import { createSeedAgents } from "@/data/seed-agents";
 import { migrateAgentSkillList } from "@/data/skills";
 import {
   readScopedStorage,
-  writeScopedStorage,
+  writeScopedStorageSlices,
   type ScopedPersistedData,
 } from "@/services/storage";
 import { generateId } from "@/lib/utils";
@@ -99,18 +99,25 @@ interface AppStoreState {
 
   // Homebrew
   addHomebrewWeapon: (item: InventoryItem) => void;
+  updateHomebrewWeapon: (item: InventoryItem) => void;
   deleteHomebrewWeapon: (id: string) => void;
   addHomebrewItem: (item: InventoryItem) => void;
+  updateHomebrewItem: (item: InventoryItem) => void;
   deleteHomebrewItem: (id: string) => void;
   addHomebrewRitual: (ritual: AgentRitual) => void;
+  updateHomebrewRitual: (ritual: AgentRitual) => void;
   deleteHomebrewRitual: (id: string) => void;
   addHomebrewAbility: (ability: AgentAbility) => void;
+  updateHomebrewAbility: (ability: AgentAbility) => void;
   deleteHomebrewAbility: (id: string) => void;
   addHomebrewOrigin: (origin: OriginDefinition) => void;
+  updateHomebrewOrigin: (origin: OriginDefinition) => void;
   deleteHomebrewOrigin: (id: string) => void;
   addHomebrewTrail: (trail: TrailDefinition) => void;
+  updateHomebrewTrail: (trail: TrailDefinition) => void;
   deleteHomebrewTrail: (id: string) => void;
   addHomebrewPower: (power: PowerDefinition) => void;
+  updateHomebrewPower: (power: PowerDefinition) => void;
   deleteHomebrewPower: (id: string) => void;
   importHomebrewPackage: (pkg: Partial<HomebrewState> & { threats?: Threat[] }) => void;
 
@@ -523,6 +530,15 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
             weapons: [item, ...state.homebrew.weapons],
           },
         })),
+      updateHomebrewWeapon: (item) =>
+        set((state) => ({
+          homebrew: {
+            ...state.homebrew,
+            weapons: state.homebrew.weapons.map((w) =>
+              w.id === item.id ? item : w
+            ),
+          },
+        })),
       deleteHomebrewWeapon: (id) =>
         set((state) => ({
           homebrew: {
@@ -536,6 +552,15 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
           homebrew: {
             ...state.homebrew,
             items: [item, ...state.homebrew.items],
+          },
+        })),
+      updateHomebrewItem: (item) =>
+        set((state) => ({
+          homebrew: {
+            ...state.homebrew,
+            items: state.homebrew.items.map((i) =>
+              i.id === item.id ? item : i
+            ),
           },
         })),
       deleteHomebrewItem: (id) =>
@@ -553,6 +578,15 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
             rituals: [ritual, ...state.homebrew.rituals],
           },
         })),
+      updateHomebrewRitual: (ritual) =>
+        set((state) => ({
+          homebrew: {
+            ...state.homebrew,
+            rituals: state.homebrew.rituals.map((r) =>
+              r.id === ritual.id ? ritual : r
+            ),
+          },
+        })),
       deleteHomebrewRitual: (id) =>
         set((state) => ({
           homebrew: {
@@ -566,6 +600,15 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
           homebrew: {
             ...state.homebrew,
             abilities: [ability, ...state.homebrew.abilities],
+          },
+        })),
+      updateHomebrewAbility: (ability) =>
+        set((state) => ({
+          homebrew: {
+            ...state.homebrew,
+            abilities: state.homebrew.abilities.map((a) =>
+              a.id === ability.id ? ability : a
+            ),
           },
         })),
       deleteHomebrewAbility: (id) =>
@@ -583,6 +626,15 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
             origins: [origin, ...state.homebrew.origins],
           },
         })),
+      updateHomebrewOrigin: (origin) =>
+        set((state) => ({
+          homebrew: {
+            ...state.homebrew,
+            origins: state.homebrew.origins.map((o) =>
+              o.id === origin.id ? origin : o
+            ),
+          },
+        })),
       deleteHomebrewOrigin: (id) =>
         set((state) => ({
           homebrew: {
@@ -598,6 +650,15 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
             trails: [trail, ...(state.homebrew.trails ?? [])],
           },
         })),
+      updateHomebrewTrail: (trail) =>
+        set((state) => ({
+          homebrew: {
+            ...state.homebrew,
+            trails: (state.homebrew.trails ?? []).map((t) =>
+              t.id === trail.id ? trail : t
+            ),
+          },
+        })),
       deleteHomebrewTrail: (id) =>
         set((state) => ({
           homebrew: {
@@ -611,6 +672,15 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
           homebrew: {
             ...state.homebrew,
             powers: [power, ...(state.homebrew.powers ?? [])],
+          },
+        })),
+      updateHomebrewPower: (power) =>
+        set((state) => ({
+          homebrew: {
+            ...state.homebrew,
+            powers: (state.homebrew.powers ?? []).map((p) =>
+              p.id === power.id ? power : p
+            ),
           },
         })),
       deleteHomebrewPower: (id) =>
@@ -710,28 +780,88 @@ export const useAppStore = create<AppStoreState>()((set, get) => ({
 }));
 
 // Persiste automaticamente apenas no namespace do usuário atual (ou visitante),
-// impedindo qualquer vazamento entre contas diferentes no mesmo navegador.
+// com debounce e gravação seletiva por fatia para nunca travar a UI com JSON.stringify por tecla.
 if (typeof window !== "undefined") {
+  let persistTimer: number | null = null;
+  let dirtyScopeId: string | null = null;
+  const dirty = {
+    agents: false,
+    campaigns: false,
+    homebrew: false,
+    meta: false,
+  };
+
+  const flushDirtyStorage = () => {
+    if (persistTimer !== null) {
+      window.clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    if (!dirty.agents && !dirty.campaigns && !dirty.homebrew && !dirty.meta) {
+      return;
+    }
+    const state = useAppStore.getState();
+    if (!state.storageHydrated) return;
+
+    writeScopedStorageSlices(dirtyScopeId, {
+      ...(dirty.agents ? { agents: state.agents } : {}),
+      ...(dirty.campaigns ? { campaigns: state.campaigns } : {}),
+      ...(dirty.homebrew ? { homebrew: state.homebrew } : {}),
+      ...(dirty.meta
+        ? {
+            meta: {
+              threats: state.threats,
+              handouts: state.handouts,
+              rollHistory: state.rollHistory,
+            },
+          }
+        : {}),
+    });
+
+    dirty.agents = false;
+    dirty.campaigns = false;
+    dirty.homebrew = false;
+    dirty.meta = false;
+  };
+
+  window.addEventListener("pagehide", flushDirtyStorage);
+  window.addEventListener("beforeunload", flushDirtyStorage);
+
   useAppStore.subscribe((state, prevState) => {
     if (!state.storageHydrated) return;
-    const dataChanged =
-      state.agents !== prevState.agents ||
-      state.campaigns !== prevState.campaigns ||
+
+    const scopeChanged = state.activeScopeId !== prevState.activeScopeId;
+    if (scopeChanged) {
+      // Descarta pendências de escopo anterior para evitar vazamento entre contas
+      if (persistTimer !== null) {
+        window.clearTimeout(persistTimer);
+        persistTimer = null;
+      }
+      dirtyScopeId = state.activeScopeId;
+      dirty.agents = true;
+      dirty.campaigns = true;
+      dirty.homebrew = true;
+      dirty.meta = true;
+      flushDirtyStorage();
+      return;
+    }
+
+    if (state.agents !== prevState.agents) dirty.agents = true;
+    if (state.campaigns !== prevState.campaigns) dirty.campaigns = true;
+    if (state.homebrew !== prevState.homebrew) dirty.homebrew = true;
+    if (
       state.threats !== prevState.threats ||
-      state.homebrew !== prevState.homebrew ||
       state.handouts !== prevState.handouts ||
-      state.rollHistory !== prevState.rollHistory ||
-      state.activeScopeId !== prevState.activeScopeId;
+      state.rollHistory !== prevState.rollHistory
+    ) {
+      dirty.meta = true;
+    }
 
-    if (!dataChanged) return;
+    if (!dirty.agents && !dirty.campaigns && !dirty.homebrew && !dirty.meta) {
+      return;
+    }
 
-    writeScopedStorage(state.activeScopeId, {
-      agents: state.agents,
-      campaigns: state.campaigns,
-      threats: state.threats,
-      homebrew: state.homebrew,
-      handouts: state.handouts,
-      rollHistory: state.rollHistory,
-    });
+    dirtyScopeId = state.activeScopeId;
+    if (persistTimer !== null) window.clearTimeout(persistTimer);
+    persistTimer = window.setTimeout(flushDirtyStorage, 450);
   });
 }

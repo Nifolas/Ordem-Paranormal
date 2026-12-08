@@ -41,8 +41,11 @@ import { getAgentSkillList } from "@/data/skills";
 import {
   calculateVitals,
   getAgentEffectiveVitals,
+  getPrestigeRangeForPatente,
   NEX_STEPS,
   normalizeCatalogId,
+  PATENTE_DETAILS,
+  resolveAgentPrestigeAndCredit,
   rollDiceFormula,
   SURVIVOR_STAGES,
 } from "@/lib/ordem-rules";
@@ -809,16 +812,24 @@ export function SheetTacticalHeader({
               </label>
               <Select
                 value={agent.patente}
-                onChange={(e) =>
-                  onUpdate((prev) => ({
-                    ...prev,
-                    patente: e.target.value as Patente,
-                  }))
-                }
+                onChange={(e) => {
+                  const nextPatente = e.target.value as Patente;
+                  const range = getPrestigeRangeForPatente(nextPatente);
+                  onUpdate((prev) => {
+                    const curPp = resolveAgentPrestigeAndCredit(prev).prestigePoints;
+                    const inRange = curPp >= range.min && curPp <= range.max;
+                    return {
+                      ...prev,
+                      patente: nextPatente,
+                      prestigePoints: inRange ? curPp : range.min,
+                      creditLimit: PATENTE_DETAILS[nextPatente].credit,
+                    };
+                  });
+                }}
               >
                 {PATENTES.map((p) => (
                   <option key={p} value={p}>
-                    {p}
+                    {p} ({PATENTE_DETAILS[p].minPrestige}+ PP)
                   </option>
                 ))}
               </Select>

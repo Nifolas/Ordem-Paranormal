@@ -278,7 +278,7 @@ export default function AgenteSheetPage({
 
       {/* C. Navegação Mobile / Telas < 1280px */}
       <div className="sticky top-14 z-30 -mx-3 px-3 py-2 bg-[#09090B]/95 border-y border-white/10 xl:hidden">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto vera-no-scrollbar vera-touch-scroll pb-0.5">
           {mobileTabs.map((tab) => {
             const Icon = tab.icon;
             const active = mobileTab === tab.id;

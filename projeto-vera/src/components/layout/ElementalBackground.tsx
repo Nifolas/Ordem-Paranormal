@@ -185,21 +185,62 @@ function ElementalCanvas({
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const isMobileDevice =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(max-width: 768px), (pointer: coarse)").matches;
     const shouldAnimate = animated && !prefersReduced;
+    const useShadows = !isMobileDevice;
 
-    let w = (canvas.width = window.innerWidth);
-    let h = (canvas.height = window.innerHeight);
+    const dpr = isMobileDevice
+      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      : 1;
+    let w = window.innerWidth;
+    let h = isMobileDevice ? Math.max(window.innerHeight, window.screen?.height || window.innerHeight) : window.innerHeight;
+    let lastWidth = w;
+
+    const applyCanvasSize = (nextW: number, nextH: number) => {
+      w = nextW;
+      h = nextH;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    applyCanvasSize(w, h);
 
     const handleResize = () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+      const nextW = window.innerWidth;
+      // No mobile, ignora resize apenas de altura causado pela barra de URL do navegador
+      if (isMobileDevice && Math.abs(nextW - lastWidth) < 8) return;
+      lastWidth = nextW;
+      const nextH = isMobileDevice
+        ? Math.max(window.innerHeight, window.screen?.height || window.innerHeight)
+        : window.innerHeight;
+      applyCanvasSize(nextW, nextH);
     };
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
+
+    // Pausa imediata durante scroll no mobile para manter 60fps de rolagem
+    let isScrolling = false;
+    let scrollTimer: number | null = null;
+    const handleScroll = () => {
+      if (!isMobileDevice) return;
+      isScrolling = true;
+      if (scrollTimer !== null) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        isScrolling = false;
+      }, 180);
+    };
+    if (isMobileDevice) {
+      window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
+    }
 
     const particles: Particle[] = [];
     if (element === "sangue") {
       const colors = ["#EF4444", "#DC2626", "#B91C1C", "#F87171"];
-      for (let i = 0; i < 36; i++) {
+      const count = isMobileDevice ? 10 : 36;
+      for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * w,
           y: Math.random() * h,
@@ -214,7 +255,8 @@ function ElementalCanvas({
       }
     } else if (element === "morte") {
       const colors = ["#F4F4F5", "#D4D4D8", "#A1A1AA"];
-      for (let i = 0; i < 46; i++) {
+      const count = isMobileDevice ? 12 : 46;
+      for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * w,
           y: Math.random() * h,
@@ -229,7 +271,8 @@ function ElementalCanvas({
       }
     } else if (element === "conhecimento") {
       const colors = ["#FACC15", "#FDE047", "#EAB308"];
-      for (let i = 0; i < 30; i++) {
+      const count = isMobileDevice ? 10 : 30;
+      for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * w,
           y: Math.random() * h,
@@ -245,7 +288,8 @@ function ElementalCanvas({
       }
     } else if (element === "energia") {
       const colors = ["#A855F7", "#EC4899", "#22D3EE", "#34D399"];
-      for (let i = 0; i < 34; i++) {
+      const count = isMobileDevice ? 10 : 34;
+      for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * w,
           y: Math.random() * h,
@@ -259,21 +303,24 @@ function ElementalCanvas({
         });
       }
     } else if (element === "medo") {
-      for (let i = 0; i < 14; i++) {
-        particles.push({
-          x: Math.random() * w,
-          y: h * (0.32 + Math.random() * 0.7),
-          vx: (i % 2 === 0 ? 1 : -1) * (0.2 + Math.random() * 0.32),
-          vy: -(0.08 + Math.random() * 0.16),
-          size: 170 + Math.random() * 200,
-          alpha: 0.065 + Math.random() * 0.06,
-          phase: Math.random() * Math.PI * 2,
-          speed: 0.006 + Math.random() * 0.008,
-          color: i % 2 === 0 ? "103, 232, 249" : "148, 163, 184",
-          glyph: "fog",
-        });
+      if (!isMobileDevice) {
+        for (let i = 0; i < 14; i++) {
+          particles.push({
+            x: Math.random() * w,
+            y: h * (0.32 + Math.random() * 0.7),
+            vx: (i % 2 === 0 ? 1 : -1) * (0.2 + Math.random() * 0.32),
+            vy: -(0.08 + Math.random() * 0.16),
+            size: 170 + Math.random() * 200,
+            alpha: 0.065 + Math.random() * 0.06,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.006 + Math.random() * 0.008,
+            color: i % 2 === 0 ? "103, 232, 249" : "148, 163, 184",
+            glyph: "fog",
+          });
+        }
       }
-      for (let i = 0; i < 22; i++) {
+      const emberCount = isMobileDevice ? 10 : 22;
+      for (let i = 0; i < emberCount; i++) {
         particles.push({
           x: Math.random() * w,
           y: Math.random() * h,
@@ -292,6 +339,8 @@ function ElementalCanvas({
     let nextBoltIn = 95 + Math.floor(Math.random() * 120);
     let tick = 0;
     let rafId = 0;
+    let lastFrameTime = 0;
+    const minFrameMs = isMobileDevice ? 1000 / 24 : 0;
 
     const renderFrame = () => {
       ctx.clearRect(0, 0, w, h);
@@ -309,17 +358,21 @@ function ElementalCanvas({
           ctx.save();
           ctx.globalAlpha = p.alpha * (0.7 + 0.3 * Math.sin(p.phase * 2));
           ctx.fillStyle = p.color;
-          ctx.shadowColor = "#DC2626";
-          ctx.shadowBlur = 10;
+          if (useShadows) {
+            ctx.shadowColor = "#DC2626";
+            ctx.shadowBlur = 10;
+          }
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
       } else if (element === "morte") {
-        drawSpiral(ctx, w * 0.11, h * 0.18, 210, tick * 0.0028, 0.2);
-        drawSpiral(ctx, w * 0.89, h * 0.82, 230, -tick * 0.002, 0.17);
-        drawSpiral(ctx, w * 0.5, h * 0.5, 330, -tick * 0.001, 0.075);
+        if (!isMobileDevice) {
+          drawSpiral(ctx, w * 0.11, h * 0.18, 210, tick * 0.0028, 0.2);
+          drawSpiral(ctx, w * 0.89, h * 0.82, 230, -tick * 0.002, 0.17);
+          drawSpiral(ctx, w * 0.5, h * 0.5, 330, -tick * 0.001, 0.075);
+        }
 
         for (const p of particles) {
           p.phase += p.speed;
@@ -351,8 +404,10 @@ function ElementalCanvas({
           ctx.save();
           ctx.globalAlpha = p.alpha * pulse;
           ctx.fillStyle = p.color;
-          ctx.shadowColor = "#FACC15";
-          ctx.shadowBlur = 12;
+          if (useShadows) {
+            ctx.shadowColor = "#FACC15";
+            ctx.shadowBlur = 12;
+          }
           ctx.font = `${Math.round(p.size)}px monospace`;
           ctx.fillText(p.glyph ?? "◈", p.x, p.y);
           ctx.restore();
@@ -370,15 +425,17 @@ function ElementalCanvas({
           ctx.save();
           ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.phase * 3));
           ctx.fillStyle = p.color;
-          ctx.shadowColor = p.color;
-          ctx.shadowBlur = 10;
+          if (useShadows) {
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 10;
+          }
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
-        if (shouldAnimate) {
+        if (shouldAnimate && !isMobileDevice) {
           nextBoltIn -= 1;
           if (nextBoltIn <= 0) {
             bolts.push(createLightningBolt(w, h));
@@ -393,8 +450,10 @@ function ElementalCanvas({
           ctx.globalAlpha = fade * 0.58;
           ctx.strokeStyle = b.color;
           ctx.lineWidth = 1.6;
-          ctx.shadowColor = b.color;
-          ctx.shadowBlur = 14;
+          if (useShadows) {
+            ctx.shadowColor = b.color;
+            ctx.shadowBlur = 14;
+          }
           ctx.beginPath();
           b.points.forEach((pt, idx) =>
             idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)
@@ -436,8 +495,10 @@ function ElementalCanvas({
             ctx.save();
             ctx.globalAlpha = p.alpha * (0.6 + 0.4 * Math.sin(p.phase * 2));
             ctx.fillStyle = p.color;
-            ctx.shadowColor = "#67E8F9";
-            ctx.shadowBlur = 8;
+            if (useShadows) {
+              ctx.shadowColor = "#67E8F9";
+              ctx.shadowBlur = 8;
+            }
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
             ctx.fill();
@@ -449,9 +510,13 @@ function ElementalCanvas({
 
     renderFrame();
 
-    const loop = () => {
-      if (!document.hidden) {
-        renderFrame();
+    const loop = (now: number) => {
+      const modalOpen = document.documentElement.hasAttribute("data-modal-open");
+      if (!document.hidden && !modalOpen && !isScrolling) {
+        if (minFrameMs === 0 || now - lastFrameTime >= minFrameMs) {
+          lastFrameTime = now;
+          renderFrame();
+        }
       }
       rafId = window.requestAnimationFrame(loop);
     };
@@ -462,6 +527,10 @@ function ElementalCanvas({
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      if (isMobileDevice) {
+        window.removeEventListener("scroll", handleScroll, true);
+      }
+      if (scrollTimer !== null) window.clearTimeout(scrollTimer);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [element, animated]);
@@ -470,7 +539,7 @@ function ElementalCanvas({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none select-none vera-no-print"
+      className="fixed inset-0 w-screen h-[100lvh] z-0 pointer-events-none select-none vera-no-print"
     />
   );
 }
@@ -485,7 +554,7 @@ function SangueScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(220, 38, 38, 0.22)" />
 
@@ -510,7 +579,7 @@ function SangueScene({ animated }: { animated: boolean }) {
 
       {/* Símbolo oficial real de Sangue com duplo drop-shadow no wrapper externo */}
       <div
-        className="vera-anim-blood-heartbeat absolute -top-8 -right-8 h-[420px] w-[420px]"
+        className="vera-bg-symbol vera-anim-blood-heartbeat absolute top-14 -right-6 md:-top-8 md:-right-8 h-48 w-48 sm:h-56 sm:w-56 md:h-[420px] md:w-[420px]"
         style={{
           filter:
             "drop-shadow(0 0 18px rgba(239,68,68,0.70)) drop-shadow(0 0 44px rgba(220,38,38,0.38))",
@@ -531,7 +600,7 @@ function SangueScene({ animated }: { animated: boolean }) {
 
       {/* Renderiza símbolo secundário somente se existir PNG oficial real */}
       <div
-        className="vera-anim-blood-heartbeat absolute -bottom-8 left-4 h-[290px] w-[290px]"
+        className="vera-bg-symbol vera-anim-blood-heartbeat absolute bottom-4 -left-4 md:-bottom-8 md:left-4 h-44 w-44 sm:h-52 sm:w-52 md:h-[290px] md:w-[290px]"
         style={{
           animationDelay: "-1.9s",
           filter:
@@ -555,14 +624,14 @@ function MorteScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(244, 244, 245, 0.11)" />
       <ElementalCanvas element="morte" animated={animated} />
 
       {/* Símbolo oficial real de Morte integrado com vinheta suave */}
       <div
-        className="absolute top-10 left-8 h-[250px] w-[250px]"
+        className="vera-bg-symbol absolute top-16 right-4 md:top-10 md:left-8 md:right-auto h-44 w-44 sm:h-52 sm:w-52 md:h-[250px] md:w-[250px]"
         style={VIGNETTE_WRAPPER_STYLE}
       >
         <MaskedSymbol
@@ -578,7 +647,7 @@ function MorteScene({ animated }: { animated: boolean }) {
 
       {/* Símbolo oficial real de Santo Berço (/symbols/geral/santo-berco.webp) */}
       <div
-        className="vera-anim-death-spiral-ccw absolute bottom-6 right-8 h-[270px] w-[270px]"
+        className="vera-bg-symbol vera-anim-death-spiral-ccw absolute bottom-6 left-4 md:left-auto md:right-8 h-44 w-44 sm:h-52 sm:w-52 md:h-[270px] md:w-[270px]"
         style={{
           filter: "drop-shadow(0 0 20px rgba(244,244,245,0.26))",
         }}
@@ -600,7 +669,7 @@ function ConhecimentoScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(250, 204, 21, 0.16)" />
 
@@ -617,7 +686,7 @@ function ConhecimentoScene({ animated }: { animated: boolean }) {
 
       {/* Símbolo oficial real de Conhecimento com duplo drop-shadow dourado */}
       <div
-        className="vera-anim-knowledge-sigil absolute top-8 right-8 h-[350px] w-[350px]"
+        className="vera-bg-symbol vera-anim-knowledge-sigil absolute top-16 -right-4 md:top-8 md:right-8 h-48 w-48 sm:h-56 sm:w-56 md:h-[350px] md:w-[350px]"
         style={{
           animationDuration: "11s",
           filter:
@@ -635,7 +704,7 @@ function ConhecimentoScene({ animated }: { animated: boolean }) {
       </div>
 
       <div
-        className="vera-anim-knowledge-sigil absolute bottom-6 left-8 h-[280px] w-[280px]"
+        className="vera-bg-symbol vera-anim-knowledge-sigil absolute bottom-6 -left-4 md:left-8 h-44 w-44 sm:h-52 sm:w-52 md:h-[280px] md:w-[280px]"
         style={{
           animationDuration: "13s",
           animationDelay: "-5s",
@@ -660,7 +729,7 @@ function EnergiaScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(168, 85, 247, 0.2)" />
 
@@ -694,7 +763,7 @@ function EnergiaScene({ animated }: { animated: boolean }) {
 
       {/* Símbolo oficial real de Energia com micro-glitch RGB + duplo drop-shadow */}
       <div
-        className="absolute top-12 right-6 h-[360px] w-[360px]"
+        className="vera-bg-symbol absolute top-16 -right-4 md:top-12 md:right-6 h-48 w-48 sm:h-56 sm:w-56 md:h-[360px] md:w-[360px]"
         style={{
           filter:
             "drop-shadow(0 0 18px rgba(168,85,247,0.75)) drop-shadow(0 0 46px rgba(34,211,238,0.40))",
@@ -724,7 +793,7 @@ function EnergiaScene({ animated }: { animated: boolean }) {
       </div>
 
       <div
-        className="absolute bottom-6 left-8 h-[270px] w-[270px]"
+        className="vera-bg-symbol absolute bottom-6 -left-4 md:left-8 h-44 w-44 sm:h-52 sm:w-52 md:h-[270px] md:w-[270px]"
         style={{
           filter:
             "drop-shadow(0 0 18px rgba(168,85,247,0.70)) drop-shadow(0 0 42px rgba(34,211,238,0.38))",
@@ -747,7 +816,7 @@ function MedoScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(103, 232, 249, 0.16)" />
 
@@ -764,7 +833,7 @@ function MedoScene({ animated }: { animated: boolean }) {
 
       {/* Símbolo oficial real de Medo com duplo drop-shadow ciano-gelo */}
       <div
-        className="vera-anim-fear-breathe absolute right-10 top-1/2 h-[380px] w-[380px] -translate-y-1/2"
+        className="vera-bg-symbol vera-anim-fear-breathe absolute top-16 -right-4 md:right-10 md:top-1/2 md:-translate-y-1/2 h-48 w-48 sm:h-56 sm:w-56 md:h-[380px] md:w-[380px]"
         style={{
           filter:
             "drop-shadow(0 0 18px rgba(103,232,249,0.68)) drop-shadow(0 0 46px rgba(34,211,238,0.35))",
@@ -782,7 +851,7 @@ function MedoScene({ animated }: { animated: boolean }) {
 
       {/* Símbolo oficial real de Transcender (/symbols/geral/transcendencia.png) */}
       <div
-        className="vera-anim-fear-breathe absolute bottom-6 left-8 h-[280px] w-[280px]"
+        className="vera-bg-symbol vera-anim-fear-breathe absolute bottom-6 -left-4 md:left-8 h-44 w-44 sm:h-52 sm:w-52 md:h-[280px] md:w-[280px]"
         style={{
           animationDelay: "-8s",
           filter:

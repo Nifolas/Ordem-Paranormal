@@ -3,15 +3,18 @@
 import { EditInventoryItemModal } from "@/components/sheet/edit/EditInventoryItemModal";
 import { buildSyncedAttackFromWeapon } from "@/components/sheet/edit/item-editor-helpers";
 
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  Award,
   Backpack,
+  Coins,
   Minus,
   Pill,
   Plus,
   RotateCcw,
   Search,
+  ShieldCheck,
   Swords,
   Trash2,
   Copy,
@@ -24,9 +27,11 @@ import type {
   AgentAttack,
   AppliedCurse,
   AppliedModification,
+  CreditLimit,
   InventoryItem,
   ItemCategory,
   ItemCategoryType,
+  Patente,
 } from "@/types/ordem";
 import {
   BASE_CURSES,
@@ -44,17 +49,32 @@ import {
   calculateItemFinalCategory,
   calculateLoadAndCategories,
   canAddCurseToItem,
+  CREDIT_LIMIT_DESCRIPTIONS,
+  CREDIT_LIMITS_ORDER,
   getAmmoShotsPerPack,
   getDefaultMagazineCapacity,
+  getPatenteFromPrestige,
+  getPrestigeRangeForPatente,
+  getProfessionTrainingDegree,
   getTrailCarryBonus,
   normalizeItemCategoryType,
+  PATENTE_DETAILS,
+  PATENTES_ORDER,
+  resolveAgentPrestigeAndCredit,
 } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { ITEM_CATEGORY_VISUALS, getItemVisualIcon } from "@/lib/ui-icons";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { useAppStore } from "@/store/useAppStore";
 import { InventoryCatalogModal } from "./InventoryCatalogModal";
-import { Badge, Button, Input, Modal } from "@/components/ui/primitives";
+import {
+  Badge,
+  Button,
+  Input,
+  Modal,
+  NumericInput,
+  Select,
+} from "@/components/ui/primitives";
 
 const ROMAN_CAT: Record<ItemCategory, string> = {
   0: "0",
@@ -74,6 +94,7 @@ export function InventoryTab({
   const { homebrew } = useAppStore();
 
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [typeFilter, setTypeFilter] = useState<"todos" | ItemCategoryType>(
     "todos"
   );
@@ -87,13 +108,55 @@ export function InventoryTab({
   const [curseError, setCurseError] = useState<string | null>(null);
   const [attackNotice, setAttackNotice] = useState<string | null>(null);
 
+  const prestigeMeta = resolveAgentPrestigeAndCredit(agent);
+  const professionTraining = getProfessionTrainingDegree(agent);
+
   const loadStats = calculateLoadAndCategories({
     forAttr: agent.attributes.FOR,
-    patente: agent.patente,
+    patente: prestigeMeta.patente,
     inventory: agent.inventory,
     extraCapacityBonus: getTrailCarryBonus(agent),
     organization: agent.organization,
+    classId: agent.classId,
+    professionTraining,
   });
+
+  const handlePrestigeChange = (nextRaw: number) => {
+    const nextPp = Math.max(0, Math.floor(Number.isFinite(nextRaw) ? nextRaw : 0));
+    const nextPatente = getPatenteFromPrestige(nextPp);
+    onUpdate((prev) => {
+      const patenteChanged = prev.patente !== nextPatente;
+      return {
+        ...prev,
+        prestigePoints: nextPp,
+        patente: nextPatente,
+        creditLimit: patenteChanged
+          ? PATENTE_DETAILS[nextPatente].credit
+          : prev.creditLimit ?? PATENTE_DETAILS[nextPatente].credit,
+      };
+    });
+  };
+
+  const handlePatenteChange = (nextPatente: Patente) => {
+    const range = getPrestigeRangeForPatente(nextPatente);
+    onUpdate((prev) => {
+      const curPp = resolveAgentPrestigeAndCredit(prev).prestigePoints;
+      const inRange = curPp >= range.min && curPp <= range.max;
+      return {
+        ...prev,
+        patente: nextPatente,
+        prestigePoints: inRange ? curPp : range.min,
+        creditLimit: PATENTE_DETAILS[nextPatente].credit,
+      };
+    });
+  };
+
+  const handleCreditLimitChange = (nextCredit: CreditLimit) => {
+    onUpdate((prev) => ({
+      ...prev,
+      creditLimit: nextCredit,
+    }));
+  };
 
   const allModifications = useMemo(
     () => [
@@ -139,7 +202,7 @@ export function InventoryTab({
 
   // Filtered & grouped into the 9 standardized categories
   const groupedInventory = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const matching = agent.inventory.filter((item) => {
       const catKey = normalizeItemCategoryType(item);
       if (typeFilter !== "todos" && catKey !== typeFilter) return false;
@@ -158,7 +221,7 @@ export function InventoryTab({
         (it) => normalizeItemCategoryType(it) === meta.key
       ),
     })).filter((g) => g.items.length > 0);
-  }, [agent.inventory, search, typeFilter]);
+  }, [agent.inventory, deferredSearch, typeFilter]);
 
   const toggleModOnItem = (itemId: string, mod: AppliedModification) => {
     onUpdate((prev) => ({
@@ -300,14 +363,124 @@ export function InventoryTab({
 
   return (
     <div className="space-y-5">
-      {/* Load & Category Limits Summary */}
+      {/* Patente, Prestígio & Limite de Crédito (Tabela 3.1 · Estilo C.R.I.S.) */}
       <div className="rounded-md border border-[#22222A] bg-[#0D0D11] p-4 space-y-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pb-3 border-b border-[#22222A]">
+          {/* 1. Pontos de Prestígio (PP) */}
+          <div className="rounded-[3px] border border-[#22222A] bg-[#121217] p-2.5 space-y-1.5">
+            <label
+              htmlFor="vera-prestige-input"
+              className="flex items-center justify-between gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#8E8E9E]"
+            >
+              <span className="inline-flex items-center gap-1">
+                <Award className="h-3 w-3 text-amber-400" />
+                Pontos de Prestígio
+              </span>
+              <span className="text-[9px] text-[#6E6E7E]">PP</span>
+            </label>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  handlePrestigeChange(Math.max(0, prestigeMeta.prestigePoints - 5))
+                }
+                disabled={prestigeMeta.prestigePoints <= 0}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-[#292932] bg-[#1B1B21] text-[#ECECEF] hover:border-[#3E3E4B] disabled:opacity-35 transition-colors touch-manipulation"
+                title="Diminuir 5 PP"
+                aria-label="Diminuir Pontos de Prestígio"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+              <NumericInput
+                id="vera-prestige-input"
+                min={0}
+                value={prestigeMeta.prestigePoints}
+                onValueChange={handlePrestigeChange}
+                aria-label="Pontos de Prestígio"
+                className="h-8 w-full rounded-[3px] border border-[#292932] bg-[#09090B] px-2 font-mono text-sm font-bold text-center text-[#F4F4F5] tabular-nums focus:outline-none focus:border-[#525266]"
+              />
+              <button
+                type="button"
+                onClick={() => handlePrestigeChange(prestigeMeta.prestigePoints + 5)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-[#292932] bg-[#1B1B21] text-[#ECECEF] hover:border-[#3E3E4B] transition-colors touch-manipulation"
+                title="Aumentar 5 PP"
+                aria-label="Aumentar Pontos de Prestígio"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* 2. Patente (Dropdown editável) */}
+          <div className="rounded-[3px] border border-[#22222A] bg-[#121217] p-2.5 space-y-1.5">
+            <label
+              htmlFor="vera-patente-select"
+              className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#8E8E9E]"
+            >
+              <ShieldCheck className="h-3 w-3 text-sky-400" />
+              <TermTooltip term="Patente" label="Patente" showIcon={false} />
+            </label>
+            <Select
+              id="vera-patente-select"
+              aria-label="Patente do agente"
+              value={prestigeMeta.patente}
+              onChange={(e) => handlePatenteChange(e.target.value as Patente)}
+              className="h-8 text-xs font-semibold"
+            >
+              {PATENTES_ORDER.map((p) => (
+                <option key={p} value={p}>
+                  {p} ({PATENTE_DETAILS[p].minPrestige}+ PP)
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          {/* 3. Limite de Crédito (Dropdown editável com tooltip) */}
+          <div
+            className="rounded-[3px] border border-[#22222A] bg-[#121217] p-2.5 space-y-1.5"
+            title={CREDIT_LIMIT_DESCRIPTIONS[prestigeMeta.creditLimit]}
+          >
+            <label
+              htmlFor="vera-credit-select"
+              className="flex items-center justify-between gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#8E8E9E]"
+            >
+              <span className="inline-flex items-center gap-1">
+                <Coins className="h-3 w-3 text-emerald-400" />
+                Limite de Crédito
+              </span>
+              {prestigeMeta.isCustomCredit && (
+                <span
+                  className="rounded-[2px] border border-amber-500/40 bg-amber-500/10 px-1 py-0.2 text-[9px] text-amber-300"
+                  title={`Padrão da patente ${prestigeMeta.patente}: ${prestigeMeta.defaultCreditLimit}`}
+                >
+                  Ajustado
+                </span>
+              )}
+            </label>
+            <Select
+              id="vera-credit-select"
+              aria-label="Limite de Crédito"
+              value={prestigeMeta.creditLimit}
+              onChange={(e) =>
+                handleCreditLimitChange(e.target.value as CreditLimit)
+              }
+              className="h-8 text-xs font-semibold"
+            >
+              {CREDIT_LIMITS_ORDER.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+
+        {/* Capacidade de Carga */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#8E8E9E]">
               <Weight className="h-3 w-3 text-zinc-400" />
-              Capacidade de Carga · FOR {agent.attributes.FOR} ·{" "}
-              <TermTooltip term="Patente" label={agent.patente} />
+              Capacidade de Carga · FOR {agent.attributes.FOR}
             </span>
             <p className="font-mono text-sm text-[#F4F4F5] mt-0.5 tabular-nums">
               <strong>{loadStats.usedSpaces}</strong> / {loadStats.maxSpaces}{" "}
@@ -360,28 +533,42 @@ export function InventoryTab({
           />
         </div>
 
-        {/* Category Limits vs Patente */}
-        <div className="grid grid-cols-4 gap-2 pt-1 font-mono text-xs tabular-nums">
+        {/* Category Limits vs Patente (+ Bônus de Profissão) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs tabular-nums">
           {([1, 2, 3, 4] as const).map((cat) => {
             const count = loadStats.categoryCounts[cat];
             const limit = loadStats.categoryLimits[cat];
+            const baseLimit = loadStats.baseCategoryLimits[cat];
             const exceeded = loadStats.categoryExceeded[cat];
+            const hasProfBonus = loadStats.professionBonus.category === cat;
+            const tooltipText = hasProfBonus
+              ? `Base da Patente: ${baseLimit} · Profissão (${loadStats.professionBonus.trainingLabel}): +${loadStats.professionBonus.bonus}`
+              : `Base da Patente (${prestigeMeta.patente}): ${baseLimit}`;
+
             return (
               <div
                 key={cat}
+                title={tooltipText}
                 className={cn(
-                  "rounded-sm border px-2.5 py-2 text-center",
+                  "rounded-sm border px-2.5 py-2 text-center transition-colors",
                   exceeded
                     ? "border-red-500/50 bg-red-600/10 text-red-300"
+                    : hasProfBonus
+                    ? "border-emerald-500/40 bg-emerald-500/[0.06] text-[#ECECEF]"
                     : "border-[#22222A] bg-[#121217] text-[#D4D4D8]"
                 )}
               >
                 <span className="text-[9px] uppercase tracking-wider text-[#6E6E7E] block">
                   <TermTooltip term="Categoria" label={`Cat ${ROMAN_CAT[cat]}`} />
                 </span>
-                <span className="font-bold">
+                <span className="font-bold text-sm">
                   {count}/{limit}
                 </span>
+                {hasProfBonus && (
+                  <span className="mt-0.5 block font-mono text-[10px] font-semibold text-emerald-400">
+                    +1 Profissão
+                  </span>
+                )}
               </div>
             );
           })}

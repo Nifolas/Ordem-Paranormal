@@ -44,7 +44,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex items-center justify-center rounded-[3px] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ECECEF]/60 disabled:opacity-40 disabled:pointer-events-none select-none",
+          "inline-flex items-center justify-center rounded-[3px] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ECECEF]/60 disabled:opacity-40 disabled:pointer-events-none select-none touch-manipulation",
           variants[variant],
           sizes[size],
           className
@@ -428,6 +428,8 @@ export const Select = React.forwardRef<
 });
 Select.displayName = "Select";
 
+let openModalCounter = 0;
+
 export function Modal({
   open,
   onClose,
@@ -437,6 +439,7 @@ export function Modal({
   maxWidth = "max-w-2xl",
   heightClass = "max-h-[88vh]",
   noPadding = false,
+  fullScreenMobile = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -446,51 +449,81 @@ export function Modal({
   maxWidth?: string;
   heightClass?: string;
   noPadding?: boolean;
+  fullScreenMobile?: boolean;
 }) {
   React.useEffect(() => {
     if (!open) return;
+    openModalCounter += 1;
+    document.documentElement.setAttribute("data-modal-open", "true");
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      openModalCounter = Math.max(0, openModalCounter - 1);
+      if (openModalCounter === 0) {
+        document.documentElement.removeAttribute("data-modal-open");
+        document.body.style.overflow = prevOverflow;
+      }
+    };
   }, [open, onClose]);
 
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
+      className={cn(
+        "fixed inset-0 z-[100] flex items-center justify-center bg-black/80 overscroll-contain",
+        fullScreenMobile ? "p-0 lg:p-4" : "p-2 sm:p-4"
+      )}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className={cn(
-          "w-full rounded-[3px] bg-[#141418] border border-[#292932] shadow-2xl overflow-hidden flex flex-col",
+          "w-full bg-[#141418] border border-[#292932] shadow-2xl overflow-hidden flex flex-col min-h-0 overscroll-contain",
+          fullScreenMobile
+            ? "h-[100dvh] max-w-full rounded-none border-0 lg:border lg:rounded-[3px]"
+            : "rounded-[3px] max-h-[94dvh]",
           maxWidth,
           heightClass
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#292932] bg-[#141418] px-5 py-3.5 shrink-0">
-          <div>
-            <h2 className="font-display text-sm font-bold uppercase tracking-[0.12em] text-[#ECECEF]">
+        <div className="vera-modal-header flex items-center justify-between gap-3 border-b border-[#292932] bg-[#141418] px-3.5 py-2.5 lg:px-5 lg:py-3.5 shrink-0">
+          <div className="min-w-0">
+            <h2 className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.12em] text-[#ECECEF] truncate">
               {title}
             </h2>
             {description && (
-              <p className="text-xs text-[#9A9AA6] mt-0.5">{description}</p>
+              <p className="vera-modal-desc hidden lg:block text-xs text-[#9A9AA6] mt-0.5">
+                {description}
+              </p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[3px] p-1 text-[#9A9AA6] hover:text-[#ECECEF] hover:bg-[#1B1B21] transition-colors"
+            className="shrink-0 rounded-[3px] p-1.5 text-[#9A9AA6] hover:text-[#ECECEF] hover:bg-[#1B1B21] transition-colors touch-manipulation"
             aria-label="Fechar"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
-        <div className={cn("flex-1 min-h-0 overflow-y-auto", !noPadding && "p-5")}>
+        <div
+          className={cn(
+            "flex-1 min-h-0 overscroll-contain",
+            noPadding
+              ? "flex flex-col overflow-hidden"
+              : "overflow-y-auto p-4 sm:p-5"
+          )}
+        >
           {children}
         </div>
       </div>

@@ -747,6 +747,7 @@ export interface Agent {
   stage?: number; // 1..5 for Sobrevivente
   patente: Patente;
   prestigePoints?: number;
+  creditLimit?: CreditLimit;
   transcenderCount?: number;
   permanentSanLoss?: number;
   enabledSources?: ContentSource[];

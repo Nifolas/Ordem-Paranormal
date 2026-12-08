@@ -74,6 +74,12 @@ export function Navbar() {
 
   const isLoginActive = pathname === "/login" || pathname === "/conta";
 
+  // Fecha o menu mobile automaticamente ao navegar para qualquer rota
+  useEffect(() => {
+    setMobileOpen(false);
+    setAccountMenuOpen(false);
+  }, [pathname]);
+
   useEffect(() => {
     if (!accountMenuOpen) return;
 
@@ -127,23 +133,24 @@ export function Navbar() {
   return (
     <>
       <header className="vera-navbar-rim sticky top-0 z-40 border-b border-[#292932] bg-[#0D0D10]/85 backdrop-blur-xl transition-all duration-200">
-        <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-8 h-full">
+        <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-2 px-3 sm:px-6">
+          <div className="flex items-center gap-4 md:gap-8 h-full min-w-0">
             <Link
               href="/"
-              className="flex items-center gap-2.5 group focus:outline-none"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none min-w-0"
             >
               <BrandLogo className="w-7 h-7 shrink-0 transition-opacity group-hover:opacity-90" />
-              <div className="leading-none">
+              <div className="leading-none min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-display text-sm font-bold tracking-[0.22em] text-[#ECECEF]">
+                  <span className="font-display text-sm font-bold tracking-[0.2em] sm:tracking-[0.22em] text-[#ECECEF]">
                     <SigilText text="V.E.R.A." />
                   </span>
-                  <span className="vera-accent-tag rounded-[2px] border border-[#292932] bg-[#141418] px-1 py-0.5 font-mono text-[9px] leading-none font-medium tracking-wider text-[#9A9AA6]">
+                  <span className="hidden xs:inline-block sm:inline-block vera-accent-tag rounded-[2px] border border-[#292932] bg-[#141418] px-1 py-0.5 font-mono text-[9px] leading-none font-medium tracking-wider text-[#9A9AA6]">
                     v1.2
                   </span>
                 </div>
-                <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-[#6E6E7A] mt-0.5">
+                <span className="hidden sm:block font-mono text-[9px] uppercase tracking-[0.14em] text-[#6E6E7A] mt-0.5">
                   Registros Anômalos
                 </span>
               </div>
@@ -183,7 +190,7 @@ export function Navbar() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <ThemeToggle />
 
             {/* Botão Discreto de Ajuda / Guia do Iniciante */}
@@ -191,8 +198,9 @@ export function Navbar() {
               variant="ghost"
               size="sm"
               onClick={() => setGuideOpen(true)}
-              className="text-xs text-[#9A9AA6] hover:text-[#ECECEF]"
+              className="px-2 sm:px-3 text-xs text-[#9A9AA6] hover:text-[#ECECEF]"
               title="Abrir Guia do Iniciante & Glossário de Ordem Paranormal"
+              aria-label="Ajuda"
             >
               <HelpCircle className="h-4 w-4" strokeWidth={1.5} />
               <span className="hidden sm:inline">Ajuda</span>
@@ -296,41 +304,48 @@ export function Navbar() {
         </div>
 
         {mobileOpen && (
-          <div className="md:hidden border-t border-[#292932] bg-[#141418] px-4 py-2 space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = isNavItemActive(item.matches);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-xs font-medium",
-                    active
-                      ? "bg-[#1B1B21] text-[#ECECEF] border border-[#292932]"
-                      : "text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
-                  )}
-                >
-                  <Icon className="h-4 w-4" strokeWidth={1.5} />
-                  {item.label}
-                </Link>
-              );
-            })}
-            <Link
-              href={user ? "/conta" : "/login"}
+          <>
+            <div
+              className="md:hidden fixed inset-0 top-14 z-30 bg-black/55"
               onClick={() => setMobileOpen(false)}
-              className={cn(
-                "flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-xs font-medium",
-                isLoginActive
-                  ? "bg-[#1B1B21] text-[#ECECEF] border border-[#292932]"
-                  : "text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
-              )}
-            >
-              <User className="h-4 w-4" strokeWidth={1.5} />
-              {user ? `Minha Conta (${username})` : "Login"}
-            </Link>
-          </div>
+              aria-hidden="true"
+            />
+            <div className="md:hidden absolute inset-x-0 top-full z-40 border-b border-[#292932] bg-[#141418] px-4 py-2.5 space-y-1 shadow-2xl">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isNavItemActive(item.matches);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-[3px] px-3 py-2.5 text-xs font-medium",
+                      active
+                        ? "bg-[#1B1B21] text-[#ECECEF] border border-[#292932]"
+                        : "text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={1.5} />
+                    {item.label}
+                  </Link>
+                );
+              })}
+              <Link
+                href={user ? "/conta" : "/login"}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-[3px] px-3 py-2.5 text-xs font-medium",
+                  isLoginActive
+                    ? "bg-[#1B1B21] text-[#ECECEF] border border-[#292932]"
+                    : "text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
+                )}
+              >
+                <User className="h-4 w-4" strokeWidth={1.5} />
+                {user ? `Minha Conta (${username})` : "Login"}
+              </Link>
+            </div>
+          </>
         )}
       </header>
 

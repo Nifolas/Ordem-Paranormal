@@ -4,16 +4,19 @@ import React, { useRef, useState } from "react";
 import {
   Backpack,
   BookOpen,
+  Check,
   Compass,
   Download,
   Flame,
   FlaskConical,
+  Pencil,
   Plus,
   Skull,
   Sparkles,
   Swords,
   Trash2,
   Upload,
+  X,
   Zap,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
@@ -21,11 +24,17 @@ import { SKILLS_LIST } from "@/data/skills";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import type {
   AgentClassId,
+  AgentRitual,
+  InventoryItem,
   ItemCategory,
   ItemCategoryType,
+  OriginDefinition,
   ParanormalElement,
   PowerCategory,
+  PowerDefinition,
   SkillKey,
+  Threat,
+  TrailDefinition,
 } from "@/types/ordem";
 import { ITEM_CATEGORY_META } from "@/data/equipment";
 import { SigilText } from "@/components/ui/SigilText";
@@ -60,29 +69,42 @@ export default function HomebrewPage() {
     homebrew,
     threats,
     addHomebrewWeapon,
+    updateHomebrewWeapon,
     deleteHomebrewWeapon,
     addHomebrewItem,
+    updateHomebrewItem,
     deleteHomebrewItem,
     addHomebrewRitual,
+    updateHomebrewRitual,
     deleteHomebrewRitual,
     addHomebrewOrigin,
+    updateHomebrewOrigin,
     deleteHomebrewOrigin,
     addHomebrewTrail,
+    updateHomebrewTrail,
     deleteHomebrewTrail,
     addHomebrewPower,
+    updateHomebrewPower,
     deleteHomebrewPower,
     importHomebrewPackage,
     addThreat,
+    updateThreat,
     deleteThreat,
   } = useAppStore();
 
   const importRef = useRef<HTMLInputElement>(null);
+  const formTopRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<HomebrewTab>("rituais");
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const notify = (msg: string) => {
     setSavedMsg(msg);
     window.setTimeout(() => setSavedMsg(null), 3500);
+  };
+
+  const scrollToForm = () => {
+    formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   // Trail state
@@ -158,6 +180,198 @@ export default function HomebrewPage() {
   const homebrewThreats = threats.filter((t) => t.isHomebrew);
   const homebrewTrails = homebrew.trails ?? [];
   const homebrewPowers = homebrew.powers ?? [];
+
+  const resetRitualForm = () => {
+    setEditingId(null);
+    setRName("");
+    setRElement("Energia");
+    setRCircle(1);
+    setRPe(1);
+    setRExec("Padrão");
+    setRRange("Curto");
+    setRTarget("1 ser");
+    setRDuration("Instantânea");
+    setRResist("Fortitude parcial");
+    setRDesc("");
+    setRDiscente("");
+    setRVerdadeira("");
+    setRNormalDmg("");
+    setRNormalDmgType("");
+    setRDiscenteDmg("");
+    setRDiscenteDmgType("");
+    setRVerdadeiroDmg("");
+    setRVerdadeiroDmgType("");
+    setRHalfOnResist(false);
+  };
+
+  const startEditRitual = (r: AgentRitual) => {
+    setEditingId(r.id);
+    setRName(r.name);
+    setRElement(r.element);
+    setRCircle(r.circle);
+    setRPe(r.peCost ?? 1);
+    setRExec(r.execution);
+    setRRange(r.range);
+    setRTarget(r.target);
+    setRDuration(r.duration);
+    setRResist(r.resistance);
+    setRDesc(r.description);
+    setRDiscente(r.discente ?? "");
+    setRVerdadeira(r.verdadeira ?? "");
+    setRNormalDmg(r.damageByVersion?.normal?.damage ?? "");
+    setRNormalDmgType(r.damageByVersion?.normal?.damageType ?? "");
+    setRDiscenteDmg(r.damageByVersion?.discente?.damage ?? "");
+    setRDiscenteDmgType(r.damageByVersion?.discente?.damageType ?? "");
+    setRVerdadeiroDmg(r.damageByVersion?.verdadeiro?.damage ?? "");
+    setRVerdadeiroDmgType(r.damageByVersion?.verdadeiro?.damageType ?? "");
+    setRHalfOnResist(
+      Boolean(
+        r.damageByVersion?.normal?.halfOnResist ??
+          r.damageByVersion?.discente?.halfOnResist ??
+          r.damageByVersion?.verdadeiro?.halfOnResist
+      )
+    );
+    scrollToForm();
+  };
+
+  const resetWeaponForm = () => {
+    setEditingId(null);
+    setWName("");
+    setWDamage("2d8");
+    setWType("Corte");
+    setWCat(1);
+    setWSpaces(1);
+    setWDesc("");
+  };
+
+  const startEditWeapon = (w: InventoryItem) => {
+    setEditingId(w.id);
+    setWName(w.name);
+    setWDamage(w.damageFormula ?? "2d8");
+    setWType(w.damageType ?? "Corte");
+    setWCat(w.category);
+    setWSpaces(w.spaces);
+    setWDesc(w.description);
+    scrollToForm();
+  };
+
+  const resetItemForm = () => {
+    setEditingId(null);
+    setIName("");
+    setIType("operacional");
+    setICat(1);
+    setISpaces(1);
+    setIDef(0);
+    setICarry(0);
+    setIDesc("");
+  };
+
+  const startEditItem = (item: InventoryItem) => {
+    setEditingId(item.id);
+    setIName(item.name);
+    setIType(
+      ITEM_CATEGORY_META.some((c) => c.key === item.type && c.key !== "arma")
+        ? (item.type as ItemCategoryType)
+        : "operacional"
+    );
+    setICat(item.category);
+    setISpaces(item.spaces);
+    setIDef(item.defenseBonus ?? 0);
+    setICarry(item.carryBonus ?? 0);
+    setIDesc(item.description);
+    scrollToForm();
+  };
+
+  const resetPowerForm = () => {
+    setEditingId(null);
+    setPName("");
+    setPCat("paranormal");
+    setPClass("");
+    setPElement("Sangue");
+    setPPe(0);
+    setPDesc("");
+    setPAffinity("");
+  };
+
+  const startEditPower = (pw: PowerDefinition) => {
+    setEditingId(pw.id);
+    setPName(pw.name);
+    setPCat(pw.category);
+    setPClass(pw.classId ?? "");
+    setPElement(pw.element ?? "Sangue");
+    setPPe(pw.peCost);
+    setPDesc(pw.description);
+    setPAffinity(pw.affinityDescription ?? "");
+    scrollToForm();
+  };
+
+  const resetTrailForm = () => {
+    setEditingId(null);
+    setTrName("");
+    setTrClass("combatente");
+    setTrDesc("");
+    setTrAbName("");
+    setTrAbDesc("");
+  };
+
+  const startEditTrail = (tr: TrailDefinition) => {
+    setEditingId(tr.id);
+    setTrName(tr.name);
+    setTrClass(tr.classId);
+    setTrDesc(tr.description);
+    const firstAb = tr.abilitiesByNex?.[0];
+    setTrAbName(firstAb?.name ?? "");
+    setTrAbDesc(firstAb?.description ?? "");
+    scrollToForm();
+  };
+
+  const resetOriginForm = () => {
+    setEditingId(null);
+    setOName("");
+    setOSkill1("investigacao");
+    setOSkill2("ocultismo");
+    setOPowerName("");
+    setOPowerDesc("");
+    setODesc("");
+  };
+
+  const startEditOrigin = (o: OriginDefinition) => {
+    setEditingId(o.id);
+    setOName(o.name);
+    setOSkill1(o.trainedSkills[0] ?? "investigacao");
+    setOSkill2(o.trainedSkills[1] ?? o.trainedSkills[0] ?? "ocultismo");
+    setOPowerName(o.powerName);
+    setOPowerDesc(o.powerDescription);
+    setODesc(o.description);
+    scrollToForm();
+  };
+
+  const resetThreatForm = () => {
+    setEditingId(null);
+    setTName("");
+    setTElement("Sangue");
+    setTVd(40);
+    setTPv(75);
+    setTDef(19);
+    setTDesc("");
+  };
+
+  const startEditThreat = (t: Threat) => {
+    setEditingId(t.id);
+    setTName(t.name);
+    setTElement(t.element);
+    setTVd(t.vd);
+    setTPv(t.pv);
+    setTDef(t.defense);
+    setTDesc(t.description);
+    scrollToForm();
+  };
+
+  const handleTabChange = (nextTab: HomebrewTab) => {
+    if (nextTab === tab) return;
+    setEditingId(null);
+    setTab(nextTab);
+  };
 
   const handleExportHomebrew = () => {
     const payload = {
@@ -244,14 +458,17 @@ export default function HomebrewPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1.5 border-b border-[#22222A] pb-3">
+      <div
+        ref={formTopRef}
+        className="flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto vera-no-scrollbar border-b border-[#22222A] pb-3"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => handleTabChange(t.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors",
+              "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors touch-manipulation",
               tab === t.id
                 ? "border-[#F4F4F5] bg-[#16161C] text-[#F4F4F5]"
                 : "border-[#22222A] bg-[#101014] text-[#8E8E9E] hover:text-[#D4D4D8]"
@@ -270,9 +487,20 @@ export default function HomebrewPage() {
       {tab === "rituais" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="p-5">
-            <h2 className="text-sm font-semibold text-zinc-100 mb-4">
-              Criar Ritual Homebrew
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId ? "Editar Ritual Homebrew" : "Criar Ritual Homebrew"}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetRitualForm}
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2 py-1 text-[11px] text-[#9A9AA6] hover:text-[#ECECEF]"
+                >
+                  <X className="h-3 w-3" /> Cancelar
+                </button>
+              )}
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -308,8 +536,8 @@ export default function HomebrewPage() {
                   Boolean(dmgByVersion.discente) ||
                   Boolean(dmgByVersion.verdadeiro);
 
-                addHomebrewRitual({
-                  id: generateId("hb-rit"),
+                const payload: AgentRitual = {
+                  id: editingId ?? generateId("hb-rit"),
                   name: rName.trim(),
                   element: rElement,
                   circle: rCircle,
@@ -326,19 +554,17 @@ export default function HomebrewPage() {
                   verdadeiraCost: rVerdadeira.trim() ? rPe + 5 : undefined,
                   damageByVersion: hasDmg ? dmgByVersion : undefined,
                   source: "homebrew",
-                });
-                setRName("");
-                setRDesc("");
-                setRDiscente("");
-                setRVerdadeira("");
-                setRNormalDmg("");
-                setRNormalDmgType("");
-                setRDiscenteDmg("");
-                setRDiscenteDmgType("");
-                setRVerdadeiroDmg("");
-                setRVerdadeiroDmgType("");
-                setRHalfOnResist(false);
-                notify("Ritual Homebrew salvo e integrado à Ficha!");
+                };
+
+                if (editingId) {
+                  updateHomebrewRitual(payload);
+                  resetRitualForm();
+                  notify("Alterações salvas");
+                } else {
+                  addHomebrewRitual(payload);
+                  resetRitualForm();
+                  notify("Ritual Homebrew salvo e integrado à Ficha!");
+                }
               }}
               className="space-y-3"
             >
@@ -479,7 +705,15 @@ export default function HomebrewPage() {
                 </div>
               </div>
               <Button type="submit" variant="primary" className="w-full">
-                <Plus className="h-4 w-4" /> Salvar Ritual Homebrew
+                {editingId ? (
+                  <>
+                    <Check className="h-4 w-4" /> Salvar Alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" /> Salvar Ritual Homebrew
+                  </>
+                )}
               </Button>
             </form>
           </Card>
@@ -495,10 +729,18 @@ export default function HomebrewPage() {
             ) : (
               homebrew.rituals.map((r) => {
                 const st = ELEMENT_STYLES[r.element];
+                const isEditing = editingId === r.id;
                 return (
-                  <Card key={r.id} className={cn("p-4 space-y-1.5", st.border)}>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                  <Card
+                    key={r.id}
+                    className={cn(
+                      "p-4 space-y-1.5",
+                      st.border,
+                      isEditing && "ring-1 ring-[#ECECEF]"
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap min-w-0">
                         <span className="font-semibold text-sm text-zinc-100">
                           {r.name}
                         </span>
@@ -509,13 +751,29 @@ export default function HomebrewPage() {
                           {r.circle}ºC • {r.peCost} PE
                         </Badge>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => deleteHomebrewRitual(r.id)}
-                        className="text-zinc-500 hover:text-red-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditRitual(r)}
+                          title="Editar ritual"
+                          aria-label={`Editar ritual ${r.name}`}
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                        >
+                          <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingId === r.id) resetRitualForm();
+                            deleteHomebrewRitual(r.id);
+                          }}
+                          title="Excluir ritual"
+                          aria-label={`Excluir ritual ${r.name}`}
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-500 hover:bg-[#1B1B21] hover:text-red-400 transition-colors"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </button>
+                      </div>
                     </div>
                     <p className="text-xs text-zinc-400">{r.description}</p>
                   </Card>
@@ -530,29 +788,50 @@ export default function HomebrewPage() {
       {tab === "armas" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="p-5">
-            <h2 className="text-sm font-semibold text-zinc-100 mb-4">
-              Criar Arma Homebrew
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId ? "Editar Arma Homebrew" : "Criar Arma Homebrew"}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetWeaponForm}
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2 py-1 text-[11px] text-[#9A9AA6] hover:text-[#ECECEF]"
+                >
+                  <X className="h-3 w-3" /> Cancelar
+                </button>
+              )}
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!wName.trim()) return;
-                addHomebrewWeapon({
-                  id: generateId("hb-wpn"),
+                const existing = editingId
+                  ? homebrew.weapons.find((w) => w.id === editingId)
+                  : undefined;
+                const payload: InventoryItem = {
+                  ...(existing ?? {}),
+                  id: editingId ?? generateId("hb-wpn"),
                   name: wName.trim(),
                   type: "arma",
                   category: wCat,
                   spaces: wSpaces,
-                  quantity: 1,
-                  equipped: false,
+                  quantity: existing?.quantity ?? 1,
+                  equipped: existing?.equipped ?? false,
                   damageFormula: wDamage,
                   damageType: wType,
                   description: wDesc.trim() || `Dano ${wDamage} (${wType})`,
                   source: "homebrew",
-                });
-                setWName("");
-                setWDesc("");
-                notify("Arma Homebrew adicionada ao catálogo de Inventário!");
+                };
+                if (editingId) {
+                  updateHomebrewWeapon(payload);
+                  resetWeaponForm();
+                  notify("Alterações salvas");
+                } else {
+                  addHomebrewWeapon(payload);
+                  resetWeaponForm();
+                  notify("Arma Homebrew adicionada ao catálogo de Inventário!");
+                }
               }}
               className="space-y-3"
             >
@@ -603,7 +882,15 @@ export default function HomebrewPage() {
                 onChange={(e) => setWDesc(e.target.value)}
               />
               <Button type="submit" variant="primary" className="w-full">
-                <Plus className="h-4 w-4" /> Salvar Arma Homebrew
+                {editingId ? (
+                  <>
+                    <Check className="h-4 w-4" /> Salvar Alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" /> Salvar Arma Homebrew
+                  </>
+                )}
               </Button>
             </form>
           </Card>
@@ -618,21 +905,43 @@ export default function HomebrewPage() {
               </Card>
             ) : (
               homebrew.weapons.map((w) => (
-                <Card key={w.id} className="p-4 flex items-start justify-between gap-2">
-                  <div>
+                <Card
+                  key={w.id}
+                  className={cn(
+                    "p-4 flex items-start justify-between gap-2",
+                    editingId === w.id && "ring-1 ring-[#ECECEF]"
+                  )}
+                >
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-zinc-100">{w.name}</p>
                     <p className="font-mono text-xs text-purple-300 mt-0.5">
                       {w.damageFormula} ({w.damageType}) • Cat {w.category} • {w.spaces} esp.
                     </p>
                     <p className="text-xs text-zinc-400 mt-1">{w.description}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteHomebrewWeapon(w.id)}
-                    className="text-zinc-500 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditWeapon(w)}
+                      title="Editar arma"
+                      aria-label={`Editar arma ${w.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingId === w.id) resetWeaponForm();
+                        deleteHomebrewWeapon(w.id);
+                      }}
+                      title="Excluir arma"
+                      aria-label={`Excluir arma ${w.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-500 hover:bg-[#1B1B21] hover:text-red-400 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
                 </Card>
               ))
             )}
@@ -644,29 +953,52 @@ export default function HomebrewPage() {
       {tab === "itens" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="p-5">
-            <h2 className="text-sm font-semibold text-zinc-100 mb-4">
-              Criar Item / Equipamento Homebrew
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId
+                  ? "Editar Item / Equipamento Homebrew"
+                  : "Criar Item / Equipamento Homebrew"}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetItemForm}
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2 py-1 text-[11px] text-[#9A9AA6] hover:text-[#ECECEF]"
+                >
+                  <X className="h-3 w-3" /> Cancelar
+                </button>
+              )}
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!iName.trim()) return;
-                addHomebrewItem({
-                  id: generateId("hb-item"),
+                const existing = editingId
+                  ? homebrew.items.find((it) => it.id === editingId)
+                  : undefined;
+                const payload: InventoryItem = {
+                  ...(existing ?? {}),
+                  id: editingId ?? generateId("hb-item"),
                   name: iName.trim(),
                   type: iType,
                   category: iCat,
                   spaces: iSpaces,
-                  quantity: 1,
-                  equipped: false,
+                  quantity: existing?.quantity ?? 1,
+                  equipped: existing?.equipped ?? false,
                   defenseBonus: iDef || undefined,
                   carryBonus: iCarry || undefined,
                   description: iDesc.trim(),
                   source: "homebrew",
-                });
-                setIName("");
-                setIDesc("");
-                notify("Item Homebrew salvo!");
+                };
+                if (editingId) {
+                  updateHomebrewItem(payload);
+                  resetItemForm();
+                  notify("Alterações salvas");
+                } else {
+                  addHomebrewItem(payload);
+                  resetItemForm();
+                  notify("Item Homebrew salvo!");
+                }
               }}
               className="space-y-3"
             >
@@ -732,7 +1064,15 @@ export default function HomebrewPage() {
                 onChange={(e) => setIDesc(e.target.value)}
               />
               <Button type="submit" variant="primary" className="w-full">
-                <Plus className="h-4 w-4" /> Salvar Item Homebrew
+                {editingId ? (
+                  <>
+                    <Check className="h-4 w-4" /> Salvar Alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" /> Salvar Item Homebrew
+                  </>
+                )}
               </Button>
             </form>
           </Card>
@@ -747,21 +1087,43 @@ export default function HomebrewPage() {
               </Card>
             ) : (
               homebrew.items.map((item) => (
-                <Card key={item.id} className="p-4 flex items-start justify-between gap-2">
-                  <div>
+                <Card
+                  key={item.id}
+                  className={cn(
+                    "p-4 flex items-start justify-between gap-2",
+                    editingId === item.id && "ring-1 ring-[#ECECEF]"
+                  )}
+                >
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-zinc-100">{item.name}</p>
                     <p className="font-mono text-xs text-zinc-400">
                       Cat {item.category} • {item.spaces} esp.
                     </p>
                     <p className="text-xs text-zinc-400 mt-1">{item.description}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteHomebrewItem(item.id)}
-                    className="text-zinc-500 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditItem(item)}
+                      title="Editar item"
+                      aria-label={`Editar item ${item.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingId === item.id) resetItemForm();
+                        deleteHomebrewItem(item.id);
+                      }}
+                      title="Excluir item"
+                      aria-label={`Excluir item ${item.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-500 hover:bg-[#1B1B21] hover:text-red-400 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
                 </Card>
               ))
             )}
@@ -773,15 +1135,28 @@ export default function HomebrewPage() {
       {tab === "poderes" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="p-5">
-            <h2 className="text-sm font-semibold text-zinc-100 mb-4">
-              Criar Poder Homebrew (Classe / Geral / Paranormal)
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId
+                  ? "Editar Poder Homebrew"
+                  : "Criar Poder Homebrew (Classe / Geral / Paranormal)"}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetPowerForm}
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2 py-1 text-[11px] text-[#9A9AA6] hover:text-[#ECECEF]"
+                >
+                  <X className="h-3 w-3" /> Cancelar
+                </button>
+              )}
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!pName.trim()) return;
-                addHomebrewPower({
-                  id: generateId("hb-pow"),
+                const payload: PowerDefinition = {
+                  id: editingId ?? generateId("hb-pow"),
                   name: pName.trim(),
                   category: pCat,
                   classId: pCat === "classe" ? (pClass || "combatente") : undefined,
@@ -790,11 +1165,16 @@ export default function HomebrewPage() {
                   description: pDesc.trim(),
                   affinityDescription: pAffinity.trim() || undefined,
                   source: "homebrew",
-                });
-                setPName("");
-                setPDesc("");
-                setPAffinity("");
-                notify("Poder Homebrew salvo e integrado à Ficha e ao Wizard!");
+                };
+                if (editingId) {
+                  updateHomebrewPower(payload);
+                  resetPowerForm();
+                  notify("Alterações salvas");
+                } else {
+                  addHomebrewPower(payload);
+                  resetPowerForm();
+                  notify("Poder Homebrew salvo e integrado à Ficha e ao Wizard!");
+                }
               }}
               className="space-y-3"
             >
@@ -804,7 +1184,7 @@ export default function HomebrewPage() {
                 value={pName}
                 onChange={(e) => setPName(e.target.value)}
               />
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <Select
                   value={pCat}
                   onChange={(e) => setPCat(e.target.value as PowerCategory)}
@@ -867,7 +1247,15 @@ export default function HomebrewPage() {
                 />
               )}
               <Button type="submit" variant="primary" className="w-full">
-                <Plus className="h-4 w-4" /> Salvar Poder Homebrew
+                {editingId ? (
+                  <>
+                    <Check className="h-4 w-4" /> Salvar Alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" /> Salvar Poder Homebrew
+                  </>
+                )}
               </Button>
             </form>
           </Card>
@@ -882,8 +1270,14 @@ export default function HomebrewPage() {
               </Card>
             ) : (
               homebrewPowers.map((pw) => (
-                <Card key={pw.id} className="p-4 flex items-start justify-between gap-2">
-                  <div>
+                <Card
+                  key={pw.id}
+                  className={cn(
+                    "p-4 flex items-start justify-between gap-2",
+                    editingId === pw.id && "ring-1 ring-[#ECECEF]"
+                  )}
+                >
+                  <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="text-sm font-semibold text-zinc-100">{pw.name}</p>
                       <Badge variant="outline" className="text-[10px] uppercase">
@@ -897,13 +1291,29 @@ export default function HomebrewPage() {
                     </div>
                     <p className="text-xs text-zinc-400 mt-1">{pw.description}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteHomebrewPower(pw.id)}
-                    className="text-zinc-500 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditPower(pw)}
+                      title="Editar poder"
+                      aria-label={`Editar poder ${pw.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingId === pw.id) resetPowerForm();
+                        deleteHomebrewPower(pw.id);
+                      }}
+                      title="Excluir poder"
+                      aria-label={`Excluir poder ${pw.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-500 hover:bg-[#1B1B21] hover:text-red-400 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
                 </Card>
               ))
             )}
@@ -915,15 +1325,30 @@ export default function HomebrewPage() {
       {tab === "trilhas" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="p-5">
-            <h2 className="text-sm font-semibold text-zinc-100 mb-4">
-              Criar Trilha Homebrew
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId ? "Editar Trilha Homebrew" : "Criar Trilha Homebrew"}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetTrailForm}
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2 py-1 text-[11px] text-[#9A9AA6] hover:text-[#ECECEF]"
+                >
+                  <X className="h-3 w-3" /> Cancelar
+                </button>
+              )}
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!trName.trim()) return;
-                addHomebrewTrail({
-                  id: generateId("hb-trail"),
+                const existing = editingId
+                  ? homebrewTrails.find((t) => t.id === editingId)
+                  : undefined;
+                const restAbilities = existing?.abilitiesByNex?.slice(1) ?? [];
+                const payload: TrailDefinition = {
+                  id: editingId ?? generateId("hb-trail"),
                   classId: trClass,
                   name: trName.trim(),
                   source: "homebrew",
@@ -932,16 +1357,21 @@ export default function HomebrewPage() {
                     {
                       nex: trClass === "sobrevivente" ? 2 : 10,
                       name: trAbName.trim() || "Habilidade Inicial",
-                      peCost: 0,
+                      peCost: existing?.abilitiesByNex?.[0]?.peCost ?? 0,
                       description: trAbDesc.trim() || trDesc.trim(),
                     },
+                    ...restAbilities,
                   ],
-                });
-                setTrName("");
-                setTrDesc("");
-                setTrAbName("");
-                setTrAbDesc("");
-                notify("Trilha Homebrew salva e disponível no Wizard e na Ficha!");
+                };
+                if (editingId) {
+                  updateHomebrewTrail(payload);
+                  resetTrailForm();
+                  notify("Alterações salvas");
+                } else {
+                  addHomebrewTrail(payload);
+                  resetTrailForm();
+                  notify("Trilha Homebrew salva e disponível no Wizard e na Ficha!");
+                }
               }}
               className="space-y-3"
             >
@@ -980,7 +1410,15 @@ export default function HomebrewPage() {
                 onChange={(e) => setTrAbDesc(e.target.value)}
               />
               <Button type="submit" variant="primary" className="w-full">
-                <Plus className="h-4 w-4" /> Salvar Trilha Homebrew
+                {editingId ? (
+                  <>
+                    <Check className="h-4 w-4" /> Salvar Alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" /> Salvar Trilha Homebrew
+                  </>
+                )}
               </Button>
             </form>
           </Card>
@@ -995,9 +1433,15 @@ export default function HomebrewPage() {
               </Card>
             ) : (
               homebrewTrails.map((tr) => (
-                <Card key={tr.id} className="p-4 flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
+                <Card
+                  key={tr.id}
+                  className={cn(
+                    "p-4 flex items-start justify-between gap-2",
+                    editingId === tr.id && "ring-1 ring-[#ECECEF]"
+                  )}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-zinc-100">{tr.name}</p>
                       <Badge variant="outline" className="text-[10px] capitalize">
                         {tr.classId}
@@ -1005,13 +1449,29 @@ export default function HomebrewPage() {
                     </div>
                     <p className="text-xs text-zinc-400 mt-1">{tr.description}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteHomebrewTrail(tr.id)}
-                    className="text-zinc-500 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditTrail(tr)}
+                      title="Editar trilha"
+                      aria-label={`Editar trilha ${tr.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingId === tr.id) resetTrailForm();
+                        deleteHomebrewTrail(tr.id);
+                      }}
+                      title="Excluir trilha"
+                      aria-label={`Excluir trilha ${tr.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-500 hover:bg-[#1B1B21] hover:text-red-400 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
                 </Card>
               ))
             )}
@@ -1023,15 +1483,26 @@ export default function HomebrewPage() {
       {tab === "origens" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="p-5">
-            <h2 className="text-sm font-semibold text-zinc-100 mb-4">
-              Criar Origem Homebrew
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId ? "Editar Origem Homebrew" : "Criar Origem Homebrew"}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetOriginForm}
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2 py-1 text-[11px] text-[#9A9AA6] hover:text-[#ECECEF]"
+                >
+                  <X className="h-3 w-3" /> Cancelar
+                </button>
+              )}
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!oName.trim() || !oPowerName.trim()) return;
-                addHomebrewOrigin({
-                  id: generateId("hb-orig"),
+                const payload: OriginDefinition = {
+                  id: editingId ?? generateId("hb-orig"),
                   name: oName.trim(),
                   source: "homebrew",
                   description: oDesc.trim(),
@@ -1040,12 +1511,16 @@ export default function HomebrewPage() {
                   powerName: oPowerName.trim(),
                   powerDescription: oPowerDesc.trim(),
                   isHomebrew: true,
-                });
-                setOName("");
-                setODesc("");
-                setOPowerName("");
-                setOPowerDesc("");
-                notify("Origem Homebrew salva e disponível no Wizard de Criação!");
+                };
+                if (editingId) {
+                  updateHomebrewOrigin(payload);
+                  resetOriginForm();
+                  notify("Alterações salvas");
+                } else {
+                  addHomebrewOrigin(payload);
+                  resetOriginForm();
+                  notify("Origem Homebrew salva e disponível no Wizard de Criação!");
+                }
               }}
               className="space-y-3"
             >
@@ -1096,7 +1571,15 @@ export default function HomebrewPage() {
                 onChange={(e) => setODesc(e.target.value)}
               />
               <Button type="submit" variant="primary" className="w-full">
-                <Plus className="h-4 w-4" /> Salvar Origem Homebrew
+                {editingId ? (
+                  <>
+                    <Check className="h-4 w-4" /> Salvar Alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" /> Salvar Origem Homebrew
+                  </>
+                )}
               </Button>
             </form>
           </Card>
@@ -1111,21 +1594,43 @@ export default function HomebrewPage() {
               </Card>
             ) : (
               homebrew.origins.map((o) => (
-                <Card key={o.id} className="p-4 flex items-start justify-between gap-2">
-                  <div>
+                <Card
+                  key={o.id}
+                  className={cn(
+                    "p-4 flex items-start justify-between gap-2",
+                    editingId === o.id && "ring-1 ring-[#ECECEF]"
+                  )}
+                >
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-zinc-100">{o.name}</p>
                     <p className="text-xs text-purple-300 mt-0.5">
                       Poder: {o.powerName}
                     </p>
                     <p className="text-xs text-zinc-400 mt-1">{o.powerDescription}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteHomebrewOrigin(o.id)}
-                    className="text-zinc-500 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditOrigin(o)}
+                      title="Editar origem"
+                      aria-label={`Editar origem ${o.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingId === o.id) resetOriginForm();
+                        deleteHomebrewOrigin(o.id);
+                      }}
+                      title="Excluir origem"
+                      aria-label={`Excluir origem ${o.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-500 hover:bg-[#1B1B21] hover:text-red-400 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
                 </Card>
               ))
             )}
@@ -1137,47 +1642,75 @@ export default function HomebrewPage() {
       {tab === "ameacas" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="p-5">
-            <h2 className="text-sm font-semibold text-zinc-100 mb-4">
-              Criar Ameaça Homebrew Rápida
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {editingId
+                  ? "Editar Ameaça Homebrew"
+                  : "Criar Ameaça Homebrew Rápida"}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetThreatForm}
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2 py-1 text-[11px] text-[#9A9AA6] hover:text-[#ECECEF]"
+                >
+                  <X className="h-3 w-3" /> Cancelar
+                </button>
+              )}
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!tName.trim()) return;
-                addThreat({
-                  id: generateId("hb-threat"),
-                  name: tName.trim(),
-                  vd: tVd,
-                  element: tElement,
-                  size: "Médio",
-                  type: "Criatura",
-                  pv: tPv,
-                  defense: tDef,
-                  displacement: "9m / 6q",
-                  disturbingPresence: { dt: 16, damage: "2d6 mental" },
-                  attributes: { AGI: 2, FOR: 3, INT: 1, PRE: 2, VIG: 3 },
-                  saves: { fortitude: 5, reflexos: 5, vontade: 5 },
-                  skills: [{ name: "Iniciativa", dice: 2, bonus: 5 }],
-                  resistances: `${tElement} 10`,
-                  attacks: [
-                    {
-                      id: generateId("tatk"),
-                      name: "Ataque Paranormal",
-                      diceCount: 3,
-                      testBonus: 10,
-                      damageFormula: "2d8+5",
-                      damageType: tElement,
-                      threatRange: 20,
-                      critMultiplier: 2,
-                    },
-                  ],
-                  abilities: [],
-                  description: tDesc.trim(),
-                  isHomebrew: true,
-                });
-                setTName("");
-                setTDesc("");
-                notify("Ameaça Homebrew adicionada ao Bestiário!");
+                if (editingId) {
+                  updateThreat(editingId, (prev) => ({
+                    ...prev,
+                    name: tName.trim(),
+                    vd: tVd,
+                    element: tElement,
+                    pv: tPv,
+                    defense: tDef,
+                    resistances: `${tElement} 10`,
+                    description: tDesc.trim(),
+                    isHomebrew: true,
+                  }));
+                  resetThreatForm();
+                  notify("Alterações salvas");
+                } else {
+                  addThreat({
+                    id: generateId("hb-threat"),
+                    name: tName.trim(),
+                    vd: tVd,
+                    element: tElement,
+                    size: "Médio",
+                    type: "Criatura",
+                    pv: tPv,
+                    defense: tDef,
+                    displacement: "9m / 6q",
+                    disturbingPresence: { dt: 16, damage: "2d6 mental" },
+                    attributes: { AGI: 2, FOR: 3, INT: 1, PRE: 2, VIG: 3 },
+                    saves: { fortitude: 5, reflexos: 5, vontade: 5 },
+                    skills: [{ name: "Iniciativa", dice: 2, bonus: 5 }],
+                    resistances: `${tElement} 10`,
+                    attacks: [
+                      {
+                        id: generateId("tatk"),
+                        name: "Ataque Paranormal",
+                        diceCount: 3,
+                        testBonus: 10,
+                        damageFormula: "2d8+5",
+                        damageType: tElement,
+                        threatRange: 20,
+                        critMultiplier: 2,
+                      },
+                    ],
+                    abilities: [],
+                    description: tDesc.trim(),
+                    isHomebrew: true,
+                  });
+                  resetThreatForm();
+                  notify("Ameaça Homebrew adicionada ao Bestiário!");
+                }
               }}
               className="space-y-3"
             >
@@ -1229,7 +1762,15 @@ export default function HomebrewPage() {
                 onChange={(e) => setTDesc(e.target.value)}
               />
               <Button type="submit" variant="primary" className="w-full">
-                <Plus className="h-4 w-4" /> Salvar Ameaça no Bestiário
+                {editingId ? (
+                  <>
+                    <Check className="h-4 w-4" /> Salvar Alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" /> Salvar Ameaça no Bestiário
+                  </>
+                )}
               </Button>
             </form>
           </Card>
@@ -1244,8 +1785,14 @@ export default function HomebrewPage() {
               </Card>
             ) : (
               homebrewThreats.map((t) => (
-                <Card key={t.id} className="p-4 flex items-start justify-between gap-2">
-                  <div>
+                <Card
+                  key={t.id}
+                  className={cn(
+                    "p-4 flex items-start justify-between gap-2",
+                    editingId === t.id && "ring-1 ring-[#ECECEF]"
+                  )}
+                >
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-zinc-100">
                       {t.name}{" "}
                       <span className="font-mono text-xs text-zinc-400">
@@ -1254,13 +1801,29 @@ export default function HomebrewPage() {
                     </p>
                     <p className="text-xs text-zinc-400 mt-1">{t.description}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteThreat(t.id)}
-                    className="text-zinc-500 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditThreat(t)}
+                      title="Editar ameaça"
+                      aria-label={`Editar ameaça ${t.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingId === t.id) resetThreatForm();
+                        deleteThreat(t.id);
+                      }}
+                      title="Excluir ameaça"
+                      aria-label={`Excluir ameaça ${t.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-500 hover:bg-[#1B1B21] hover:text-red-400 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
                 </Card>
               ))
             )}

@@ -683,26 +683,27 @@ export function AlliesTab({
         onClose={() => setAddModalOpen(false)}
         title="Adicionar Aliado ou Pet"
         description="Selecione um modelo oficial de aliado/companheiro ou configure um personagem customizado."
-        maxWidth="max-w-5xl w-[95vw]"
-        heightClass="h-[88vh]"
+        maxWidth="lg:max-w-5xl lg:w-[95vw]"
+        heightClass="lg:h-[88vh]"
+        fullScreenMobile
         noPadding
       >
         <form
           onSubmit={handleAddAlly}
-          className="flex h-full min-h-0 flex-col bg-[#141824] overflow-x-hidden"
+          className="flex flex-1 h-full min-h-0 flex-col bg-[#141824] overflow-hidden"
         >
           {/* Sticky Top Filter & Action Bar */}
-          <div className="shrink-0 border-b border-slate-700/60 bg-[#141824]/95 px-5 py-3.5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="vera-modal-filters shrink-0 border-b border-slate-700/60 bg-[#141824]/95 px-3 py-2 lg:px-5 lg:py-3.5 space-y-2 lg:space-y-3">
+            <div className="flex items-center justify-between gap-2">
               {/* Type Filter Pills */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto vera-no-scrollbar min-w-0">
                 {selectedTemplateId !== "custom" ? (
                   <>
                     {(
                       [
                         { id: "todos", label: "Todos", icon: Users },
                         { id: "aliado", label: "Aliados", icon: Shield },
-                        { id: "pet", label: "Pets / Animais", icon: PawPrint },
+                        { id: "pet", label: "Pets", icon: PawPrint },
                       ] as const
                     ).map((pill) => {
                       const PillIcon = pill.icon;
@@ -717,7 +718,7 @@ export function AlliesTab({
                           type="button"
                           onClick={() => setAllyKindFilter(pill.id)}
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all",
+                            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 lg:px-3 lg:py-1.5 text-[11px] lg:text-xs font-semibold whitespace-nowrap transition-all touch-manipulation",
                             active
                               ? "border-indigo-400/70 bg-indigo-500/20 text-indigo-200 shadow-sm"
                               : "border-slate-700/70 bg-[#1B2030] text-slate-300 hover:border-slate-500 hover:text-white"
@@ -743,10 +744,10 @@ export function AlliesTab({
                   <button
                     type="button"
                     onClick={() => setSelectedTemplateId("acolito")}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-[#1B2030] px-3.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-indigo-400/70 hover:text-white transition-colors"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-700 bg-[#1B2030] px-3 py-1 text-xs font-semibold text-slate-200 hover:border-indigo-400/70 hover:text-white transition-colors touch-manipulation"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    Voltar aos Modelos Oficiais
+                    Voltar aos Modelos
                   </button>
                 )}
               </div>
@@ -756,31 +757,32 @@ export function AlliesTab({
                 <button
                   type="button"
                   onClick={() => setSelectedTemplateId("custom")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-indigo-400/60 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 hover:border-indigo-300 transition-colors"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-dashed border-indigo-400/60 bg-indigo-500/10 px-2.5 py-1 lg:px-3.5 lg:py-1.5 text-[11px] lg:text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 hover:border-indigo-300 transition-colors touch-manipulation"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Criar Custom
+                  <span className="hidden sm:inline">Criar Custom</span>
+                  <span className="sm:hidden">Custom</span>
                 </button>
               )}
             </div>
 
             {/* Search + Book Dropdown (hidden in custom mode) */}
             {selectedTemplateId !== "custom" && (
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <div className="relative flex-1 min-w-0">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <Input
                     value={allySearch}
                     onChange={(e) => setAllySearch(e.target.value)}
-                    placeholder="Buscar aliado, pet, habilidade ou bônus..."
-                    className="h-10 rounded-xl border-slate-700/70 bg-[#1B2030] pl-9 text-sm text-white placeholder:text-slate-400 focus:border-indigo-400"
+                    placeholder="Buscar aliado, pet ou bônus..."
+                    className="h-8 lg:h-10 rounded-xl border-slate-700/70 bg-[#1B2030] pl-9 text-xs lg:text-sm text-white placeholder:text-slate-400 focus:border-indigo-400"
                   />
                 </div>
-                <div className="sm:w-56 shrink-0">
+                <div className="w-36 sm:w-52 shrink-0">
                   <Select
                     value={allySourceFilter}
                     onChange={(e) => setAllySourceFilter(e.target.value)}
-                    className="h-10 rounded-xl border-slate-700/70 bg-[#1B2030] text-xs"
+                    className="h-8 lg:h-10 rounded-xl border-slate-700/70 bg-[#1B2030] text-xs"
                   >
                     <option value="todos">Todos os Livros</option>
                     {sourceOptions.map((src) => (
@@ -796,7 +798,7 @@ export function AlliesTab({
 
           {/* Scrollable Body */}
           {selectedTemplateId !== "custom" ? (
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain vera-touch-scroll p-3 lg:p-5">
               {filteredTemplates.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700/70 bg-[#1B2030]/60 py-14 px-6 text-center">
                   <Users className="h-8 w-8 text-slate-500 mb-2.5" />
@@ -1202,7 +1204,7 @@ export function AlliesTab({
                 </p>
               )}
 
-              <div className="flex items-center justify-end gap-2 shrink-0">
+              <div className="flex items-center justify-end gap-2 shrink-0 pb-[env(safe-area-inset-bottom)]">
                 <Button
                   type="button"
                   variant="outline"

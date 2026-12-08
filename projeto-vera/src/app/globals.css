@@ -47,6 +47,7 @@ body {
   color: var(--text-primary);
   color-scheme: dark;
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 body {
@@ -1467,6 +1468,114 @@ html[data-theme="paper"] .vera-element-mask-medo {
 .vera-dropdown-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* ===================== UTILITÁRIOS MOBILE & PERFORMANCE ===================== */
+.vera-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.vera-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.vera-touch-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.vera-list-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 58px;
+}
+
+button,
+a,
+select,
+input,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Telas baixas (celular deitado / paisagem <= 540px): compacta cabeçalho e filtros de modais */
+@media (max-height: 540px) {
+  .vera-modal-desc {
+    display: none !important;
+  }
+  .vera-modal-header {
+    padding-top: 0.375rem !important;
+    padding-bottom: 0.375rem !important;
+  }
+  .vera-modal-filters {
+    padding-top: 0.375rem !important;
+    padding-bottom: 0.375rem !important;
+  }
+}
+
+/* Otimizações de GPU exclusivas para Mobile / Touch (mantém Desktop 1280px+ intacto) */
+@media (max-width: 768px), (pointer: coarse) {
+  /* Substitui vidro translúcido pesado por superfície quase opaca na cor do tema */
+  html[data-theme="sangue"],
+  html[data-theme="sangue"] body {
+    --bg-panel-glass: rgba(23, 9, 12, 0.94);
+  }
+  html[data-theme="morte"],
+  html[data-theme="morte"] body {
+    --bg-panel-glass: rgba(11, 11, 13, 0.94);
+  }
+  html[data-theme="conhecimento"],
+  html[data-theme="conhecimento"] body {
+    --bg-panel-glass: rgba(16, 16, 20, 0.94);
+  }
+  html[data-theme="energia"],
+  html[data-theme="energia"] body {
+    --bg-panel-glass: rgba(18, 12, 30, 0.94);
+  }
+  html[data-theme="medo"],
+  html[data-theme="medo"] body {
+    --bg-panel-glass: rgba(14, 22, 29, 0.94);
+  }
+
+  /* Desabilita backdrop-filter em cards, painéis, navbar e modais no mobile */
+  .backdrop-blur,
+  .backdrop-blur-sm,
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  header,
+  nav,
+  [role="dialog"],
+  html[data-theme="sangue"] [class~="bg-[#141418]"],
+  html[data-theme="morte"] [class~="bg-[#141418]"],
+  html[data-theme="conhecimento"] [class~="bg-[#141418]"],
+  html[data-theme="energia"] [class~="bg-[#141418]"],
+  html[data-theme="medo"] [class~="bg-[#141418]"],
+  html[data-theme="sangue"] [class~="bg-[#101014]"],
+  html[data-theme="morte"] [class~="bg-[#101014]"],
+  html[data-theme="conhecimento"] [class~="bg-[#101014]"],
+  html[data-theme="energia"] [class~="bg-[#101014]"],
+  html[data-theme="medo"] [class~="bg-[#101014]"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Remove film grain SVG feTurbulence e filtros pesados (blur-3xl / duplo drop-shadow) no mobile */
+  .cris-grain::before {
+    display: none !important;
+  }
+
+  .vera-background-symbols [style*="drop-shadow"],
+  .vera-background-symbols .blur-3xl {
+    filter: none !important;
+  }
+
+  .vera-background-symbols .blur-3xl {
+    opacity: 0.14 !important;
+  }
+
+  .vera-background-symbols .vera-bg-symbol {
+    opacity: 0.55 !important;
+  }
 }
 
 /* Impressão limpa de documentos confidenciais (Handouts) */

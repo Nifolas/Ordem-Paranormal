@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { sortRitualsCanonically } from "@/lib/element-order";
 import {
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Shield,
+  SlidersHorizontal,
   Target,
   Trash2,
 } from "lucide-react";
@@ -98,7 +99,9 @@ const ELEMENT_HOVER_BORDER: Record<ParanormalElement, string> = {
  * - Rodapé com APENAS 2 linhas centralizadas: Nome do Ritual + Círculo & PE
  * - Sem descrição e sem botão "+ Aprender" na grade.
  */
-export function RitualVisualCard({
+const RITUAL_BATCH_SIZE = 36;
+
+export const RitualVisualCard = React.memo(function RitualVisualCard({
   ritual,
   alreadyKnown = false,
   onClick,
@@ -117,21 +120,21 @@ export function RitualVisualCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-[3px] border border-[#292932] bg-[#141418] text-left transition-colors hover:bg-[#191920] focus:outline-none",
+        "group relative flex flex-col overflow-hidden rounded-[3px] border border-[#292932] bg-[#141418] text-left transition-colors hover:bg-[#191920] focus:outline-none touch-manipulation vera-list-row",
         hoverBorder
       )}
     >
       {/* Área superior/central: Símbolo em destaque sobre marca d'água colorida do elemento */}
-      <div className="relative flex h-40 w-full items-center justify-center overflow-hidden bg-[#0D0D10] px-4 pt-6 pb-3">
+      <div className="relative flex h-32 sm:h-40 w-full items-center justify-center overflow-hidden bg-[#0D0D10] px-4 pt-6 pb-3">
         <ElementWatermark
           element={ritual.element}
-          className="absolute inset-0 m-auto h-32 w-32 opacity-[0.12]"
+          className="absolute inset-0 m-auto h-28 w-28 sm:h-32 sm:w-32 opacity-[0.12]"
         />
 
         {/* Canto superior esquerdo: etiqueta retangular discreta do elemento */}
         <span
           className={cn(
-            "absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
+            "absolute top-2 left-2 sm:top-2.5 sm:left-2.5 z-10 inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
             st.badge
           )}
         >
@@ -140,19 +143,19 @@ export function RitualVisualCard({
 
         {/* Canto superior direito: selo ✓ Aprendido (somente se já conhecido) */}
         {alreadyKnown && (
-          <span className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-[2px] border border-emerald-700/60 bg-emerald-950/70 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+          <span className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 inline-flex items-center gap-1 rounded-[2px] border border-emerald-700/60 bg-emerald-950/70 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
             <Check className="h-3 w-3" strokeWidth={1.5} /> Aprendido
           </span>
         )}
 
         <ThemedRitualSymbol
           ritual={ritual}
-          className="relative z-10 h-24 w-24 sm:h-28 sm:w-28"
+          className="relative z-10 h-20 w-20 sm:h-28 sm:w-28"
         />
       </div>
 
       {/* Rodapé do card: APENAS 2 linhas centralizadas */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-1 border-t border-[#292932] px-4 py-3.5 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-1 border-t border-[#292932] px-3 py-2.5 sm:px-4 sm:py-3.5 text-center">
         <h3 className="font-display text-sm font-bold leading-snug text-[#ECECEF] line-clamp-2">
           {ritual.name}
         </h3>
@@ -162,7 +165,7 @@ export function RitualVisualCard({
       </div>
     </button>
   );
-}
+});
 
 export function RitualLibraryModal({
   open,
@@ -178,6 +181,7 @@ export function RitualLibraryModal({
   onUpdate: (updater: (prev: Agent) => Agent) => void;
 }) {
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [elementFilter, setElementFilter] = useState<
     "Todos" | ParanormalElement
   >("Todos");
@@ -186,14 +190,20 @@ export function RitualLibraryModal({
     "todos"
   );
   const [showSourcesPanel, setShowSourcesPanel] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(RITUAL_BATCH_SIZE);
 
   const [selectedRitual, setSelectedRitual] = useState<AgentRitual | null>(
     null
   );
   const [detailVersion, setDetailVersion] = useState<RitualVersion>("Normal");
 
+  useEffect(() => {
+    setVisibleCount(RITUAL_BATCH_SIZE);
+  }, [deferredSearch, elementFilter, circleFilter, sourceFilter]);
+
   const filteredRituals = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const matched = allLibraryRituals.filter((r) => {
       if (elementFilter !== "Todos" && r.element !== elementFilter) {
         return false;
@@ -215,7 +225,17 @@ export function RitualLibraryModal({
       );
     });
     return sortRitualsCanonically(matched);
-  }, [allLibraryRituals, search, elementFilter, circleFilter, sourceFilter]);
+  }, [allLibraryRituals, deferredSearch, elementFilter, circleFilter, sourceFilter]);
+
+  const knownRitualIds = useMemo(
+    () => new Set(agent.rituals.map((x) => x.id)),
+    [agent.rituals]
+  );
+
+  const visibleRituals = useMemo(
+    () => filteredRituals.slice(0, visibleCount),
+    [filteredRituals, visibleCount]
+  );
 
   const handleClose = () => {
     setSelectedRitual(null);
@@ -282,8 +302,9 @@ export function RitualLibraryModal({
       open={open}
       onClose={handleClose}
       title={`Biblioteca de Rituais (${allLibraryRituals.length})`}
-      maxWidth="max-w-5xl w-[95vw]"
-      heightClass="h-[88vh]"
+      maxWidth="lg:max-w-5xl lg:w-[95vw]"
+      heightClass="lg:h-[88vh]"
+      fullScreenMobile
       noPadding
     >
       {selectedRitual ? (
@@ -494,8 +515,8 @@ export function RitualLibraryModal({
           </div>
 
           {/* Sticky Footer: + Aprender Ritual / Remover da Ficha */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-5 py-4">
-            <span className="font-mono text-xs text-[var(--text-muted)]">
+          <div className="shrink-0 sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-3.5 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] lg:px-5 lg:py-4">
+            <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)]">
               {selectedRitual.element === "Medo"
                 ? "Ritual de Medo · Isento de Custo do Paranormal"
                 : `Custo do Paranormal · Ocultismo DT ${
@@ -505,7 +526,7 @@ export function RitualLibraryModal({
                   }`}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex w-full sm:w-auto items-center justify-end gap-2">
               <Button
                 variant="outline"
                 size="md"
@@ -513,6 +534,7 @@ export function RitualLibraryModal({
                   setSelectedRitual(null);
                   setDetailVersion("Normal");
                 }}
+                className="hidden sm:inline-flex"
               >
                 Voltar
               </Button>
@@ -521,6 +543,7 @@ export function RitualLibraryModal({
                   variant="danger"
                   size="md"
                   onClick={() => handleToggleLearn(selectedRitual)}
+                  className="w-full sm:w-auto"
                 >
                   <Trash2 className="h-4 w-4" /> Remover da Ficha
                 </Button>
@@ -529,6 +552,7 @@ export function RitualLibraryModal({
                   variant="primary"
                   size="md"
                   onClick={() => handleToggleLearn(selectedRitual)}
+                  className="w-full sm:w-auto"
                 >
                   <Plus className="h-4 w-4" /> Aprender Ritual
                 </Button>
@@ -538,10 +562,10 @@ export function RitualLibraryModal({
         </div>
       ) : (
         /* ================= GRADE VISUAL DE 3 COLUNAS ================= */
-        <div className="flex h-full flex-col min-h-0">
+        <div className="flex flex-1 h-full flex-col min-h-0 overflow-hidden">
           {/* Sticky Top Filters Bar */}
-          <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-base)] px-5 py-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
+          <div className="vera-modal-filters shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-base)] px-3 py-2 lg:px-5 lg:py-3.5 space-y-2 lg:space-y-3">
+            <div className="hidden lg:flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
               <div className="flex items-center gap-2">
                 <GeneralSymbol name="sigilos" className="h-5 w-5 opacity-80" />
                 <span>Biblioteca · Sigilos</span>
@@ -554,53 +578,137 @@ export function RitualLibraryModal({
             </div>
 
             {/* Search + Sources Row */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-[200px]">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar ritual por nome, elemento ou círculo..."
-                  className="h-9 pl-9 text-xs"
+                  className="h-8 lg:h-9 pl-9 text-xs"
                 />
               </div>
 
-              <Select
-                value={sourceFilter}
-                onChange={(e) =>
-                  setSourceFilter(e.target.value as "todos" | ContentSource)
-                }
-                className="h-9 w-auto text-xs"
-              >
-                <option value="todos">Todas as Fontes</option>
-                {OFFICIAL_SOURCES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {SOURCE_LABELS[s.id]}
-                  </option>
-                ))}
-                {COMMUNITY_SOURCES.filter((s) =>
-                  (agent.enabledSources ?? []).includes(s.id)
-                ).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {SOURCE_LABELS[s.id]}
-                  </option>
-                ))}
-                <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
-              </Select>
-
               <button
                 type="button"
-                onClick={() => setShowSourcesPanel((v) => !v)}
+                onClick={() => setMobileFiltersOpen((v) => !v)}
                 className={cn(
-                  "h-9 rounded-md border px-3 font-mono text-[11px] transition-colors",
-                  showSourcesPanel
+                  "lg:hidden inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[11px] transition-colors touch-manipulation",
+                  mobileFiltersOpen || sourceFilter !== "todos" || circleFilter > 0
                     ? "border-indigo-400 bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                    : "border-[var(--border-hairline)] bg-[var(--bg-panel)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    : "border-[var(--border-hairline)] bg-[var(--bg-panel)] text-[var(--text-muted)]"
                 )}
               >
-                {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filtros</span>
               </button>
+
+              <div className="hidden lg:flex items-center gap-2 shrink-0">
+                <Select
+                  value={sourceFilter}
+                  onChange={(e) =>
+                    setSourceFilter(e.target.value as "todos" | ContentSource)
+                  }
+                  className="h-9 w-auto text-xs"
+                >
+                  <option value="todos">Todas as Fontes</option>
+                  {OFFICIAL_SOURCES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {SOURCE_LABELS[s.id]}
+                    </option>
+                  ))}
+                  {COMMUNITY_SOURCES.filter((s) =>
+                    (agent.enabledSources ?? []).includes(s.id)
+                  ).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {SOURCE_LABELS[s.id]}
+                    </option>
+                  ))}
+                  <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
+                </Select>
+
+                <button
+                  type="button"
+                  onClick={() => setShowSourcesPanel((v) => !v)}
+                  className={cn(
+                    "h-9 rounded-md border px-3 font-mono text-[11px] transition-colors touch-manipulation",
+                    showSourcesPanel
+                      ? "border-indigo-400 bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-panel)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  {showSourcesPanel ? "Ocultar Fontes" : "Fontes & Suplementos"}
+                </button>
+              </div>
             </div>
+
+            {mobileFiltersOpen && (
+              <div className="lg:hidden flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2">
+                <Select
+                  value={sourceFilter}
+                  onChange={(e) =>
+                    setSourceFilter(e.target.value as "todos" | ContentSource)
+                  }
+                  className="h-8 flex-1 min-w-[140px] text-xs"
+                >
+                  <option value="todos">Todas as Fontes</option>
+                  {OFFICIAL_SOURCES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {SOURCE_LABELS[s.id]}
+                    </option>
+                  ))}
+                  {COMMUNITY_SOURCES.filter((s) =>
+                    (agent.enabledSources ?? []).includes(s.id)
+                  ).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {SOURCE_LABELS[s.id]}
+                    </option>
+                  ))}
+                  <option value="homebrew">{SOURCE_LABELS.homebrew}</option>
+                </Select>
+
+                <button
+                  type="button"
+                  onClick={() => setShowSourcesPanel((v) => !v)}
+                  className={cn(
+                    "h-8 rounded-md border px-2.5 font-mono text-[10px] transition-colors touch-manipulation",
+                    showSourcesPanel
+                      ? "border-indigo-400 bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-base)] text-[var(--text-muted)]"
+                  )}
+                >
+                  {showSourcesPanel ? "Ocultar" : "Suplementos"}
+                </button>
+
+                {/* Circle Pills inside mobile filter drawer */}
+                <div className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto vera-no-scrollbar pt-0.5">
+                  {[
+                    { value: 0, label: "Todos Círc." },
+                    { value: 1, label: "1º" },
+                    { value: 2, label: "2º" },
+                    { value: 3, label: "3º" },
+                    { value: 4, label: "4º" },
+                  ].map((c) => {
+                    const active = circleFilter === c.value;
+                    return (
+                      <button
+                        key={c.value}
+                        type="button"
+                        onClick={() => setCircleFilter(c.value)}
+                        className={cn(
+                          "shrink-0 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium whitespace-nowrap touch-manipulation",
+                          active
+                            ? "border-indigo-400 bg-indigo-500/15 text-[var(--text-primary)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-base)] text-[var(--text-muted)]"
+                        )}
+                      >
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {showSourcesPanel && (
               <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5">
@@ -629,15 +737,15 @@ export function RitualLibraryModal({
               </div>
             )}
 
-            {/* Compact Quick Filter Pills: Elemento + Círculo */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            {/* Compact Quick Filter Pills: Elemento (1 horizontal row on mobile) + Círculo (Desktop) */}
+            <div className="flex items-center justify-between gap-2 pt-0.5">
               {/* Element Pills */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto vera-no-scrollbar">
                 <button
                   type="button"
                   onClick={() => setElementFilter("Todos")}
                   className={cn(
-                    "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    "shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors touch-manipulation",
                     elementFilter === "Todos"
                       ? "border-indigo-400 bg-indigo-500/15 text-[var(--text-primary)]"
                       : "border-[var(--border-hairline)] bg-[var(--bg-panel)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -658,7 +766,7 @@ export function RitualLibraryModal({
                         setElementFilter(active ? "Todos" : el)
                       }
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                        "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors touch-manipulation",
                         active
                           ? st.badge
                           : "border-[var(--border-hairline)] bg-[var(--bg-panel)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -671,8 +779,8 @@ export function RitualLibraryModal({
                 })}
               </div>
 
-              {/* Circle Pills */}
-              <div className="flex flex-wrap items-center gap-1">
+              {/* Circle Pills (Desktop inline) */}
+              <div className="hidden lg:flex flex-wrap items-center gap-1 shrink-0">
                 {[
                   { value: 0, label: "Todos" },
                   { value: 1, label: "1º" },
@@ -687,7 +795,7 @@ export function RitualLibraryModal({
                       type="button"
                       onClick={() => setCircleFilter(c.value)}
                       className={cn(
-                        "rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors",
+                        "rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors touch-manipulation",
                         active
                           ? "border-indigo-400 bg-indigo-500/15 text-[var(--text-primary)]"
                           : "border-[var(--border-hairline)] bg-[var(--bg-panel)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -702,7 +810,7 @@ export function RitualLibraryModal({
           </div>
 
           {/* Scrollable 3-Column Visual Cards Grid */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-5">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain vera-touch-scroll p-3 sm:p-5">
             {filteredRituals.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-panel)] p-12 text-center space-y-2">
                 <p className="text-sm font-medium text-[var(--text-primary)]">
@@ -713,20 +821,26 @@ export function RitualLibraryModal({
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {filteredRituals.map((rit) => {
-                  const alreadyKnown = agent.rituals.some(
-                    (x) => x.id === rit.id
-                  );
-                  return (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+                  {visibleRituals.map((rit) => (
                     <RitualVisualCard
                       key={rit.id}
                       ritual={rit}
-                      alreadyKnown={alreadyKnown}
+                      alreadyKnown={knownRitualIds.has(rit.id)}
                       onClick={() => handleOpenDetail(rit)}
                     />
-                  );
-                })}
+                  ))}
+                </div>
+                {filteredRituals.length > visibleRituals.length && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((c) => c + RITUAL_BATCH_SIZE)}
+                    className="w-full rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-panel)] py-2.5 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--border-hover)] transition-colors touch-manipulation"
+                  >
+                    Mostrar mais ({filteredRituals.length - visibleRituals.length} restantes)
+                  </button>
+                )}
               </div>
             )}
           </div>

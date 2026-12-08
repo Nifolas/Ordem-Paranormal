@@ -143,7 +143,7 @@ export default function LandingPage() {
           {/* Coluna Esquerda (7 cols) */}
           <div className="lg:col-span-7 space-y-5">
             {/* Eyebrow técnico */}
-            <div className="inline-flex items-center gap-2.5">
+            <div className="inline-flex flex-wrap items-center gap-2">
               <span className="vera-accent-dot h-2 w-2 rounded-full bg-[#ECECEF] animate-pulse" />
               <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#9A9AA6]">
                 ORDO REALITAS // TERMINAL{" "}
@@ -157,7 +157,7 @@ export default function LandingPage() {
             </div>
 
             {/* Título Principal */}
-            <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight text-[#ECECEF] sm:text-5xl">
+            <h1 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-[#ECECEF] sm:text-4xl lg:text-5xl">
               Crie fichas, role dados e conduza suas mesas de{" "}
               <span className="vera-hero-gradient-text">Ordem Paranormal.</span>
             </h1>
