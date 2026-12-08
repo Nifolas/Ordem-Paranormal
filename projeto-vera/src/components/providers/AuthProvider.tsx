@@ -233,7 +233,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!latest || !isFullAgentCached(latest)) return;
 
         void runCloudWrite(userId, async () => {
-          const res = await upsertAgentRecord(supabase, userId, latest);
+          const { data: sessionData } = await supabase.auth.getSession();
+          const activeUid = sessionData.session?.user?.id;
+          if (!activeUid || activeUid !== userId) return false;
+
+          const res = await upsertAgentRecord(supabase, activeUid, latest);
           // Se converteu Base64 -> URL do bucket vera-assets, atualiza o avatar em memória sem loop
           if (
             res.ok &&
@@ -271,9 +275,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .campaigns.find((c) => c.id === campaignId);
         if (!latest) return;
 
-        void runCloudWrite(userId, () =>
-          upsertCampaignRecord(supabase, userId, latest)
-        );
+        void runCloudWrite(userId, async () => {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const activeUid = sessionData.session?.user?.id;
+          if (!activeUid || activeUid !== userId) return false;
+          return upsertCampaignRecord(supabase, activeUid, latest);
+        });
       }, SYNC_DEBOUNCE_MS);
 
       campaignTimersRef.current.set(campaignId, timer);
@@ -292,9 +299,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (activeUserIdRef.current !== userId) return;
         const supabase = createSupabaseBrowserClient();
         if (!supabase) return;
-        void runCloudWrite(userId, () =>
-          upsertHomebrewRecord(supabase, userId, record)
-        );
+        void runCloudWrite(userId, async () => {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const activeUid = sessionData.session?.user?.id;
+          if (!activeUid || activeUid !== userId) return false;
+          return upsertHomebrewRecord(supabase, activeUid, record);
+        });
       }, SYNC_DEBOUNCE_MS);
 
       homebrewTimersRef.current.set(record.id, timer);
@@ -434,29 +444,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setPendingGuestImport(null);
       }
 
-      setSyncStatus("cloud");
-      setLastSyncedAt(new Date());
-      setLoading(false);
+      const allCloudReadsFailed =
+        agentSummaries === null &&
+        campaignSummaries === null &&
+        cloudHomebrews === null;
 
-      // Consulta silenciosa em public.profiles.avatar_url (se a tabela existir)
-      if (!initialAvatar) {
-        void (async () => {
-          try {
-            const { data } = await supabase
-              .from("profiles")
-              .select("avatar_url")
-              .eq("id", nextUser.id)
-              .maybeSingle();
-            const profUrl = (data as { avatar_url?: string | null } | null)?.avatar_url;
-            if (profUrl && activeUserIdRef.current === nextUser.id) {
-              setAvatarUrl(profUrl);
-              writeCachedAvatar(nextUser.id, profUrl);
-            }
-          } catch {
-            // Tabela profiles opcional — ignora silenciosamente
-          }
-        })();
+      setSyncStatus(allCloudReadsFailed ? "error" : "cloud");
+      if (!allCloudReadsFailed) {
+        setLastSyncedAt(new Date());
       }
+      setLoading(false);
     },
     [clearAllPendingTimers]
   );
@@ -812,23 +809,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const supabase = createSupabaseBrowserClient();
         if (supabase) {
-          // 1) Tenta salvar em public.profiles (best-effort caso a tabela exista)
-          try {
-            await supabase
-              .from("profiles")
-              .upsert(
-                {
-                  id: user.id,
-                  avatar_url: url,
-                  updated_at: new Date().toISOString(),
-                },
-                { onConflict: "id" }
-              );
-          } catch {
-            // Tabela profiles opcional
-          }
-
-          // 2) Salva em user_metadata para persistir após F5 mesmo sem tabela profiles
+          // Persiste em user_metadata (nativo do Supabase Auth, sem depender de tabela profiles)
           const { error: authErr } = await supabase.auth.updateUser({
             data: { avatar_url: url },
           });
@@ -860,21 +841,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const supabase = createSupabaseBrowserClient();
     if (supabase) {
       await removeUserProfileAvatarAssets(supabase, user.id);
-      try {
-        await supabase
-          .from("profiles")
-          .upsert(
-            {
-              id: user.id,
-              avatar_url: null,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "id" }
-          );
-      } catch {
-        // Tabela profiles opcional
-      }
-
       const { error: authErr } = await supabase.auth.updateUser({
         data: { avatar_url: null },
       });

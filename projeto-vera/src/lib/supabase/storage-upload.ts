@@ -278,45 +278,20 @@ export async function uploadUserProfileAvatar(
   const supabase = createSupabaseBrowserClient();
 
   if (supabase) {
-    // 1) Tenta bucket `avatars`
+    // Tenta primeiro o bucket oficial do projeto (`vera-assets`) para evitar 404 em bucket inexistente
     try {
-      const pathA = `${userId}/profile.${ext}`;
-      const { error: errA } = await supabase.storage
-        .from(USER_AVATARS_BUCKET)
-        .upload(pathA, mainBlob, {
-          contentType,
-          upsert: true,
-          cacheControl: "3600",
-        });
-      if (!errA) {
-        const { data } = supabase.storage
-          .from(USER_AVATARS_BUCKET)
-          .getPublicUrl(pathA);
-        if (data?.publicUrl) {
-          return {
-            url: `${data.publicUrl}?v=${Date.now()}`,
-            uploadedToBucket: true,
-          };
-        }
-      }
-    } catch {
-      // Fallback para o próximo bucket
-    }
-
-    // 2) Tenta bucket `vera-assets`
-    try {
-      const pathB = `${userId}/avatars/profile.${ext}`;
-      const { error: errB } = await supabase.storage
+      const storagePath = `${userId}/avatars/profile.${ext}`;
+      const { error } = await supabase.storage
         .from(VERA_ASSETS_BUCKET)
-        .upload(pathB, mainBlob, {
+        .upload(storagePath, mainBlob, {
           contentType,
           upsert: true,
           cacheControl: "3600",
         });
-      if (!errB) {
+      if (!error) {
         const { data } = supabase.storage
           .from(VERA_ASSETS_BUCKET)
-          .getPublicUrl(pathB);
+          .getPublicUrl(storagePath);
         if (data?.publicUrl) {
           return {
             url: `${data.publicUrl}?v=${Date.now()}`,
@@ -339,13 +314,6 @@ export async function removeUserProfileAvatarAssets(
   supabase: SupabaseClient,
   userId: string
 ): Promise<void> {
-  try {
-    await supabase.storage
-      .from(USER_AVATARS_BUCKET)
-      .remove([`${userId}/profile.webp`, `${userId}/profile.jpg`]);
-  } catch {
-    // best-effort
-  }
   try {
     await supabase.storage
       .from(VERA_ASSETS_BUCKET)
