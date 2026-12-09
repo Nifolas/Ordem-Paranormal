@@ -1,7 +1,11 @@
 "use client";
 
 import { EditInventoryItemModal } from "@/components/sheet/edit/EditInventoryItemModal";
-import { buildSyncedAttackFromWeapon } from "@/components/sheet/edit/item-editor-helpers";
+import {
+  buildSyncedAttackFromWeapon,
+  computeModifiedItemPreview,
+} from "@/components/sheet/edit/item-editor-helpers";
+import { pushAppToast } from "@/lib/toast";
 
 import React, { useDeferredValue, useMemo, useState } from "react";
 import {
@@ -115,7 +119,6 @@ export function InventoryTab({
     null
   );
   const [curseError, setCurseError] = useState<string | null>(null);
-  const [attackNotice, setAttackNotice] = useState<string | null>(null);
 
   const prestigeMeta = resolveAgentPrestigeAndCredit(agent);
   const professionTraining = getProfessionTrainingDegree(agent);
@@ -427,8 +430,10 @@ export function InventoryTab({
         i.id === item.id ? { ...i, linkedAttackId: atk.id } : i
       ),
     }));
-    setAttackNotice(`"${item.name}" adicionado à aba Combate.`);
-    window.setTimeout(() => setAttackNotice(null), 2800);
+    pushAppToast({
+      variant: "success",
+      title: `"${item.name}" enviado para a aba Combate`,
+    });
   };
 
   return (
@@ -834,12 +839,6 @@ export function InventoryTab({
         })}
       </div>
 
-      {attackNotice && (
-        <div className="rounded-sm border border-emerald-500/40 bg-emerald-600/10 px-3.5 py-2 text-xs text-emerald-300">
-          {attackNotice}
-        </div>
-      )}
-
       {/* Grouped 9-Category Inventory List */}
       {groupedInventory.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#2A2A35] bg-[#0C0C10]/90 p-10 text-center flex flex-col items-center justify-center space-y-3">
@@ -1198,16 +1197,32 @@ export function InventoryTab({
 
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                const removed = item;
                                 onUpdate((prev) => ({
                                   ...prev,
                                   inventory: prev.inventory.filter(
                                     (i) => i.id !== item.id
                                   ),
-                                }))
-                              }
+                                }));
+                                pushAppToast({
+                                  variant: "warning",
+                                  title: `"${removed.name}" removido do inventário`,
+                                  actionLabel: "Desfazer",
+                                  onAction: () =>
+                                    onUpdate((prev) => ({
+                                      ...prev,
+                                      inventory: prev.inventory.some(
+                                        (i) => i.id === removed.id
+                                      )
+                                        ? prev.inventory
+                                        : [removed, ...prev.inventory],
+                                    })),
+                                });
+                              }}
                               className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-red-400 transition-colors"
                               title="Remover item"
+                              aria-label={`Remover item ${item.name}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -1253,24 +1268,109 @@ export function InventoryTab({
       >
         {editingItem && editingItemContext && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#22222A] bg-[#0D0D11] px-4 py-2.5 font-mono text-xs tabular-nums">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="font-mono text-[10px] text-[#ECECEF]">
-                  {editingItemContext.label}
-                </Badge>
-                <span className="text-[#A1A1AA]">
-                  BASE: CAT {ROMAN_CAT[editingItem.category]} · MODS:{" "}
-                  {editingItem.modifications?.length ?? 0} · MALDIÇÕES:{" "}
-                  {editingItem.curses?.length ?? 0}
-                </span>
-              </div>
-              <Badge variant="warning">
-                CATEGORIA FINAL:{" "}
-                {ROMAN_CAT[
-                  calculateItemFinalCategory(editingItem, agent.organization)
-                ]}
-              </Badge>
-            </div>
+            {/* Prévia do item final com as modificações/maldições aplicadas */}
+            {(() => {
+              const preview = computeModifiedItemPreview(editingItem);
+              const finalCat = calculateItemFinalCategory(
+                editingItem,
+                agent.organization
+              );
+              const modDelta = (editingItem.modifications ?? []).reduce(
+                (s, m) => s + (m.categoryIncrease ?? 1),
+                0
+              );
+              const curseCount = editingItem.curses?.length ?? 0;
+              const curseDelta = curseCount > 0 ? 2 + (curseCount - 1) : 0;
+              return (
+                <div className="rounded-[3px] border border-[#22222A] bg-[#0D0D11] px-4 py-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className="font-mono text-[10px] text-[#ECECEF]"
+                      >
+                        {editingItemContext.label}
+                      </Badge>
+                      <span className="text-[#A1A1AA]">
+                        Base Cat {ROMAN_CAT[editingItem.category]}
+                        {modDelta > 0 ? ` + ${modDelta} mod` : ""}
+                        {curseDelta > 0 ? ` + ${curseDelta} mald.` : ""}
+                      </span>
+                    </div>
+                    <Badge
+                      variant={
+                        finalCat > editingItem.category ? "warning" : "default"
+                      }
+                    >
+                      CATEGORIA FINAL: {ROMAN_CAT[finalCat]}
+                    </Badge>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#22222A] pt-2 font-mono text-[11px] text-[#D4D4D8] tabular-nums">
+                    <span className="text-[#8E8E9E] uppercase text-[10px]">
+                      Prévia final:
+                    </span>
+                    {preview.damageFormula && (
+                      <span>
+                        Dano{" "}
+                        <strong className="text-[#F4F4F5]">
+                          {preview.damageFormula}
+                          {preview.damageBonusDelta > 0
+                            ? `+${preview.damageBonusDelta}`
+                            : ""}
+                        </strong>
+                      </span>
+                    )}
+                    {preview.attackBonusDelta !== 0 && (
+                      <span>
+                        Ataque{" "}
+                        <strong className="text-emerald-400">
+                          +{preview.attackBonusDelta}
+                        </strong>
+                      </span>
+                    )}
+                    {preview.threatRange !== undefined && (
+                      <span>
+                        Crítico{" "}
+                        <strong className="text-amber-300">
+                          {preview.threatRange}/×{preview.critMultiplier ?? 2}
+                        </strong>
+                      </span>
+                    )}
+                    {preview.finalDefense !== undefined && (
+                      <span>
+                        Defesa{" "}
+                        <strong className="text-emerald-400">
+                          +{preview.finalDefense}
+                        </strong>
+                      </span>
+                    )}
+                    {preview.finalRd !== undefined && (
+                      <span>
+                        RD <strong className="text-sky-300">{preview.finalRd}</strong>
+                      </span>
+                    )}
+                    {preview.accessoryBonusLabel && (
+                      <span className="text-emerald-400 font-semibold">
+                        {preview.accessoryBonusLabel}
+                      </span>
+                    )}
+                    <span>
+                      Espaços{" "}
+                      <strong
+                        className={cn(
+                          preview.finalSpaces !== editingItem.spaces
+                            ? "text-amber-300"
+                            : "text-[#F4F4F5]"
+                        )}
+                      >
+                        {preview.finalSpaces}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
 
             {curseError && (
               <div className="rounded-sm border border-red-500/50 bg-red-600/10 p-3 text-xs text-red-300">

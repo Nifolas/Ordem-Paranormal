@@ -11,6 +11,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { ElementalBackground } from "@/components/layout/ElementalBackground";
 import { RollOverlay } from "@/components/layout/RollOverlay";
+import { ToastViewport } from "@/components/layout/ToastViewport";
 import { GuestMigrationBanner } from "@/components/layout/GuestMigrationBanner";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
@@ -91,6 +92,7 @@ export default function RootLayout({
               <GuestMigrationBanner />
               <main className="flex-1">{children}</main>
               <RollOverlay />
+              <ToastViewport />
             </div>
           </AuthProvider>
         </ThemeProvider>

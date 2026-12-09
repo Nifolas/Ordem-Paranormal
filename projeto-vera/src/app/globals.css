@@ -6,11 +6,15 @@
 html[data-theme="ordem"] {
   --bg-base: #0d0d10;
   --bg-panel: #141418;
+  --bg-card: var(--bg-panel);
   --bg-elevated: #1b1b21;
   --bg-elevated-hover: #23232b;
   --bg-input: #1b1b21;
   --border-hairline: #292932;
+  --border-subtle: var(--border-hairline);
   --border-hover: #3e3e4b;
+  --radius-card: 3px;
+  --radius-control: 3px;
   --text-primary: #f4f4f5;
   --text-body: #b4b4be;
   --text-muted: #838390;
@@ -1774,6 +1778,118 @@ html[data-theme="paper"] .vera-agent-card-affinity[data-affinity="medo"] {
   --aff-badge-bg: rgba(8, 145, 178, 0.1);
   --aff-badge-border: #22d3ee;
   --aff-badge-text: #155e75;
+}
+
+/* ==================== ACESSIBILIDADE & FOCO VISÍVEL ==================== */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ==================== ANIMAÇÕES LEVES (RESPEITA REDUCED-MOTION) ==================== */
+@keyframes vera-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vera-tab-fade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vera-dice-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.65) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes vera-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vera-modal-enter {
+  animation: vera-modal-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.vera-tab-enter {
+  animation: vera-tab-fade 150ms ease-out both;
+}
+
+.vera-dice-pop {
+  animation: vera-dice-pop 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vera-toast-enter {
+  animation: vera-toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vera-modal-enter,
+  .vera-tab-enter,
+  .vera-dice-pop,
+  .vera-toast-enter {
+    animation: none !important;
+  }
+}
+
+html[data-bg-animations="off"] .vera-modal-enter,
+html[data-bg-animations="off"] .vera-tab-enter,
+html[data-bg-animations="off"] .vera-dice-pop,
+html[data-bg-animations="off"] .vera-toast-enter {
+  animation: none !important;
+}
+
+/* Modo Claro: contraste reforçado para superfícies translúcidas de catálogo */
+html[data-theme="claro"] [class~="bg-zinc-950/80"],
+html[data-theme="paper"] [class~="bg-zinc-950/80"] {
+  background-color: var(--bg-panel) !important;
+}
+
+html[data-theme="claro"] [class~="border-white/10"],
+html[data-theme="claro"] [class~="border-white/15"],
+html[data-theme="paper"] [class~="border-white/10"],
+html[data-theme="paper"] [class~="border-white/15"] {
+  border-color: var(--border-hairline) !important;
+}
+
+html[data-theme="claro"] [class~="bg-white/5"],
+html[data-theme="claro"] [class~="bg-white/10"],
+html[data-theme="paper"] [class~="bg-white/5"],
+html[data-theme="paper"] [class~="bg-white/10"] {
+  background-color: var(--bg-elevated) !important;
 }
 
 /* Impressão limpa de documentos confidenciais (Handouts) */

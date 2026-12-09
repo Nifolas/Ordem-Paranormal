@@ -6,7 +6,9 @@ import {
   BookOpen,
   Check,
   Compass,
+  Copy,
   Download,
+  Eye,
   Flame,
   FlaskConical,
   Pencil,
@@ -22,6 +24,7 @@ import {
 import { useAppStore } from "@/store/useAppStore";
 import { SKILLS_LIST } from "@/data/skills";
 import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
+import { pushAppToast } from "@/lib/toast";
 import type {
   AgentClassId,
   AgentRitual,
@@ -95,12 +98,10 @@ export default function HomebrewPage() {
   const importRef = useRef<HTMLInputElement>(null);
   const formTopRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<HomebrewTab>("rituais");
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const notify = (msg: string) => {
-    setSavedMsg(msg);
-    window.setTimeout(() => setSavedMsg(null), 3500);
+  const notify = (msg: string, variant: "success" | "info" | "warning" | "error" = "success") => {
+    pushAppToast({ title: msg, variant });
   };
 
   const scrollToForm = () => {
@@ -466,12 +467,6 @@ export default function HomebrewPage() {
         </div>
       </div>
 
-      {savedMsg && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
-          {savedMsg}
-        </div>
-      )}
-
       {/* Tabs */}
       <div
         ref={formTopRef}
@@ -733,7 +728,33 @@ export default function HomebrewPage() {
             </form>
           </Card>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
+            {/* Prévia ao vivo */}
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                <Eye className="h-3 w-3" /> Prévia ao vivo
+              </span>
+              <Card className={cn("p-4 space-y-1.5 border-l-[3px]", ELEMENT_STYLES[rElement].borderLeft)}>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-display font-semibold text-sm text-zinc-100">
+                    {rName.trim() || "Nome do Ritual"}
+                  </span>
+                  <span className={cn("rounded border px-1.5 py-0.5 font-mono text-[10px]", ELEMENT_STYLES[rElement].badge)}>
+                    {rElement}
+                  </span>
+                  <Badge className="font-mono text-[10px]">
+                    {rCircle}ºC • {rPe} PE
+                  </Badge>
+                </div>
+                <p className="font-mono text-[11px] text-zinc-400">
+                  {rExec} · {rRange} · {rTarget} · {rDuration}
+                </p>
+                <p className="text-xs text-zinc-300 line-clamp-3">
+                  {rDesc.trim() || "O efeito normal do ritual aparecerá aqui em tempo real..."}
+                </p>
+              </Card>
+            </div>
+
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
               Rituais Salvos ({homebrew.rituals.length})
             </h2>
@@ -767,6 +788,22 @@ export default function HomebrewPage() {
                         </Badge>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            addHomebrewRitual({
+                              ...r,
+                              id: generateId("hb-rit"),
+                              name: `${r.name} (Cópia)`,
+                            });
+                            notify(`Ritual "${r.name}" duplicado`);
+                          }}
+                          title="Duplicar ritual"
+                          aria-label={`Duplicar ritual ${r.name}`}
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                        >
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => startEditRitual(r)}
@@ -959,7 +996,25 @@ export default function HomebrewPage() {
             </form>
           </Card>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                <Eye className="h-3 w-3" /> Prévia ao vivo
+              </span>
+              <Card className="p-4 space-y-1">
+                <p className="font-display text-sm font-semibold text-zinc-100">
+                  {wName.trim() || "Nome da Arma"}
+                </p>
+                <p className="font-mono text-xs text-purple-300">
+                  {wSubtype}
+                  {wSubtype === "Fogo" && wAutomatic ? " (Automática)" : ""} • {wGrip} • {wDamage || "1d6"} ({wType || "Corte"}) • Cat {wCat} • {wSpaces} esp.
+                </p>
+                <p className="text-xs text-zinc-400">
+                  {wDesc.trim() || "A descrição e propriedades especiais aparecerão aqui..."}
+                </p>
+              </Card>
+            </div>
+
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
               Armas Salvas ({homebrew.weapons.length})
             </h2>
@@ -985,6 +1040,22 @@ export default function HomebrewPage() {
                     <p className="text-xs text-zinc-400 mt-1">{w.description}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addHomebrewWeapon({
+                          ...w,
+                          id: generateId("hb-wpn"),
+                          name: `${w.name} (Cópia)`,
+                        });
+                        notify(`Arma "${w.name}" duplicada`);
+                      }}
+                      title="Duplicar arma"
+                      aria-label={`Duplicar arma ${w.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => startEditWeapon(w)}
@@ -1173,7 +1244,28 @@ export default function HomebrewPage() {
             </form>
           </Card>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                <Eye className="h-3 w-3" /> Prévia ao vivo
+              </span>
+              <Card className="p-4 space-y-1">
+                <p className="font-display text-sm font-semibold text-zinc-100">
+                  {iName.trim() || "Nome do Item"}
+                </p>
+                <p className="font-mono text-xs text-zinc-400">
+                  {ITEM_CATEGORY_META.find((c) => c.key === iType)?.singular ?? iType}
+                  {iType === "protecao" ? ` (${iProtClass})` : ""}
+                  {iType === "municao" ? ` (${iAmmoSubtype})` : ""} • Cat {iCat} • {iSpaces} esp.
+                  {iDef > 0 ? ` • +${iDef} Def` : ""}
+                  {iCarry > 0 ? ` • +${iCarry} Carga` : ""}
+                </p>
+                <p className="text-xs text-zinc-400">
+                  {iDesc.trim() || "Descrição e efeito do equipamento aparecerão aqui..."}
+                </p>
+              </Card>
+            </div>
+
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
               Itens Salvos ({homebrew.items.length})
             </h2>
@@ -1198,6 +1290,22 @@ export default function HomebrewPage() {
                     <p className="text-xs text-zinc-400 mt-1">{item.description}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addHomebrewItem({
+                          ...item,
+                          id: generateId("hb-item"),
+                          name: `${item.name} (Cópia)`,
+                        });
+                        notify(`Item "${item.name}" duplicado`);
+                      }}
+                      title="Duplicar item"
+                      aria-label={`Duplicar item ${item.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => startEditItem(item)}
@@ -1356,7 +1464,31 @@ export default function HomebrewPage() {
             </form>
           </Card>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                <Eye className="h-3 w-3" /> Prévia ao vivo
+              </span>
+              <Card className="p-4 space-y-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <p className="font-display text-sm font-semibold text-zinc-100">
+                    {pName.trim() || "Nome do Poder"}
+                  </p>
+                  <Badge variant="outline" className="text-[10px] uppercase">
+                    {pCat}
+                  </Badge>
+                  {pPe > 0 && (
+                    <span className="font-mono text-xs text-yellow-400">
+                      ({pPe} PE)
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-zinc-400">
+                  {pDesc.trim() || "Descrição do poder aparecerá aqui..."}
+                </p>
+              </Card>
+            </div>
+
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
               Poderes Salvos ({homebrewPowers.length})
             </h2>
@@ -1388,6 +1520,22 @@ export default function HomebrewPage() {
                     <p className="text-xs text-zinc-400 mt-1">{pw.description}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addHomebrewPower({
+                          ...pw,
+                          id: generateId("hb-pow"),
+                          name: `${pw.name} (Cópia)`,
+                        });
+                        notify(`Poder "${pw.name}" duplicado`);
+                      }}
+                      title="Duplicar poder"
+                      aria-label={`Duplicar poder ${pw.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => startEditPower(pw)}
@@ -1519,7 +1667,26 @@ export default function HomebrewPage() {
             </form>
           </Card>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                <Eye className="h-3 w-3" /> Prévia ao vivo
+              </span>
+              <Card className="p-4 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-display text-sm font-semibold text-zinc-100">
+                    {trName.trim() || "Nome da Trilha"}
+                  </p>
+                  <Badge variant="outline" className="text-[10px] capitalize">
+                    {trClass}
+                  </Badge>
+                </div>
+                <p className="text-xs text-zinc-400">
+                  {trDesc.trim() || "Descrição da trilha aparecerá aqui..."}
+                </p>
+              </Card>
+            </div>
+
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
               Trilhas Salvas ({homebrewTrails.length})
             </h2>
@@ -1546,6 +1713,22 @@ export default function HomebrewPage() {
                     <p className="text-xs text-zinc-400 mt-1">{tr.description}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addHomebrewTrail({
+                          ...tr,
+                          id: generateId("hb-trail"),
+                          name: `${tr.name} (Cópia)`,
+                        });
+                        notify(`Trilha "${tr.name}" duplicada`);
+                      }}
+                      title="Duplicar trilha"
+                      aria-label={`Duplicar trilha ${tr.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => startEditTrail(tr)}
@@ -1680,7 +1863,24 @@ export default function HomebrewPage() {
             </form>
           </Card>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                <Eye className="h-3 w-3" /> Prévia ao vivo
+              </span>
+              <Card className="p-4 space-y-1">
+                <p className="font-display text-sm font-semibold text-zinc-100">
+                  {oName.trim() || "Nome da Origem"}
+                </p>
+                <p className="text-xs text-purple-300">
+                  Poder: {oPowerName.trim() || "Poder de Origem"}
+                </p>
+                <p className="text-xs text-zinc-400">
+                  {oPowerDesc.trim() || oDesc.trim() || "Descrição e poder da origem aparecerão aqui..."}
+                </p>
+              </Card>
+            </div>
+
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
               Origens Salvas ({homebrew.origins.length})
             </h2>
@@ -1705,6 +1905,22 @@ export default function HomebrewPage() {
                     <p className="text-xs text-zinc-400 mt-1">{o.powerDescription}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addHomebrewOrigin({
+                          ...o,
+                          id: generateId("hb-orig"),
+                          name: `${o.name} (Cópia)`,
+                        });
+                        notify(`Origem "${o.name}" duplicada`);
+                      }}
+                      title="Duplicar origem"
+                      aria-label={`Duplicar origem ${o.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => startEditOrigin(o)}
@@ -1871,7 +2087,27 @@ export default function HomebrewPage() {
             </form>
           </Card>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                <Eye className="h-3 w-3" /> Prévia ao vivo
+              </span>
+              <Card className={cn("p-4 space-y-1 border-l-[3px]", ELEMENT_STYLES[tElement].borderLeft)}>
+                <p className="font-display text-sm font-semibold text-zinc-100">
+                  {tName.trim() || "Nome da Criatura"}{" "}
+                  <span className="font-mono text-xs text-zinc-400">
+                    (VD {tVd} • {tElement})
+                  </span>
+                </p>
+                <p className="font-mono text-xs text-zinc-400">
+                  PV {tPv} • Defesa {tDef}
+                </p>
+                <p className="text-xs text-zinc-400">
+                  {tDesc.trim() || "Descrição da criatura aparecerá aqui..."}
+                </p>
+              </Card>
+            </div>
+
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
               Ameaças Homebrew ({homebrewThreats.length})
             </h2>
@@ -1898,6 +2134,22 @@ export default function HomebrewPage() {
                     <p className="text-xs text-zinc-400 mt-1">{t.description}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addThreat({
+                          ...t,
+                          id: generateId("hb-threat"),
+                          name: `${t.name} (Cópia)`,
+                        });
+                        notify(`Ameaça "${t.name}" duplicada`);
+                      }}
+                      title="Duplicar ameaça"
+                      aria-label={`Duplicar ameaça ${t.name}`}
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
+                    >
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => startEditThreat(t)}

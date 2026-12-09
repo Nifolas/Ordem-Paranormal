@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SigilText } from "@/components/ui/SigilText";
 import {
@@ -14,12 +14,15 @@ import {
   Flame,
   Heart,
   Layers,
+  LayoutGrid,
+  List,
   Search,
   Shield,
   Skull,
   Sparkles,
   Swords,
   Wrench,
+  X,
   Zap,
 } from "lucide-react";
 import type {
@@ -86,7 +89,7 @@ import { GeneralSymbol } from "@/components/ui/ElementSymbol";
 import { BeginnerGuideContent } from "@/components/guide/BeginnerGuideModal";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
-import { Badge, Button, Card, Input, Modal } from "@/components/ui/primitives";
+import { Badge, Button, Card, EmptyState, Input, Modal } from "@/components/ui/primitives";
 import {
   buildGroupTokenGallery,
   groupBestiaryThreats,
@@ -134,17 +137,62 @@ export default function CompendioHubPage() {
   const { threats, homebrew } = useAppStore();
 
   const [section, setSection] = useState<HubSectionId>("hub");
-  useEffect(() => {
-    const sections: HubSectionId[] = ["guia", "origens", "classes", "poderes", "rituais", "equipamentos", "bestiario"];
-    const syncHash = () => {
-      const target = window.location.hash.slice(1) as HubSectionId;
-      if (sections.includes(target)) setSection(target);
-    };
-    syncHash();
-    window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
-  }, []);
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const globalSearchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const sections: HubSectionId[] = [
+      "guia",
+      "origens",
+      "classes",
+      "poderes",
+      "rituais",
+      "equipamentos",
+      "bestiario",
+    ];
+    const syncFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const secParam = params.get("sec") as HubSectionId | null;
+      const hashTarget = window.location.hash.slice(1) as HubSectionId;
+      if (secParam && sections.includes(secParam)) {
+        setSection(secParam);
+      } else if (sections.includes(hashTarget)) {
+        setSection(hashTarget);
+      }
+      const qParam = params.get("q");
+      if (qParam !== null) setSearch(qParam);
+    };
+    syncFromUrl();
+    window.addEventListener("hashchange", syncFromUrl);
+    return () => window.removeEventListener("hashchange", syncFromUrl);
+  }, []);
+
+  // Sincroniza seção e busca na URL sem recarregar a página
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (section !== "hub") params.set("sec", section);
+    else params.delete("sec");
+    if (search.trim()) params.set("q", search.trim());
+    else params.delete("q");
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    window.history.replaceState(null, "", nextUrl);
+  }, [section, search]);
+
+  // Atalho "/" para focar a busca global do Compêndio
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      globalSearchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [enabledSources, setEnabledSources] = useState<ContentSource[]>([
     ...DEFAULT_ENABLED_SOURCES,
     "guia_confidencial_vol1",
@@ -434,6 +482,64 @@ export default function CompendioHubPage() {
 
   const q = search.trim().toLowerCase();
 
+  // Busca global instantânea no Hub (quando o usuário digita na barra global)
+  const hubGlobalResults = useMemo(() => {
+    if (section !== "hub" || q.length < 2) return null;
+    const origins = allOrigins
+      .filter(
+        (o) =>
+          o.name.toLowerCase().includes(q) ||
+          o.powerName.toLowerCase().includes(q)
+      )
+      .slice(0, 4);
+    const powers = allPowers
+      .filter((p) => p.name.toLowerCase().includes(q))
+      .slice(0, 6);
+    const rituals = allRituals
+      .filter((r) => r.name.toLowerCase().includes(q))
+      .slice(0, 6);
+    const items = allItems
+      .filter((i) => i.name.toLowerCase().includes(q))
+      .slice(0, 6);
+    const mods = allMods
+      .filter((m) => m.name.toLowerCase().includes(q))
+      .slice(0, 4);
+    const curses = allCurses
+      .filter((c) => c.name.toLowerCase().includes(q))
+      .slice(0, 4);
+    const threatsMatched = groupedThreats
+      .filter((g) => g.displayName.toLowerCase().includes(q))
+      .slice(0, 4);
+    const total =
+      origins.length +
+      powers.length +
+      rituals.length +
+      items.length +
+      mods.length +
+      curses.length +
+      threatsMatched.length;
+    return {
+      origins,
+      powers,
+      rituals,
+      items,
+      mods,
+      curses,
+      threats: threatsMatched,
+      total,
+    };
+  }, [
+    section,
+    q,
+    allOrigins,
+    allPowers,
+    allRituals,
+    allItems,
+    allMods,
+    allCurses,
+    groupedThreats,
+  ]);
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-6">
       {/* Top Bar: Breadcrumbs + ← Voltar + Fontes */}
@@ -487,7 +593,76 @@ export default function CompendioHubPage() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <Input
+              ref={globalSearchRef}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                section === "hub"
+                  ? "Busca global no Compêndio..."
+                  : "Filtrar nesta seção..."
+              }
+              aria-label="Buscar no Compêndio"
+              className="h-8 pl-8 pr-12 text-xs"
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Limpar busca"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[2px] p-0.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <kbd className="pointer-events-none hidden sm:inline-flex absolute right-2 top-1/2 -translate-y-1/2 items-center rounded-[2px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                /
+              </kbd>
+            )}
+          </div>
+
+          {(section === "origens" ||
+            section === "poderes" ||
+            section === "equipamentos") && (
+            <div
+              className="inline-flex items-center rounded-[3px] border border-white/15 bg-[#121218] p-0.5"
+              role="group"
+              aria-label="Modo de exibição"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-label="Exibir em grade"
+                aria-pressed={viewMode === "grid"}
+                className={cn(
+                  "rounded-[2px] p-1.5 transition-colors",
+                  viewMode === "grid"
+                    ? "bg-[#1B1B21] text-white"
+                    : "text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                aria-label="Exibir em lista compacta"
+                aria-pressed={viewMode === "list"}
+                className={cn(
+                  "rounded-[2px] p-1.5 transition-colors",
+                  viewMode === "list"
+                    ? "bg-[#1B1B21] text-white"
+                    : "text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           {section === "bestiario" && (
             <Link href="/ameacas">
               <Button variant="outline" size="xs">
@@ -500,14 +675,14 @@ export default function CompendioHubPage() {
             type="button"
             onClick={() => setShowSourcesPanel((v) => !v)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+              "inline-flex items-center gap-1.5 rounded-[3px] border px-2.5 py-1.5 text-xs font-medium transition-colors",
               showSourcesPanel
                 ? "border-white bg-[#16161C] text-white"
                 : "border-white/15 bg-[#121218] text-zinc-300 hover:text-white"
             )}
           >
             <Layers className="h-3.5 w-3.5" />
-            <span>Livros & Suplementos</span>
+            <span>Fontes</span>
           </button>
         </div>
       </div>
@@ -542,10 +717,125 @@ export default function CompendioHubPage() {
             </h1>
             <p className="text-sm text-zinc-400 max-w-2xl">
               Explore todas as regras, origens, classes, poderes, rituais,
-              equipamentos e criaturas organizados passo a passo. Escolha uma
-              categoria abaixo para começar:
+              equipamentos e criaturas organizados passo a passo. Pressione{" "}
+              <kbd className="rounded-[2px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200">
+                /
+              </kbd>{" "}
+              para buscar em todo o acervo.
             </p>
           </div>
+
+          {hubGlobalResults && (
+            <Card className="p-4 space-y-3 vera-tab-enter">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <span className="font-mono text-xs text-zinc-300">
+                  Resultados para &ldquo;{search}&rdquo; ({hubGlobalResults.total})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="text-xs text-zinc-400 hover:text-white underline"
+                >
+                  Limpar
+                </button>
+              </div>
+              {hubGlobalResults.total === 0 ? (
+                <EmptyState
+                  icon={<Search className="h-5 w-5" />}
+                  title={`Nenhum registro encontrado para "${search}"`}
+                  description="Tente outro termo ou habilite mais livros em Fontes."
+                  action={
+                    <Button size="xs" variant="outline" onClick={() => setSearch("")}>
+                      Limpar busca
+                    </Button>
+                  }
+                />
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {hubGlobalResults.origins.map((o) => (
+                    <button
+                      key={`g-orig-${o.id}`}
+                      type="button"
+                      onClick={() => setDetailOrigin(o)}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs text-zinc-100 hover:border-emerald-400"
+                    >
+                      <span className="font-mono text-[10px] uppercase text-emerald-300">Origem</span>
+                      <span>{o.name}</span>
+                    </button>
+                  ))}
+                  {hubGlobalResults.powers.map((p) => (
+                    <button
+                      key={`g-pow-${p.id}`}
+                      type="button"
+                      onClick={() => setDetailPower(p)}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-zinc-100 hover:border-amber-400"
+                    >
+                      <span className="font-mono text-[10px] uppercase text-amber-300">Poder</span>
+                      <span>{p.name}</span>
+                    </button>
+                  ))}
+                  {hubGlobalResults.rituals.map((r) => (
+                    <button
+                      key={`g-rit-${r.id}`}
+                      type="button"
+                      onClick={() => setDetailRitual(r)}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-purple-500/30 bg-purple-500/10 px-2.5 py-1 text-xs text-zinc-100 hover:border-purple-400"
+                    >
+                      <span className="font-mono text-[10px] uppercase text-purple-300">Ritual</span>
+                      <span>{r.name}</span>
+                    </button>
+                  ))}
+                  {hubGlobalResults.items.map((it) => (
+                    <button
+                      key={`g-item-${it.id}`}
+                      type="button"
+                      onClick={() => setDetailItem(it)}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-orange-500/30 bg-orange-500/10 px-2.5 py-1 text-xs text-zinc-100 hover:border-orange-400"
+                    >
+                      <span className="font-mono text-[10px] uppercase text-orange-300">Item</span>
+                      <span>{it.name}</span>
+                    </button>
+                  ))}
+                  {hubGlobalResults.mods.map((m) => (
+                    <button
+                      key={`g-mod-${m.id}`}
+                      type="button"
+                      onClick={() => setDetailMod(m)}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-xs text-zinc-100 hover:border-cyan-400"
+                    >
+                      <span className="font-mono text-[10px] uppercase text-cyan-300">Mod</span>
+                      <span>{m.name}</span>
+                    </button>
+                  ))}
+                  {hubGlobalResults.curses.map((c) => (
+                    <button
+                      key={`g-curse-${c.id}`}
+                      type="button"
+                      onClick={() => setDetailCurse(c)}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-purple-500/30 bg-purple-500/10 px-2.5 py-1 text-xs text-zinc-100 hover:border-purple-400"
+                    >
+                      <span className="font-mono text-[10px] uppercase text-purple-300">Maldição</span>
+                      <span>{c.name}</span>
+                    </button>
+                  ))}
+                  {hubGlobalResults.threats.map((g) => (
+                    <button
+                      key={`g-thr-${g.baseThreat.id}`}
+                      type="button"
+                      onClick={() => {
+                        setDetailThreatGroup(g);
+                        setDetailThreat(g.baseThreat);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs text-zinc-100 hover:border-rose-400"
+                    >
+                      <span className="font-mono text-[10px] uppercase text-rose-300">Ameaça</span>
+                      <span>{g.displayName}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {HUB_CARDS.map((card) => {
@@ -644,7 +934,13 @@ export default function CompendioHubPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div
+            className={cn(
+              viewMode === "list"
+                ? "grid grid-cols-1 gap-2"
+                : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
+            )}
+          >
             {allOrigins
               .filter((o) => {
                 if (!q) return true;
@@ -1029,7 +1325,13 @@ export default function CompendioHubPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div
+            className={cn(
+              viewMode === "list"
+                ? "grid grid-cols-1 gap-2"
+                : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
+            )}
+          >
             {allPowers
               .filter((p) => {
                 if (powerSubmenu !== "todos" && p.category !== powerSubmenu)
@@ -1313,7 +1615,13 @@ export default function CompendioHubPage() {
                           {group.description}
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      <div
+                        className={cn(
+                          viewMode === "list"
+                            ? "grid grid-cols-1 gap-2"
+                            : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
+                        )}
+                      >
                         {group.mods.map((mod) => (
                           <button
                             key={mod.id}
@@ -1420,7 +1728,13 @@ export default function CompendioHubPage() {
                 })}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div
+              className={cn(
+                viewMode === "list"
+                  ? "grid grid-cols-1 gap-2"
+                  : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
+              )}
+            >
               {allItems
                 .filter((it) => {
                   const catKey = normalizeItemCategoryType(it);

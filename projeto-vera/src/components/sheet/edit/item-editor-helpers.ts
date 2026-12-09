@@ -64,7 +64,11 @@ export function computeKnownModEffects(
       res.labels.push("Calibre Grosso (+1 dado)");
     } else if (k.includes("reforcada")) {
       res.defenseBonus += 2;
-      res.labels.push("Reforçada (+2 Defesa)");
+      res.spaceDelta += 1;
+      res.labels.push("Reforçada (+2 Defesa, +1 esp.)");
+    } else if (k.includes("blindada")) {
+      res.spaceDelta += 1;
+      res.labels.push("Blindada (RD 5, +1 esp.)");
     } else if (k.includes("discreta") || k.includes("discreto")) {
       res.spaceDelta -= 1;
       res.labels.push("Discreta (-1 espaço)");
@@ -75,6 +79,82 @@ export function computeKnownModEffects(
   }
 
   return res;
+}
+
+export interface ModifiedItemPreview {
+  finalSpaces: number;
+  damageFormula?: string;
+  attackBonusDelta: number;
+  damageBonusDelta: number;
+  threatRange?: number;
+  critMultiplier?: number;
+  finalDefense?: number;
+  finalRd?: number;
+  accessoryBonusLabel?: string;
+  effectLabels: string[];
+}
+
+/**
+ * Calcula uma prévia legível dos atributos finais do item com as modificações aplicadas.
+ */
+export function computeModifiedItemPreview(
+  item: InventoryItem
+): ModifiedItemPreview {
+  const mods = item.modifications ?? [];
+  const effects = computeKnownModEffects(mods);
+  const hasBlindada = mods.some((m) => normMod(m.name).includes("blindada"));
+  const hasFuncao = mods.some((m) => normMod(m.name).includes("funcao adicional"));
+
+  const minSpaces = item.spaces > 0 ? 1 : 0;
+  const finalSpaces = Math.max(
+    minSpaces,
+    Number(((item.spaces ?? 0) + effects.spaceDelta).toFixed(1))
+  );
+
+  const damageFormula = item.damageFormula
+    ? effects.extraDiceStep > 0
+      ? bumpBaseDiceFormula(item.damageFormula, effects.extraDiceStep)
+      : item.damageFormula
+    : undefined;
+
+  const threatRange =
+    item.threatRange !== undefined
+      ? Math.max(1, Math.min(20, item.threatRange - effects.threatRangeReduction))
+      : undefined;
+
+  const finalDefense =
+    item.defenseBonus !== undefined || effects.defenseBonus > 0
+      ? (item.defenseBonus ?? 0) + effects.defenseBonus
+      : undefined;
+
+  const finalRd =
+    hasBlindada
+      ? Math.max(5, item.rdBonus ?? 0)
+      : item.rdBonus !== undefined && item.rdBonus > 0
+      ? item.rdBonus
+      : undefined;
+
+  let accessoryBonusLabel: string | undefined;
+  if (effects.accessorySkillUpgrade && hasFuncao) {
+    accessoryBonusLabel = "+5 perícia + 2ª perícia";
+  } else if (effects.accessorySkillUpgrade) {
+    accessoryBonusLabel = "+5 na perícia (era +2)";
+  } else if (hasFuncao) {
+    accessoryBonusLabel = "+2 em 2ª perícia";
+  }
+
+  return {
+    finalSpaces,
+    damageFormula,
+    attackBonusDelta: effects.attackBonus,
+    damageBonusDelta: effects.damageBonus,
+    threatRange,
+    critMultiplier: item.critMultiplier,
+    finalDefense,
+    finalRd,
+    accessoryBonusLabel,
+    effectLabels: effects.labels,
+  };
 }
 
 function bumpBaseDiceFormula(formula: string, extraDice: number): string {

@@ -126,7 +126,7 @@ export const Input = React.forwardRef<
         onBlur={onBlur}
         onWheel={onWheel}
         className={cn(
-          "h-9 w-full rounded-sm bg-[#09090B] border border-[#22222A] px-3 text-sm text-[#F4F4F5] placeholder:text-[#6E6E7E] focus:outline-none focus:border-[#525266] transition-colors",
+          "h-9 w-full rounded-[3px] bg-[#09090B] border border-[#22222A] px-3 text-sm text-[#F4F4F5] placeholder:text-[#6E6E7E] focus:outline-none focus:border-[#525266] transition-colors",
           className
         )}
         {...props}
@@ -158,7 +158,7 @@ export const Input = React.forwardRef<
         onChange?.(e);
       }}
       className={cn(
-        "h-9 w-full rounded-sm bg-[#09090B] border border-[#22222A] px-3 text-sm text-[#F4F4F5] placeholder:text-[#6E6E7E] focus:outline-none focus:border-[#525266] transition-colors",
+        "h-9 w-full rounded-[3px] bg-[#09090B] border border-[#22222A] px-3 text-sm text-[#F4F4F5] placeholder:text-[#6E6E7E] focus:outline-none focus:border-[#525266] transition-colors",
         className
       )}
       {...props}
@@ -229,7 +229,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      "w-full rounded-sm bg-[#09090B] border border-[#22222A] px-3 py-2.5 text-sm text-[#D4D4D8] leading-relaxed placeholder:text-[#6E6E7E] focus:outline-none focus:border-[#525266] transition-colors resize-y",
+      "w-full rounded-[3px] bg-[#09090B] border border-[#22222A] px-3 py-2.5 text-sm text-[#D4D4D8] leading-relaxed placeholder:text-[#6E6E7E] focus:outline-none focus:border-[#525266] transition-colors resize-y",
       className
     )}
     {...props}
@@ -488,7 +488,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "w-full bg-[#141418] border border-[#292932] shadow-2xl overflow-hidden flex flex-col min-h-0 overscroll-contain",
+          "vera-modal-enter w-full bg-[#141418] border border-[#292932] shadow-2xl overflow-hidden flex flex-col min-h-0 overscroll-contain",
           fullScreenMobile
             ? "h-[100dvh] max-w-full rounded-none border-0 lg:border lg:rounded-[3px]"
             : "rounded-[3px] max-h-[94dvh]",
@@ -529,5 +529,45 @@ export function Modal({
       </div>
     </div>,
     document.body
+  );
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+  className,
+}: {
+  icon?: React.ReactNode;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-[3px] border border-dashed border-[#292932] bg-[#141418] p-8 text-center flex flex-col items-center justify-center gap-3",
+        className
+      )}
+    >
+      {icon && (
+        <div className="flex h-11 w-11 items-center justify-center rounded-[3px] border border-[#292932] bg-[#1B1B21] text-[#9A9AA6]">
+          {icon}
+        </div>
+      )}
+      <div className="space-y-1 max-w-md">
+        <p className="font-display text-sm font-semibold text-[#F4F4F5]">
+          {title}
+        </p>
+        {description && (
+          <p className="text-xs text-[#9A9AA6] leading-relaxed">
+            {description}
+          </p>
+        )}
+      </div>
+      {action}
+    </div>
   );
 }

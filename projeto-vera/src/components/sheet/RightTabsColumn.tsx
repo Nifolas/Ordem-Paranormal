@@ -72,6 +72,7 @@ import {
   rollWeaponDamage,
 } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES, formatSigned, generateId } from "@/lib/utils";
+import { pushAppToast } from "@/lib/toast";
 import { ELEMENT_VISUALS } from "@/lib/ui-icons";
 import { ElementSymbol, ElementWatermark, GeneralSymbol, ThemedRitualSymbol } from "@/components/ui/ElementSymbol";
 import { TermTooltip } from "@/components/ui/TermTooltip";
@@ -1183,7 +1184,7 @@ export function RightTabsColumn({
       )}
 
       {/* Generous breathing workspace — zero max-h clipping */}
-      <div className="p-5 sm:p-6">
+      <div key={activeTab} className="p-5 sm:p-6 vera-tab-enter">
         {/* ================= PERÍCIAS (2 COLUNAS AMPLAS) ================= */}
         {activeTab === "pericias" && (
           <SkillsColumn
@@ -1347,16 +1348,30 @@ export function RightTabsColumn({
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              const removed = atk;
                               onUpdate((prev) => ({
                                 ...prev,
                                 attacks: prev.attacks.filter(
                                   (a) => a.id !== atk.id
                                 ),
-                              }))
-                            }
+                              }));
+                              pushAppToast({
+                                variant: "warning",
+                                title: `Ataque "${removed.name}" removido`,
+                                actionLabel: "Desfazer",
+                                onAction: () =>
+                                  onUpdate((prev) => ({
+                                    ...prev,
+                                    attacks: prev.attacks.some((a) => a.id === removed.id)
+                                      ? prev.attacks
+                                      : [removed, ...prev.attacks],
+                                  })),
+                              });
+                            }}
                             className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-red-400 transition-colors"
                             title="Excluir ataque"
+                            aria-label={`Excluir ataque ${atk.name}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1966,16 +1981,32 @@ export function RightTabsColumn({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() =>
+                                  onClick={() => {
+                                    const removed = ritual;
                                     onUpdate((prev) => ({
                                       ...prev,
                                       rituals: prev.rituals.filter(
                                         (r) => r.id !== ritual.id
                                       ),
-                                    }))
-                                  }
+                                    }));
+                                    pushAppToast({
+                                      variant: "warning",
+                                      title: `Ritual "${removed.name}" esquecido`,
+                                      actionLabel: "Desfazer",
+                                      onAction: () =>
+                                        onUpdate((prev) => ({
+                                          ...prev,
+                                          rituals: prev.rituals.some(
+                                            (r) => r.id === removed.id
+                                          )
+                                            ? prev.rituals
+                                            : [removed, ...prev.rituals],
+                                        })),
+                                    });
+                                  }}
                                   className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-red-400 transition-colors"
                                   title="Esquecer ritual"
+                                  aria-label={`Esquecer ritual ${ritual.name}`}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>

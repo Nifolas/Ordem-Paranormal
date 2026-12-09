@@ -140,6 +140,7 @@ function RollCard({
                 key={`${record.id}-d-${idx}`}
                 className={cn(
                   "inline-flex items-center justify-center rounded-[2px] font-mono border tabular-nums",
+                  !compact && "vera-dice-pop",
                   record.mode === "sum"
                     ? "h-6 min-w-[26px] px-1.5 text-xs font-semibold bg-[#16161C] text-[#F4F4F5] border-[#22222A]"
                     : isChosen

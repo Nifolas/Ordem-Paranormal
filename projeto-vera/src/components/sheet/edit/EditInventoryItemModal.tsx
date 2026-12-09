@@ -48,6 +48,7 @@ import { cn, generateId } from "@/lib/utils";
 import {
   BONUS_TARGET_OPTIONS,
   computeKnownModEffects,
+  computeModifiedItemPreview,
   DAMAGE_TYPE_SUGGESTIONS,
 } from "@/components/sheet/edit/item-editor-helpers";
 import { Badge, Button, Input, Modal, Textarea } from "@/components/ui/primitives";
@@ -1248,16 +1249,81 @@ export function EditInventoryItemModal({
         {/* ================= ABA 3: MODIFICAÇÕES & MALDIÇÕES ================= */}
         {activeTab === "mods" && (
           <div className="space-y-3.5">
-            {draftModContext && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-[#292932] bg-[#0D0D10] px-3 py-2">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#ECECEF]">
-                  Modificações para {draftModContext.label}
-                </span>
-                <span className="font-mono text-[10px] text-[#9A9AA6]">
-                  {compatibleMods.length} mod(s) · {compatibleCurses.length} maldição(ões) compatíveis
-                </span>
-              </div>
-            )}
+            {draftModContext && draftItemForMods && (() => {
+              const preview = computeModifiedItemPreview(draftItemForMods);
+              return (
+                <div className="rounded-[3px] border border-[#292932] bg-[#0D0D10] px-3 py-2.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#ECECEF]">
+                      Modificações para {draftModContext.label}
+                    </span>
+                    <span className="font-mono text-[10px] text-[#9A9AA6]">
+                      Cat. {ROMAN_CAT[category]} →{" "}
+                      <strong className="text-amber-300">
+                        Cat. {ROMAN_CAT[previewFinalCategory]}
+                      </strong>{" "}
+                      · {compatibleMods.length} mod(s) compatíveis
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-[#292932] pt-1.5 font-mono text-[11px] text-[#D4D4D8] tabular-nums">
+                    <span className="text-[10px] uppercase text-[#838390]">
+                      Prévia:
+                    </span>
+                    {preview.damageFormula && (
+                      <span>
+                        Dano{" "}
+                        <strong className="text-[#F4F4F5]">
+                          {preview.damageFormula}
+                          {preview.damageBonusDelta > 0
+                            ? `+${preview.damageBonusDelta}`
+                            : ""}
+                        </strong>
+                      </span>
+                    )}
+                    {preview.attackBonusDelta !== 0 && (
+                      <span>
+                        Ataque{" "}
+                        <strong className="text-emerald-400">
+                          +{preview.attackBonusDelta}
+                        </strong>
+                      </span>
+                    )}
+                    {preview.threatRange !== undefined && (
+                      <span>
+                        Crít{" "}
+                        <strong className="text-amber-300">
+                          {preview.threatRange}/×{preview.critMultiplier ?? 2}
+                        </strong>
+                      </span>
+                    )}
+                    {preview.finalDefense !== undefined && (
+                      <span>
+                        Def{" "}
+                        <strong className="text-emerald-400">
+                          +{preview.finalDefense}
+                        </strong>
+                      </span>
+                    )}
+                    {preview.finalRd !== undefined && (
+                      <span>
+                        RD <strong className="text-sky-300">{preview.finalRd}</strong>
+                      </span>
+                    )}
+                    {preview.accessoryBonusLabel && (
+                      <span className="text-emerald-400 font-semibold">
+                        {preview.accessoryBonusLabel}
+                      </span>
+                    )}
+                    <span>
+                      Espaços{" "}
+                      <strong className="text-[#F4F4F5]">
+                        {preview.finalSpaces}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Aplicadas atualmente */}
             <div className="space-y-2">
