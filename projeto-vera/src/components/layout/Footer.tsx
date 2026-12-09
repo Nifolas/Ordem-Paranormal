@@ -37,11 +37,11 @@ export function Footer() {
       : { dot: "bg-emerald-500", label: "Nuvem Operacional" };
 
   return (
-    <footer className="vera-no-print mt-12 border-t border-[#292932] bg-[#0D0D10]/95">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12">
+    <footer className="vera-no-print mt-8 sm:mt-12 border-t border-[#292932] bg-[#0D0D10]/95">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:py-10 sm:px-6">
+        <div className="grid grid-cols-2 gap-6 sm:gap-8 lg:grid-cols-12">
           {/* Coluna 1: Identidade */}
-          <div className="space-y-3 lg:col-span-5">
+          <div className="col-span-2 space-y-3 lg:col-span-5">
             <Link
               href="/"
               className="inline-flex items-center gap-2.5 group focus-visible:outline-none"
@@ -76,16 +76,16 @@ export function Footer() {
           </div>
 
           {/* Coluna 2: Plataforma */}
-          <div className="space-y-3 lg:col-span-3">
+          <div className="space-y-2.5 lg:col-span-3">
             <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#838390]">
               Plataforma
             </h3>
-            <ul className="space-y-2">
+            <ul className="space-y-1.5">
               {PLATFORM_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-xs text-[#B4B4BE] hover:text-[#F4F4F5] transition-colors"
+                    className="inline-block py-0.5 text-xs text-[#B4B4BE] hover:text-[#F4F4F5] transition-colors"
                   >
                     {item.label}
                   </Link>
@@ -95,16 +95,16 @@ export function Footer() {
           </div>
 
           {/* Coluna 3: Acervo & Regras */}
-          <div className="space-y-3 lg:col-span-2">
+          <div className="space-y-2.5 lg:col-span-2">
             <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#838390]">
               Acervo
             </h3>
-            <ul className="space-y-2">
+            <ul className="space-y-1.5">
               {COMPENDIUM_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-xs text-[#B4B4BE] hover:text-[#F4F4F5] transition-colors"
+                    className="inline-block py-0.5 text-xs text-[#B4B4BE] hover:text-[#F4F4F5] transition-colors"
                   >
                     {item.label}
                   </Link>
@@ -114,7 +114,7 @@ export function Footer() {
           </div>
 
           {/* Coluna 4: Conta */}
-          <div className="space-y-3 lg:col-span-2">
+          <div className="col-span-2 sm:col-span-1 space-y-2.5 lg:col-span-2">
             <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#838390]">
               Acesso
             </h3>

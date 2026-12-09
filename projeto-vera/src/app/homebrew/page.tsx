@@ -99,6 +99,7 @@ export default function HomebrewPage() {
   const formTopRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<HomebrewTab>("rituais");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
 
   const notify = (msg: string, variant: "success" | "info" | "warning" | "error" = "success") => {
     pushAppToast({ title: msg, variant });
@@ -729,30 +730,39 @@ export default function HomebrewPage() {
           </Card>
 
           <div className="space-y-3">
-            {/* Prévia ao vivo */}
+            {/* Prévia ao vivo (recolhível no mobile, sempre visível no desktop) */}
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-zinc-200 lg:pointer-events-none"
+              >
                 <Eye className="h-3 w-3" /> Prévia ao vivo
-              </span>
-              <Card className={cn("p-4 space-y-1.5 border-l-[3px]", ELEMENT_STYLES[rElement].borderLeft)}>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-display font-semibold text-sm text-zinc-100">
-                    {rName.trim() || "Nome do Ritual"}
-                  </span>
-                  <span className={cn("rounded border px-1.5 py-0.5 font-mono text-[10px]", ELEMENT_STYLES[rElement].badge)}>
-                    {rElement}
-                  </span>
-                  <Badge className="font-mono text-[10px]">
-                    {rCircle}ºC • {rPe} PE
-                  </Badge>
-                </div>
-                <p className="font-mono text-[11px] text-zinc-400">
-                  {rExec} · {rRange} · {rTarget} · {rDuration}
-                </p>
-                <p className="text-xs text-zinc-300 line-clamp-3">
-                  {rDesc.trim() || "O efeito normal do ritual aparecerá aqui em tempo real..."}
-                </p>
-              </Card>
+                <span className="lg:hidden text-[10px] underline">
+                  ({mobilePreviewOpen ? "ocultar" : "mostrar"})
+                </span>
+              </button>
+              <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
+                <Card className={cn("p-4 space-y-1.5 border-l-[3px]", ELEMENT_STYLES[rElement].borderLeft)}>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-display font-semibold text-sm text-zinc-100">
+                      {rName.trim() || "Nome do Ritual"}
+                    </span>
+                    <span className={cn("rounded border px-1.5 py-0.5 font-mono text-[10px]", ELEMENT_STYLES[rElement].badge)}>
+                      {rElement}
+                    </span>
+                    <Badge className="font-mono text-[10px]">
+                      {rCircle}ºC • {rPe} PE
+                    </Badge>
+                  </div>
+                  <p className="font-mono text-[11px] text-zinc-400">
+                    {rExec} · {rRange} · {rTarget} · {rDuration}
+                  </p>
+                  <p className="text-xs text-zinc-300 line-clamp-3">
+                    {rDesc.trim() || "O efeito normal do ritual aparecerá aqui em tempo real..."}
+                  </p>
+                </Card>
+              </div>
             </div>
 
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -998,21 +1008,30 @@ export default function HomebrewPage() {
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-zinc-200 lg:pointer-events-none"
+              >
                 <Eye className="h-3 w-3" /> Prévia ao vivo
-              </span>
-              <Card className="p-4 space-y-1">
-                <p className="font-display text-sm font-semibold text-zinc-100">
-                  {wName.trim() || "Nome da Arma"}
-                </p>
-                <p className="font-mono text-xs text-purple-300">
-                  {wSubtype}
-                  {wSubtype === "Fogo" && wAutomatic ? " (Automática)" : ""} • {wGrip} • {wDamage || "1d6"} ({wType || "Corte"}) • Cat {wCat} • {wSpaces} esp.
-                </p>
-                <p className="text-xs text-zinc-400">
-                  {wDesc.trim() || "A descrição e propriedades especiais aparecerão aqui..."}
-                </p>
-              </Card>
+                <span className="lg:hidden text-[10px] underline">
+                  ({mobilePreviewOpen ? "ocultar" : "mostrar"})
+                </span>
+              </button>
+              <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
+                <Card className="p-4 space-y-1">
+                  <p className="font-display text-sm font-semibold text-zinc-100">
+                    {wName.trim() || "Nome da Arma"}
+                  </p>
+                  <p className="font-mono text-xs text-purple-300">
+                    {wSubtype}
+                    {wSubtype === "Fogo" && wAutomatic ? " (Automática)" : ""} • {wGrip} • {wDamage || "1d6"} ({wType || "Corte"}) • Cat {wCat} • {wSpaces} esp.
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    {wDesc.trim() || "A descrição e propriedades especiais aparecerão aqui..."}
+                  </p>
+                </Card>
+              </div>
             </div>
 
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -1246,24 +1265,33 @@ export default function HomebrewPage() {
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-zinc-200 lg:pointer-events-none"
+              >
                 <Eye className="h-3 w-3" /> Prévia ao vivo
-              </span>
-              <Card className="p-4 space-y-1">
-                <p className="font-display text-sm font-semibold text-zinc-100">
-                  {iName.trim() || "Nome do Item"}
-                </p>
-                <p className="font-mono text-xs text-zinc-400">
-                  {ITEM_CATEGORY_META.find((c) => c.key === iType)?.singular ?? iType}
-                  {iType === "protecao" ? ` (${iProtClass})` : ""}
-                  {iType === "municao" ? ` (${iAmmoSubtype})` : ""} • Cat {iCat} • {iSpaces} esp.
-                  {iDef > 0 ? ` • +${iDef} Def` : ""}
-                  {iCarry > 0 ? ` • +${iCarry} Carga` : ""}
-                </p>
-                <p className="text-xs text-zinc-400">
-                  {iDesc.trim() || "Descrição e efeito do equipamento aparecerão aqui..."}
-                </p>
-              </Card>
+                <span className="lg:hidden text-[10px] underline">
+                  ({mobilePreviewOpen ? "ocultar" : "mostrar"})
+                </span>
+              </button>
+              <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
+                <Card className="p-4 space-y-1">
+                  <p className="font-display text-sm font-semibold text-zinc-100">
+                    {iName.trim() || "Nome do Item"}
+                  </p>
+                  <p className="font-mono text-xs text-zinc-400">
+                    {ITEM_CATEGORY_META.find((c) => c.key === iType)?.singular ?? iType}
+                    {iType === "protecao" ? ` (${iProtClass})` : ""}
+                    {iType === "municao" ? ` (${iAmmoSubtype})` : ""} • Cat {iCat} • {iSpaces} esp.
+                    {iDef > 0 ? ` • +${iDef} Def` : ""}
+                    {iCarry > 0 ? ` • +${iCarry} Carga` : ""}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    {iDesc.trim() || "Descrição e efeito do equipamento aparecerão aqui..."}
+                  </p>
+                </Card>
+              </div>
             </div>
 
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -1466,27 +1494,36 @@ export default function HomebrewPage() {
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-zinc-200 lg:pointer-events-none"
+              >
                 <Eye className="h-3 w-3" /> Prévia ao vivo
-              </span>
-              <Card className="p-4 space-y-1">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <p className="font-display text-sm font-semibold text-zinc-100">
-                    {pName.trim() || "Nome do Poder"}
+                <span className="lg:hidden text-[10px] underline">
+                  ({mobilePreviewOpen ? "ocultar" : "mostrar"})
+                </span>
+              </button>
+              <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
+                <Card className="p-4 space-y-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="font-display text-sm font-semibold text-zinc-100">
+                      {pName.trim() || "Nome do Poder"}
+                    </p>
+                    <Badge variant="outline" className="text-[10px] uppercase">
+                      {pCat}
+                    </Badge>
+                    {pPe > 0 && (
+                      <span className="font-mono text-xs text-yellow-400">
+                        ({pPe} PE)
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-400">
+                    {pDesc.trim() || "Descrição do poder aparecerá aqui..."}
                   </p>
-                  <Badge variant="outline" className="text-[10px] uppercase">
-                    {pCat}
-                  </Badge>
-                  {pPe > 0 && (
-                    <span className="font-mono text-xs text-yellow-400">
-                      ({pPe} PE)
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-zinc-400">
-                  {pDesc.trim() || "Descrição do poder aparecerá aqui..."}
-                </p>
-              </Card>
+                </Card>
+              </div>
             </div>
 
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -1669,22 +1706,31 @@ export default function HomebrewPage() {
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-zinc-200 lg:pointer-events-none"
+              >
                 <Eye className="h-3 w-3" /> Prévia ao vivo
-              </span>
-              <Card className="p-4 space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-display text-sm font-semibold text-zinc-100">
-                    {trName.trim() || "Nome da Trilha"}
+                <span className="lg:hidden text-[10px] underline">
+                  ({mobilePreviewOpen ? "ocultar" : "mostrar"})
+                </span>
+              </button>
+              <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
+                <Card className="p-4 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-display text-sm font-semibold text-zinc-100">
+                      {trName.trim() || "Nome da Trilha"}
+                    </p>
+                    <Badge variant="outline" className="text-[10px] capitalize">
+                      {trClass}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-zinc-400">
+                    {trDesc.trim() || "Descrição da trilha aparecerá aqui..."}
                   </p>
-                  <Badge variant="outline" className="text-[10px] capitalize">
-                    {trClass}
-                  </Badge>
-                </div>
-                <p className="text-xs text-zinc-400">
-                  {trDesc.trim() || "Descrição da trilha aparecerá aqui..."}
-                </p>
-              </Card>
+                </Card>
+              </div>
             </div>
 
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -1865,20 +1911,29 @@ export default function HomebrewPage() {
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-zinc-200 lg:pointer-events-none"
+              >
                 <Eye className="h-3 w-3" /> Prévia ao vivo
-              </span>
-              <Card className="p-4 space-y-1">
-                <p className="font-display text-sm font-semibold text-zinc-100">
-                  {oName.trim() || "Nome da Origem"}
-                </p>
-                <p className="text-xs text-purple-300">
-                  Poder: {oPowerName.trim() || "Poder de Origem"}
-                </p>
-                <p className="text-xs text-zinc-400">
-                  {oPowerDesc.trim() || oDesc.trim() || "Descrição e poder da origem aparecerão aqui..."}
-                </p>
-              </Card>
+                <span className="lg:hidden text-[10px] underline">
+                  ({mobilePreviewOpen ? "ocultar" : "mostrar"})
+                </span>
+              </button>
+              <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
+                <Card className="p-4 space-y-1">
+                  <p className="font-display text-sm font-semibold text-zinc-100">
+                    {oName.trim() || "Nome da Origem"}
+                  </p>
+                  <p className="text-xs text-purple-300">
+                    Poder: {oPowerName.trim() || "Poder de Origem"}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    {oPowerDesc.trim() || oDesc.trim() || "Descrição e poder da origem aparecerão aqui..."}
+                  </p>
+                </Card>
+              </div>
             </div>
 
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -2089,23 +2144,32 @@ export default function HomebrewPage() {
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-zinc-200 lg:pointer-events-none"
+              >
                 <Eye className="h-3 w-3" /> Prévia ao vivo
-              </span>
-              <Card className={cn("p-4 space-y-1 border-l-[3px]", ELEMENT_STYLES[tElement].borderLeft)}>
-                <p className="font-display text-sm font-semibold text-zinc-100">
-                  {tName.trim() || "Nome da Criatura"}{" "}
-                  <span className="font-mono text-xs text-zinc-400">
-                    (VD {tVd} • {tElement})
-                  </span>
-                </p>
-                <p className="font-mono text-xs text-zinc-400">
-                  PV {tPv} • Defesa {tDef}
-                </p>
-                <p className="text-xs text-zinc-400">
-                  {tDesc.trim() || "Descrição da criatura aparecerá aqui..."}
-                </p>
-              </Card>
+                <span className="lg:hidden text-[10px] underline">
+                  ({mobilePreviewOpen ? "ocultar" : "mostrar"})
+                </span>
+              </button>
+              <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
+                <Card className={cn("p-4 space-y-1 border-l-[3px]", ELEMENT_STYLES[tElement].borderLeft)}>
+                  <p className="font-display text-sm font-semibold text-zinc-100">
+                    {tName.trim() || "Nome da Criatura"}{" "}
+                    <span className="font-mono text-xs text-zinc-400">
+                      (VD {tVd} • {tElement})
+                    </span>
+                  </p>
+                  <p className="font-mono text-xs text-zinc-400">
+                    PV {tPv} • Defesa {tDef}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    {tDesc.trim() || "Descrição da criatura aparecerá aqui..."}
+                  </p>
+                </Card>
+              </div>
             </div>
 
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">

@@ -103,9 +103,13 @@ export function Navbar() {
     const updateDotPos = () => {
       const rect = syncDotRef.current?.getBoundingClientRect();
       if (!rect) return;
+      const clampedLeft = Math.min(
+        Math.max(96, rect.left + rect.width / 2),
+        window.innerWidth - 96
+      );
       setSyncTooltipPos({
         top: rect.bottom + 8,
-        left: rect.left + rect.width / 2,
+        left: clampedLeft,
       });
     };
     updateDotPos();
@@ -398,6 +402,17 @@ export function Navbar() {
                   </Link>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  openCommandPalette();
+                }}
+                className="flex w-full items-center gap-2.5 rounded-[3px] px-3 py-2.5 text-xs font-medium text-[#9A9AA6] hover:bg-[#1B1B21] hover:text-[#ECECEF]"
+              >
+                <Search className="h-4 w-4" strokeWidth={1.5} />
+                <span>Busca Rápida & Comandos</span>
+              </button>
               <Link
                 href={user ? "/conta" : "/login"}
                 onClick={() => setMobileOpen(false)}

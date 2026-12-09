@@ -19,7 +19,11 @@ import {
 const ATTRS: AttributeKey[] = ["AGI", "FOR", "INT", "PRE", "VIG"];
 const ROMAN = ["0", "I", "II", "III", "IV"];
 
-export function PrintableAgentSheet({ agent }: { agent: Agent }) {
+export const PrintableAgentSheet = React.memo(function PrintableAgentSheet({
+  agent,
+}: {
+  agent: Agent;
+}) {
   const cls = getClassById(agent.classId);
   const origin = getOriginById(agent.originId);
   const trail = cls.trilhas.find((t) => t.id === agent.trilhaId);
@@ -339,4 +343,4 @@ export function PrintableAgentSheet({ agent }: { agent: Agent }) {
       </div>
     </div>
   );
-}
+});

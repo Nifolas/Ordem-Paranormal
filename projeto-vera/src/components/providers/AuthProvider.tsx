@@ -184,6 +184,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const suppressAutoSyncRef = useRef<boolean>(false);
   const hydratedAgentIdsRef = useRef<Set<string>>(new Set());
   const hydratedCampaignIdsRef = useRef<Set<string>>(new Set());
+  const inFlightAgentLoadsRef = useRef<Map<string, Promise<boolean>>>(new Map());
 
   // Timers de debounce independentes por ID (evita re-enviar tudo ao editar 1 ficha)
   const agentTimersRef = useRef<Map<string, number>>(new Map());
@@ -342,6 +343,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       activeUserIdRef.current = nextUser.id;
       hydratedAgentIdsRef.current = new Set();
       hydratedCampaignIdsRef.current = new Set();
+      inFlightAgentLoadsRef.current.clear();
       setUser(nextUser);
       setUsername(deriveUsername(nextUser));
       const initialAvatar = deriveAvatarUrl(nextUser);
@@ -357,6 +359,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // Stale-While-Revalidate (0ms): hidrata imediatamente do cache local do usuário
+      // para nunca bloquear `/agente/[id]` ou `/agentes` esperando todas as listas da nuvem.
+      const initialLocalCache = readScopedStorage(nextUser.id);
+      suppressAutoSyncRef.current = true;
+      store.switchStorageScope(nextUser.id);
+      suppressAutoSyncRef.current = false;
+      if (
+        initialLocalCache.agents.length > 0 ||
+        initialLocalCache.campaigns.length > 0
+      ) {
+        setLoading(false);
+      }
+
       setSyncStatus("syncing");
       // Busca parcial leve nas listagens (sem baixar jsonb `data` de agentes/campanhas)
       const [agentSummaries, campaignSummaries, cloudHomebrews] =
@@ -368,9 +383,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (activeUserIdRef.current !== nextUser.id) return;
 
+      // Combina o cache local com o estado em memória atual (preserva fichas recém-baixadas
+      // via ensureAgentLoaded paralelo ou editadas durante o carregamento das listas)
       const localCache = readScopedStorage(nextUser.id);
-      const localAgentsById = new Map(localCache.agents.map((a) => [a.id, a]));
-      const localCampsById = new Map(localCache.campaigns.map((c) => [c.id, c]));
+      const memoryAgents = useAppStore.getState().agents;
+      const memoryCamps = useAppStore.getState().campaigns;
+      const localAgentsById = new Map<string, Agent>(
+        localCache.agents.map((a) => [a.id, a])
+      );
+      for (const mem of memoryAgents) {
+        const prev = localAgentsById.get(mem.id);
+        if (
+          isFullAgentCached(mem) &&
+          (!prev ||
+            !isFullAgentCached(prev) ||
+            toEpoch(mem.updatedAt) >= toEpoch(prev.updatedAt))
+        ) {
+          localAgentsById.set(mem.id, mem);
+        }
+      }
+
+      const localCampsById = new Map<string, Campaign>(
+        localCache.campaigns.map((c) => [c.id, c])
+      );
+      for (const mem of memoryCamps) {
+        const prev = localCampsById.get(mem.id);
+        if (!prev || toEpoch(mem.updatedAt) >= toEpoch(prev.updatedAt)) {
+          localCampsById.set(mem.id, mem);
+        }
+      }
 
       const agentIdsToPush: string[] = [];
       const mergedAgents: Agent[] | null =
@@ -648,27 +689,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (agentId: string): Promise<boolean> => {
       const store = useAppStore.getState();
       const existing = store.agents.find((a) => a.id === agentId);
+      const uid = activeUserIdRef.current ?? user?.id ?? null;
+
       if (
         existing &&
         isFullAgentCached(existing) &&
-        (!user || hydratedAgentIdsRef.current.has(agentId))
+        (!uid || hydratedAgentIdsRef.current.has(agentId))
       ) {
         return true;
       }
 
-      if (!user) return Boolean(existing);
+      if (!uid) return Boolean(existing && isFullAgentCached(existing));
+
+      // Deduplica requisições simultâneas (ex.: prefetch no hover + clique imediato)
+      const inflight = inFlightAgentLoadsRef.current.get(agentId);
+      if (inflight) return inflight;
 
       const supabase = createSupabaseBrowserClient();
-      if (!supabase) return Boolean(existing);
+      if (!supabase) return Boolean(existing && isFullAgentCached(existing));
 
-      const full = await fetchFullAgentById(supabase, user.id, agentId);
-      if (!full) return Boolean(existing && isFullAgentCached(existing));
+      const promise = (async () => {
+        try {
+          const timeoutPromise = new Promise<null>((resolve) =>
+            window.setTimeout(() => resolve(null), 10000)
+          );
+          const full = await Promise.race([
+            fetchFullAgentById(supabase, uid, agentId),
+            timeoutPromise,
+          ]);
+          if (activeUserIdRef.current !== uid) return false;
+          if (!full) {
+            return Boolean(existing && isFullAgentCached(existing));
+          }
 
-      hydratedAgentIdsRef.current.add(agentId);
-      suppressAutoSyncRef.current = true;
-      useAppStore.getState().upsertHydratedAgent(full);
-      suppressAutoSyncRef.current = false;
-      return true;
+          hydratedAgentIdsRef.current.add(agentId);
+          suppressAutoSyncRef.current = true;
+          useAppStore.getState().upsertHydratedAgent(full);
+          suppressAutoSyncRef.current = false;
+          return true;
+        } finally {
+          inFlightAgentLoadsRef.current.delete(agentId);
+        }
+      })();
+
+      inFlightAgentLoadsRef.current.set(agentId, promise);
+      return promise;
     },
     [user]
   );

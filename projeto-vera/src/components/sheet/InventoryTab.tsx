@@ -1,11 +1,23 @@
 "use client";
 
-import { EditInventoryItemModal } from "@/components/sheet/edit/EditInventoryItemModal";
+import dynamic from "next/dynamic";
 import {
   buildSyncedAttackFromWeapon,
   computeModifiedItemPreview,
 } from "@/components/sheet/edit/item-editor-helpers";
 import { pushAppToast } from "@/lib/toast";
+
+const EditInventoryItemModal = dynamic(
+  () =>
+    import("@/components/sheet/edit/EditInventoryItemModal").then(
+      (m) => m.EditInventoryItemModal
+    ),
+  { ssr: false }
+);
+const InventoryCatalogModal = dynamic(
+  () => import("./InventoryCatalogModal").then((m) => m.InventoryCatalogModal),
+  { ssr: false }
+);
 
 import React, { useDeferredValue, useMemo, useState } from "react";
 import {
@@ -79,7 +91,6 @@ import { cn, ELEMENT_STYLES, generateId } from "@/lib/utils";
 import { ITEM_CATEGORY_VISUALS, getItemVisualIcon } from "@/lib/ui-icons";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { useAppStore } from "@/store/useAppStore";
-import { InventoryCatalogModal } from "./InventoryCatalogModal";
 import {
   Badge,
   Button,
@@ -918,7 +929,7 @@ export function InventoryTab({
                           elemStyle && cn("border-l-[3px]", elemStyle.borderLeft)
                         )}
                       >
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-3">
                           <div className="min-w-0 space-y-1 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
@@ -1238,14 +1249,16 @@ export function InventoryTab({
         </div>
       )}
 
-      {/* 2-Column 9-Category Catalog Modal */}
-      <InventoryCatalogModal
-        open={catalogOpen}
-        onClose={() => setCatalogOpen(false)}
-        agent={agent}
-        onUpdate={onUpdate}
-        initialTab={typeFilter === "todos" ? "todos" : typeFilter}
-      />
+      {/* 2-Column 9-Category Catalog Modal (lazy) */}
+      {catalogOpen && (
+        <InventoryCatalogModal
+          open={catalogOpen}
+          onClose={() => setCatalogOpen(false)}
+          agent={agent}
+          onUpdate={onUpdate}
+          initialTab={typeFilter === "todos" ? "todos" : typeFilter}
+        />
+      )}
 
       {/* Modal: Modificações & Maldições */}
       <Modal
@@ -1606,12 +1619,13 @@ export function InventoryTab({
         )}
       </Modal>
 
-      <EditInventoryItemModal
-        item={editingItemModal}
-        enabledSources={agent.enabledSources}
-        homebrewModifications={homebrew.modifications}
-        homebrewCurses={homebrew.curses}
-        onClose={() => setEditingItemModal(null)}
+      {editingItemModal && (
+        <EditInventoryItemModal
+          item={editingItemModal}
+          enabledSources={agent.enabledSources}
+          homebrewModifications={homebrew.modifications}
+          homebrewCurses={homebrew.curses}
+          onClose={() => setEditingItemModal(null)}
         onSave={(updated, { syncCombat }) =>
           onUpdate((prev) => {
             if (!syncCombat) {
@@ -1658,7 +1672,8 @@ export function InventoryTab({
             };
           })
         }
-      />
+        />
+      )}
     </div>
   );
 }

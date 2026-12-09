@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertTriangle,
   Backpack,
@@ -35,10 +36,41 @@ import type {
 } from "@/types/ordem";
 import { BASE_RITUALS } from "@/data/rituals";
 import { BASE_ITEMS } from "@/data/equipment";
-import { EditAttackModal } from "@/components/sheet/edit/EditAttackModal";
-import { EditInventoryItemModal } from "@/components/sheet/edit/EditInventoryItemModal";
 import { buildSyncedAttackFromWeapon } from "@/components/sheet/edit/item-editor-helpers";
-import { EditRitualModal } from "@/components/sheet/edit/EditRitualModal";
+import type { RitualAppliedState } from "@/components/sheet/RitualResultModal";
+
+const EditAttackModal = dynamic(
+  () =>
+    import("@/components/sheet/edit/EditAttackModal").then(
+      (m) => m.EditAttackModal
+    ),
+  { ssr: false }
+);
+const EditInventoryItemModal = dynamic(
+  () =>
+    import("@/components/sheet/edit/EditInventoryItemModal").then(
+      (m) => m.EditInventoryItemModal
+    ),
+  { ssr: false }
+);
+const EditRitualModal = dynamic(
+  () =>
+    import("@/components/sheet/edit/EditRitualModal").then(
+      (m) => m.EditRitualModal
+    ),
+  { ssr: false }
+);
+const RitualResultModal = dynamic(
+  () =>
+    import("@/components/sheet/RitualResultModal").then(
+      (m) => m.RitualResultModal
+    ),
+  { ssr: false }
+);
+const RitualLibraryModal = dynamic(
+  () => import("./RitualLibraryModal").then((m) => m.RitualLibraryModal),
+  { ssr: false }
+);
 import {
   applyDamageBonusToFormula,
   resolveRitualDamage,
@@ -48,10 +80,6 @@ import {
   parseRitualCastEffect,
   type ParsedRitualEffect,
 } from "@/lib/ritual-cast-parser";
-import {
-  RitualResultModal,
-  type RitualAppliedState,
-} from "@/components/sheet/RitualResultModal";
 import type { FormulaRollResult } from "@/engine/sheetCalculator";
 import { getAgentSkillList, SKILLS_BY_KEY, SKILLS_LIST } from "@/data/skills";
 import {
@@ -99,7 +127,6 @@ import { useAppStore } from "@/store/useAppStore";
 import { AbilitiesTab } from "./AbilitiesTab";
 import { AlliesTab } from "./AlliesTab";
 import { InventoryTab } from "./InventoryTab";
-import { RitualLibraryModal } from "./RitualLibraryModal";
 import { SkillsColumn } from "./SkillsColumn";
 import {
   Badge,
@@ -245,8 +272,8 @@ export function RightTabsColumn({
 
   const [peAlert, setPeAlert] = useState<string | null>(null);
 
-  const vitals = getAgentEffectiveVitals(agent);
-  const combatStats = calculateCombatStats(agent);
+  const vitals = useMemo(() => getAgentEffectiveVitals(agent), [agent]);
+  const combatStats = useMemo(() => calculateCombatStats(agent), [agent]);
 
   const allLibraryRituals = useMemo(
     () => [
@@ -1184,7 +1211,7 @@ export function RightTabsColumn({
       )}
 
       {/* Generous breathing workspace — zero max-h clipping */}
-      <div key={activeTab} className="p-5 sm:p-6 vera-tab-enter">
+      <div key={activeTab} className="p-3.5 sm:p-5 lg:p-6 vera-tab-enter">
         {/* ================= PERÍCIAS (2 COLUNAS AMPLAS) ================= */}
         {activeTab === "pericias" && (
           <SkillsColumn
@@ -1258,7 +1285,7 @@ export function RightTabsColumn({
                       key={atk.id}
                       className="rounded-md border border-[#22222A] bg-[#0D0D11] hover:border-[#32323E] p-4 space-y-3.5 transition-colors"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-3">
                         <div className="min-w-0 space-y-1.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="font-display text-[15px] font-bold text-[#F4F4F5]">
@@ -2546,14 +2573,16 @@ export function RightTabsColumn({
         </form>
       </Modal>
 
-      {/* ================= MODAL: APRENDER RITUAL (GRADE 3 COLUNAS + DETALHES) ================= */}
-      <RitualLibraryModal
-        open={ritModalOpen}
-        onClose={() => setRitModalOpen(false)}
-        agent={agent}
-        allLibraryRituals={allLibraryRituals}
-        onUpdate={onUpdate}
-      />
+      {/* ================= MODAL: APRENDER RITUAL (lazy) ================= */}
+      {ritModalOpen && (
+        <RitualLibraryModal
+          open={ritModalOpen}
+          onClose={() => setRitModalOpen(false)}
+          agent={agent}
+          allLibraryRituals={allLibraryRituals}
+          onUpdate={onUpdate}
+        />
+      )}
 
       {/* ================= MODAL: CUSTO DO PARANORMAL ================= */}
       <Modal
@@ -2664,112 +2693,120 @@ export function RightTabsColumn({
         )}
       </Modal>
 
-      {/* ================= MODAL: RESULTADO DO RITUAL (PORTAL z-[100]) ================= */}
-      <RitualResultModal
-        open={Boolean(ritualResultState)}
-        parsed={ritualResultState?.parsed ?? null}
-        rollResult={ritualResultState?.rollResult ?? null}
-        appliedState={ritualResultState?.appliedState ?? "none"}
-        alreadyActiveOnSheet={Boolean(
-          ritualResultState?.parsed.sheetEffect &&
-            (agent.status.customEffects ?? []).some(
-              (ef) => ef.id === ritualResultState.parsed.sheetEffect!.id
-            )
-        )}
-        onClose={() => setRitualResultState(null)}
-        onReroll={() => {
-          if (!ritualResultState || ritualResultState.appliedState !== "none") {
-            return;
+      {/* ================= MODAL: RESULTADO DO RITUAL (PORTAL z-[100], lazy) ================= */}
+      {ritualResultState && (
+        <RitualResultModal
+          open={Boolean(ritualResultState)}
+          parsed={ritualResultState?.parsed ?? null}
+          rollResult={ritualResultState?.rollResult ?? null}
+          appliedState={ritualResultState?.appliedState ?? "none"}
+          alreadyActiveOnSheet={Boolean(
+            ritualResultState?.parsed.sheetEffect &&
+              (agent.status.customEffects ?? []).some(
+                (ef) => ef.id === ritualResultState.parsed.sheetEffect!.id
+              )
+          )}
+          onClose={() => setRitualResultState(null)}
+          onReroll={() => {
+            if (!ritualResultState || ritualResultState.appliedState !== "none") {
+              return;
+            }
+            const nextRoll = executeRitualEffectRoll(
+              ritualResultState.ritual,
+              ritualResultState.parsed
+            );
+            setRitualResultState((prev) =>
+              prev ? { ...prev, rollResult: nextRoll } : null
+            );
+          }}
+          onApplySelf={handleApplyRitualEffectSelf}
+          onApplyAlly={handleApplyRitualEffectAlly}
+        />
+      )}
+
+      {editingAttack && (
+        <EditAttackModal
+          attack={editingAttack}
+          onClose={() => setEditingAttack(null)}
+          onSave={(updated) =>
+            onUpdate((prev) => ({
+              ...prev,
+              attacks: prev.attacks.map((a) =>
+                a.id === updated.id ? updated : a
+              ),
+            }))
           }
-          const nextRoll = executeRitualEffectRoll(
-            ritualResultState.ritual,
-            ritualResultState.parsed
-          );
-          setRitualResultState((prev) =>
-            prev ? { ...prev, rollResult: nextRoll } : null
-          );
-        }}
-        onApplySelf={handleApplyRitualEffectSelf}
-        onApplyAlly={handleApplyRitualEffectAlly}
-      />
+        />
+      )}
 
-      <EditAttackModal
-        attack={editingAttack}
-        onClose={() => setEditingAttack(null)}
-        onSave={(updated) =>
-          onUpdate((prev) => ({
-            ...prev,
-            attacks: prev.attacks.map((a) =>
-              a.id === updated.id ? updated : a
-            ),
-          }))
-        }
-      />
+      {editingWeaponItem && (
+        <EditInventoryItemModal
+          item={editingWeaponItem}
+          initialTab="mods"
+          enabledSources={agent.enabledSources}
+          homebrewModifications={homebrew.modifications}
+          homebrewCurses={homebrew.curses}
+          onClose={() => setEditingWeaponItem(null)}
+          onSave={(updated, { syncCombat }) =>
+            onUpdate((prev) => {
+              if (!syncCombat) {
+                return {
+                  ...prev,
+                  inventory: prev.inventory.map((i) =>
+                    i.id === updated.id ? updated : i
+                  ),
+                };
+              }
+              const prevItem = prev.inventory.find((i) => i.id === updated.id);
+              const existingAttack =
+                prev.attacks.find(
+                  (a) =>
+                    (updated.linkedAttackId && a.id === updated.linkedAttackId) ||
+                    (prevItem?.linkedAttackId &&
+                      a.id === prevItem.linkedAttackId) ||
+                    (prevItem &&
+                      a.name.toLowerCase() === prevItem.name.toLowerCase())
+                ) ?? undefined;
 
-      <EditInventoryItemModal
-        item={editingWeaponItem}
-        initialTab="mods"
-        enabledSources={agent.enabledSources}
-        homebrewModifications={homebrew.modifications}
-        homebrewCurses={homebrew.curses}
-        onClose={() => setEditingWeaponItem(null)}
-        onSave={(updated, { syncCombat }) =>
-          onUpdate((prev) => {
-            if (!syncCombat) {
+              const syncedAttack = buildSyncedAttackFromWeapon(
+                updated,
+                existingAttack
+              );
+              const itemWithLink: InventoryItem = {
+                ...updated,
+                linkedAttackId: syncedAttack.id,
+              };
+              const nextAttacks = existingAttack
+                ? prev.attacks.map((a) =>
+                    a.id === existingAttack.id ? syncedAttack : a
+                  )
+                : [syncedAttack, ...prev.attacks];
               return {
                 ...prev,
                 inventory: prev.inventory.map((i) =>
-                  i.id === updated.id ? updated : i
+                  i.id === itemWithLink.id ? itemWithLink : i
                 ),
+                attacks: nextAttacks,
               };
-            }
-            const prevItem = prev.inventory.find((i) => i.id === updated.id);
-            const existingAttack =
-              prev.attacks.find(
-                (a) =>
-                  (updated.linkedAttackId && a.id === updated.linkedAttackId) ||
-                  (prevItem?.linkedAttackId &&
-                    a.id === prevItem.linkedAttackId) ||
-                  (prevItem &&
-                    a.name.toLowerCase() === prevItem.name.toLowerCase())
-              ) ?? undefined;
+            })
+          }
+        />
+      )}
 
-            const syncedAttack = buildSyncedAttackFromWeapon(
-              updated,
-              existingAttack
-            );
-            const itemWithLink: InventoryItem = {
-              ...updated,
-              linkedAttackId: syncedAttack.id,
-            };
-            const nextAttacks = existingAttack
-              ? prev.attacks.map((a) =>
-                  a.id === existingAttack.id ? syncedAttack : a
-                )
-              : [syncedAttack, ...prev.attacks];
-            return {
+      {editingRitual && (
+        <EditRitualModal
+          ritual={editingRitual}
+          onClose={() => setEditingRitual(null)}
+          onSave={(updated) =>
+            onUpdate((prev) => ({
               ...prev,
-              inventory: prev.inventory.map((i) =>
-                i.id === itemWithLink.id ? itemWithLink : i
+              rituals: prev.rituals.map((r) =>
+                r.id === updated.id ? updated : r
               ),
-              attacks: nextAttacks,
-            };
-          })
-        }
-      />
-
-      <EditRitualModal
-        ritual={editingRitual}
-        onClose={() => setEditingRitual(null)}
-        onSave={(updated) =>
-          onUpdate((prev) => ({
-            ...prev,
-            rituals: prev.rituals.map((r) =>
-              r.id === updated.id ? updated : r
-            ),
-          }))
-        }
-      />
+            }))
+          }
+        />
+      )}
     </Card>
   );
 }

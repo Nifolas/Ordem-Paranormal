@@ -103,7 +103,7 @@ function getAffinityKey(el?: ParanormalElement): AffinityKey | null {
 
 export default function AgentesPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, ensureAgentLoaded } = useAuth();
   const {
     agents,
     homebrew,
@@ -474,10 +474,19 @@ export default function AgentesPage() {
               PATENTE_STRIP_STYLE[agent.patente] ?? PATENTE_STRIP_STYLE.Recruta;
             const docCode = `DOC-${String(idx + 1).padStart(2, "0")}`;
 
+            const handlePrefetch = () => {
+              if (agent.cloudStub) {
+                void ensureAgentLoaded(agent.id);
+              }
+            };
+
             return (
               <Card
                 key={agent.id}
                 data-affinity={affinityKey ?? undefined}
+                onMouseEnter={handlePrefetch}
+                onPointerDown={handlePrefetch}
+                onFocus={handlePrefetch}
                 className={cn(
                   "group relative flex flex-col justify-between overflow-hidden rounded-[3px] border bg-[#141418] transition-all duration-200",
                   affinityKey

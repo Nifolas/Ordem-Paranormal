@@ -1,12 +1,13 @@
 "use client";
 
-import React, { use, useEffect, useState } from "react";
+import React, { use, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Backpack,
   Dices,
   FileText,
   Flame,
+  RotateCcw,
   SlidersHorizontal,
   Sparkles,
   Swords,
@@ -48,12 +49,13 @@ export default function AgenteSheetPage({
 }) {
   const { id } = use(params);
   const { agents, updateAgent, pushRoll, quickDiceMod } = useAppStore();
-  const { ensureAgentLoaded, loading: authLoading } = useAuth();
+  const { user, ensureAgentLoaded, loading: authLoading } = useAuth();
 
   const [mobileTab, setMobileTab] = useState<MobileTabId>("habilidades");
   const [workspaceTab, setWorkspaceTab] =
     useState<SheetWorkspaceTab>("habilidades");
   const [loadingFullSheet, setLoadingFullSheet] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const agent = agents.find((a) => a.id === id);
   const isAgentHydrated = Boolean(
@@ -63,19 +65,50 @@ export default function AgenteSheetPage({
       Object.keys(agent.skills).length > 0
   );
 
-  useEffect(() => {
-    if (authLoading || isAgentHydrated) return;
+  const loadFullAgentNow = useCallback(() => {
     let active = true;
+    setLoadFailed(false);
     setLoadingFullSheet(true);
-    void ensureAgentLoaded(id).finally(() => {
-      if (active) setLoadingFullSheet(false);
-    });
+    void ensureAgentLoaded(id)
+      .then((ok) => {
+        if (!active) return;
+        if (!ok) setLoadFailed(true);
+      })
+      .catch(() => {
+        if (active) setLoadFailed(true);
+      })
+      .finally(() => {
+        if (active) setLoadingFullSheet(false);
+      });
     return () => {
       active = false;
     };
-  }, [id, authLoading, isAgentHydrated, ensureAgentLoaded]);
+  }, [id, ensureAgentLoaded]);
 
-  if (authLoading || loadingFullSheet) {
+  useEffect(() => {
+    if (isAgentHydrated) {
+      setLoadingFullSheet(false);
+      setLoadFailed(false);
+      return;
+    }
+    // Dispara busca direta prioritária assim que a sessão do usuário estiver disponível,
+    // sem esperar authLoading (listas de campanhas/homebrews) terminar.
+    if (!user && authLoading) return;
+    return loadFullAgentNow();
+  }, [id, user, authLoading, isAgentHydrated, loadFullAgentNow]);
+
+  const skillList = useMemo(
+    () => (agent && isAgentHydrated ? getAgentSkillList(agent) : []),
+    [agent, isAgentHydrated]
+  );
+  const trainedSkillsCount = useMemo(
+    () => skillList.filter((s) => s.treinamento > 0).length,
+    [skillList]
+  );
+
+  // Stale-While-Revalidate: se a ficha completa já está em memória/cache,
+  // renderiza imediatamente (0ms) sem bloquear no skeleton.
+  if (!isAgentHydrated && (loadingFullSheet || (authLoading && !agent))) {
     return (
       <div className="mx-auto max-w-[1600px] px-3 py-4 sm:px-6">
         <SkeletonCard variant="sheet" />
@@ -83,28 +116,36 @@ export default function AgenteSheetPage({
     );
   }
 
-  if (!agent) {
+  if (!agent || !isAgentHydrated) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <Card className="p-8 space-y-4">
           <h1 className="font-display text-lg font-bold text-[#F4F4F5]">
-            Dossiê não encontrado
+            {loadFailed
+              ? "Não foi possível carregar esta ficha"
+              : "Dossiê não encontrado"}
           </h1>
           <p className="text-xs text-[#8E8E9E]">
-            Esta ficha não existe no armazenamento local atual ou foi removida.
+            {loadFailed
+              ? "A conexão com a nuvem demorou ou falhou ao baixar os dados completos deste agente."
+              : "Esta ficha não existe no armazenamento atual ou foi removida."}
           </p>
-          <div className="flex justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
+            {loadFailed && (
+              <Button variant="primary" onClick={() => loadFullAgentNow()}>
+                <RotateCcw className="h-3.5 w-3.5" /> Tentar novamente
+              </Button>
+            )}
             <Link href="/agentes">
-              <Button variant="primary">Voltar para Meus Agentes</Button>
+              <Button variant={loadFailed ? "outline" : "primary"}>
+                Voltar para Meus Agentes
+              </Button>
             </Link>
           </div>
         </Card>
       </div>
     );
   }
-
-  const skillList = getAgentSkillList(agent);
-  const trainedSkillsCount = skillList.filter((s) => s.treinamento > 0).length;
 
   const handleUpdate = (updater: (prev: Agent) => Agent) => {
     updateAgent(agent.id, updater);

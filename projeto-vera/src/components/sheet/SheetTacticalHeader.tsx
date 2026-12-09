@@ -62,7 +62,11 @@ import { cn, ELEMENT_STYLES, formatSigned } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { uploadOptimizedImage } from "@/lib/supabase/storage-upload";
-import { InterludeModal } from "./InterludeModal";
+import dynamic from "next/dynamic";
+const InterludeModal = dynamic(
+  () => import("./InterludeModal").then((m) => m.InterludeModal),
+  { ssr: false }
+);
 import {
   Button,
   Input,
@@ -803,13 +807,15 @@ export function SheetTacticalHeader({
         )}
       </div>
 
-      {/* Modal: Assistente de Interlúdio */}
-      <InterludeModal
-        open={interludeOpen}
-        onClose={() => setInterludeOpen(false)}
-        agent={agent}
-        onUpdate={onUpdate}
-      />
+      {/* Modal: Assistente de Interlúdio (lazy) */}
+      {interludeOpen && (
+        <InterludeModal
+          open={interludeOpen}
+          onClose={() => setInterludeOpen(false)}
+          agent={agent}
+          onUpdate={onUpdate}
+        />
+      )}
 
       {/* Modal: Configurar Dossiê (Origem, Classe, Trilha, Patente, Afinidade, Transcender) */}
       <Modal

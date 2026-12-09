@@ -1,6 +1,14 @@
 "use client";
 
-import { EditAbilityModal } from "@/components/sheet/edit/EditAbilityModal";
+import dynamic from "next/dynamic";
+
+const EditAbilityModal = dynamic(
+  () =>
+    import("@/components/sheet/edit/EditAbilityModal").then(
+      (m) => m.EditAbilityModal
+    ),
+  { ssr: false }
+);
 
 import React, { useMemo, useState } from "react";
 import {
@@ -39,7 +47,10 @@ import {
 } from "@/lib/ordem-rules";
 import { cn, ELEMENT_STYLES } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
-import { AbilitiesCatalogModal } from "./AbilitiesCatalogModal";
+const AbilitiesCatalogModal = dynamic(
+  () => import("./AbilitiesCatalogModal").then((m) => m.AbilitiesCatalogModal),
+  { ssr: false }
+);
 import { Badge, Button, Input, Textarea } from "@/components/ui/primitives";
 import { GeneralSymbol } from "@/components/ui/ElementSymbol";
 
@@ -1107,41 +1118,45 @@ export function AbilitiesTab({
           </section>
         )}
 
-      {/* D. Wide 2-Column Master-Detail Catalog Modal */}
-      <AbilitiesCatalogModal
-        open={catalogOpen}
-        onClose={() => setCatalogOpen(false)}
-        agent={agent}
-        onUpdateSources={(updater) =>
-          onUpdate((prev) => ({
-            ...prev,
-            enabledSources: updater(prev.enabledSources),
-          }))
-        }
-        onAddAbility={(ability, isTranscender) => {
-          onUpdate((prev) => ({
-            ...prev,
-            transcenderCount: isTranscender
-              ? (prev.transcenderCount ?? 0) + 1
-              : prev.transcenderCount,
-            abilities: [ability, ...prev.abilities],
-          }));
-          setExpandedIds((prev) => ({ ...prev, [ability.id]: true }));
-        }}
-      />
+      {/* D. Wide 2-Column Master-Detail Catalog Modal (lazy) */}
+      {catalogOpen && (
+        <AbilitiesCatalogModal
+          open={catalogOpen}
+          onClose={() => setCatalogOpen(false)}
+          agent={agent}
+          onUpdateSources={(updater) =>
+            onUpdate((prev) => ({
+              ...prev,
+              enabledSources: updater(prev.enabledSources),
+            }))
+          }
+          onAddAbility={(ability, isTranscender) => {
+            onUpdate((prev) => ({
+              ...prev,
+              transcenderCount: isTranscender
+                ? (prev.transcenderCount ?? 0) + 1
+                : prev.transcenderCount,
+              abilities: [ability, ...prev.abilities],
+            }));
+            setExpandedIds((prev) => ({ ...prev, [ability.id]: true }));
+          }}
+        />
+      )}
 
-      <EditAbilityModal
-        ability={editingAbilityModal}
-        onClose={() => setEditingAbilityModal(null)}
-        onSave={(updated) =>
-          onUpdate((prev) => ({
-            ...prev,
-            abilities: prev.abilities.map((a) =>
-              a.id === updated.id ? updated : a
-            ),
-          }))
-        }
-      />
+      {editingAbilityModal && (
+        <EditAbilityModal
+          ability={editingAbilityModal}
+          onClose={() => setEditingAbilityModal(null)}
+          onSave={(updated) =>
+            onUpdate((prev) => ({
+              ...prev,
+              abilities: prev.abilities.map((a) =>
+                a.id === updated.id ? updated : a
+              ),
+            }))
+          }
+        />
+      )}
     </div>
   );
 }

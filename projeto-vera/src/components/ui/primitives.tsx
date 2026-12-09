@@ -521,7 +521,7 @@ export function Modal({
             "flex-1 min-h-0 overscroll-contain",
             noPadding
               ? "flex flex-col overflow-hidden"
-              : "overflow-y-auto p-4 sm:p-5"
+              : "overflow-y-auto p-3.5 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
           )}
         >
           {children}
