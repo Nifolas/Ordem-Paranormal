@@ -63,7 +63,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-[3px] bg-[#141418] border border-[#292932] text-[#ECECEF]",
+        "vera-card-surface rounded-[3px] bg-[#141418] border border-[#292932] text-[#ECECEF]",
         className
       )}
       {...props}

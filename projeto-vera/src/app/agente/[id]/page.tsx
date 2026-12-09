@@ -30,6 +30,7 @@ import {
 import { cn, formatSigned } from "@/lib/utils";
 import type { Agent, AgentSkill, AttributeKey, SkillKey } from "@/types/ordem";
 import { SheetTacticalHeader } from "@/components/sheet/SheetTacticalHeader";
+import { PrintableAgentSheet } from "@/components/sheet/PrintableAgentSheet";
 import { LeftColumn } from "@/components/sheet/LeftColumn";
 import {
   RightTabsColumn,
@@ -345,6 +346,7 @@ export default function AgenteSheetPage({
           />
         </section>
       </div>
+      <PrintableAgentSheet agent={agent} />
     </div>
   );
 }

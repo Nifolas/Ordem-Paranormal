@@ -13,6 +13,7 @@ import {
   LogOut,
   Map,
   Menu,
+  Search,
   Sparkles,
   User,
   Users,
@@ -24,6 +25,7 @@ import { BeginnerGuideModal } from "@/components/guide/BeginnerGuideModal";
 import { Button } from "@/components/ui/primitives";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { openCommandPalette } from "@/components/layout/CommandPalette";
 import { SigilText } from "@/components/ui/SigilText";
 import { useAuth } from "@/components/providers/AuthProvider";
 
@@ -249,6 +251,20 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              title="Paleta de Comandos (Ctrl+K)"
+              aria-label="Abrir Paleta de Comandos"
+              className="hidden lg:inline-flex h-8 items-center gap-2 rounded-[3px] border border-[#292932] bg-[#141418] px-2.5 text-xs text-[#9A9AA6] hover:border-[#3E3E4B] hover:text-[#ECECEF] transition-colors"
+            >
+              <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Buscar...</span>
+              <kbd className="rounded-[2px] border border-[#292932] bg-[#0D0D10] px-1 py-0.5 font-mono text-[10px] leading-none text-[#838390]">
+                Ctrl K
+              </kbd>
+            </button>
+
             <ThemeToggle />
 
             {/* Botão Discreto de Ajuda / Guia do Iniciante */}

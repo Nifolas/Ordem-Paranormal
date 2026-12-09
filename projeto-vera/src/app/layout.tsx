@@ -9,9 +9,12 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 import { ElementalBackground } from "@/components/layout/ElementalBackground";
 import { RollOverlay } from "@/components/layout/RollOverlay";
 import { ToastViewport } from "@/components/layout/ToastViewport";
+import { RouteProgressBar } from "@/components/layout/RouteProgressBar";
+import { CommandPalette } from "@/components/layout/CommandPalette";
 import { GuestMigrationBanner } from "@/components/layout/GuestMigrationBanner";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
@@ -87,12 +90,15 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <ElementalBackground />
+            <RouteProgressBar />
             <div className="min-h-screen flex flex-col relative z-10">
               <Navbar />
               <GuestMigrationBanner />
               <main className="flex-1">{children}</main>
+              <Footer />
               <RollOverlay />
               <ToastViewport />
+              <CommandPalette />
             </div>
           </AuthProvider>
         </ThemeProvider>

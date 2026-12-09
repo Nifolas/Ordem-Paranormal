@@ -9,7 +9,10 @@ import {
   Coffee,
   Download,
   Dumbbell,
+  ImageDown,
+  Maximize2,
   MoreHorizontal,
+  Printer,
   RotateCcw,
   Settings2,
   SlidersHorizontal,
@@ -52,6 +55,9 @@ import {
   SURVIVOR_STAGES,
 } from "@/lib/ordem-rules";
 import { exportAgentToJson } from "@/services/storage";
+import { exportAgentCardPng } from "@/lib/agent-card-export";
+import { toggleVeraFocusMode } from "@/components/layout/CommandPalette";
+import { pushAppToast } from "@/lib/toast";
 import { cn, ELEMENT_STYLES, formatSigned } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -655,7 +661,55 @@ export function SheetTacticalHeader({
                       </div>
                     </div>
 
-                    <div className="border-t border-white/10 pt-1">
+                    <div className="border-t border-white/10 pt-1 space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOptionsMenuOpen(false);
+                          toggleVeraFocusMode();
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-zinc-200 hover:bg-white/10 transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <Maximize2 className="h-3.5 w-3.5 text-emerald-400" />
+                          <span>Modo Mesa / Foco</span>
+                        </span>
+                        <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+                          F
+                        </kbd>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOptionsMenuOpen(false);
+                          window.setTimeout(() => window.print(), 60);
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-zinc-200 hover:bg-white/10 transition-colors"
+                      >
+                        <Printer className="h-3.5 w-3.5 text-sky-400" />
+                        <span>Imprimir / Salvar PDF (A4)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setOptionsMenuOpen(false);
+                          const ok = await exportAgentCardPng(agent);
+                          if (ok) {
+                            pushAppToast({
+                              variant: "success",
+                              title: "Card PNG gerado!",
+                              description: `Credencial de "${agent.name}" baixada em 1200×630.`,
+                            });
+                          }
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-zinc-200 hover:bg-white/10 transition-colors"
+                      >
+                        <ImageDown className="h-3.5 w-3.5 text-amber-300" />
+                        <span>Exportar Card PNG</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => {
