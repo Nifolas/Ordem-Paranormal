@@ -56,7 +56,10 @@ export default function AgenteSheetPage({
 
   const agent = agents.find((a) => a.id === id);
   const isAgentHydrated = Boolean(
-    agent && agent.skills && Object.keys(agent.skills).length > 0
+    agent &&
+      !agent.cloudStub &&
+      agent.skills &&
+      Object.keys(agent.skills).length > 0
   );
 
   useEffect(() => {

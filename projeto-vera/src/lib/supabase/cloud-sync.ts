@@ -8,6 +8,7 @@ import type {
   HomebrewState,
 } from "@/types/ordem";
 import { getClassById } from "@/data/classes";
+import { buildAgentUpsertPayload } from "@/lib/supabase/cloud-merge";
 import {
   deleteUserBucketAsset,
   promoteDataUrlToBucket,
@@ -85,6 +86,7 @@ export function buildAgentStubFromSummary(row: AgentSummaryRow): Agent {
     nex: typeof row.nex === "number" ? row.nex : 5,
     stage: classId === "sobrevivente" ? 1 : undefined,
     patente: "Recruta",
+    cloudStub: true,
     classId,
     trilhaId: null,
     originId: "academico",
@@ -295,21 +297,18 @@ export async function upsertAgentRecord(
     );
     const cls = getClassById(cleanAgent.classId);
 
-    const { error } = await supabase.from("agents").upsert(
-      {
-        id: cleanAgent.id,
-        user_id: userId,
-        name: cleanAgent.name,
-        class_name: cls.name,
-        nex: cleanAgent.nex ?? 0,
-        avatar_url: avatarUrl,
-        data: cleanAgent,
-        updated_at: cleanAgent.updatedAt ?? new Date().toISOString(),
-      },
-      { onConflict: "id" }
-    );
+    // `ignoreDuplicates` NÃO é usado: o conflito de `id` sempre atualiza a linha.
+    // `.select().single()` garante que a linha foi realmente gravada/retornada.
+    const { data, error } = await supabase
+      .from("agents")
+      .upsert(
+        buildAgentUpsertPayload(userId, cleanAgent, cls.name, avatarUrl),
+        { onConflict: "id" }
+      )
+      .select("id, updated_at")
+      .single();
 
-    return { ok: !error, avatarUrl };
+    return { ok: !error && Boolean(data?.id), avatarUrl };
   } catch {
     return { ok: false };
   }

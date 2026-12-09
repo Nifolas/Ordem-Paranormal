@@ -816,6 +816,8 @@ export interface Agent {
   description: AgentDescription;
   createdAt: string;
   updatedAt: string;
+  /** Interno: stub leve da listagem (sem dados reais). Nunca é enviado à nuvem. */
+  cloudStub?: boolean;
 }
 
 export type ThreatKind =

@@ -41,6 +41,7 @@ import {
   uploadUserProfileAvatar,
 } from "@/lib/supabase/storage-upload";
 import { useAppStore } from "@/store/useAppStore";
+import { isFullAgent, resolveAgentMerge, toEpoch } from "@/lib/supabase/cloud-merge";
 
 export type SyncStatus = "cloud" | "local" | "syncing" | "error";
 
@@ -155,7 +156,7 @@ function deriveAvatarUrl(user: User | null): string | null {
 }
 
 function isFullAgentCached(agent: Agent): boolean {
-  return Boolean(agent.skills && Object.keys(agent.skills).length > 0);
+  return isFullAgent(agent);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -371,23 +372,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const localAgentsById = new Map(localCache.agents.map((a) => [a.id, a]));
       const localCampsById = new Map(localCache.campaigns.map((c) => [c.id, c]));
 
+      const agentIdsToPush: string[] = [];
       const mergedAgents: Agent[] | null =
         agentSummaries !== null
           ? agentSummaries.map((row) => {
               const cached = localAgentsById.get(row.id);
-              if (
-                cached &&
-                isFullAgentCached(cached) &&
-                (!row.updated_at ||
-                  !cached.updatedAt ||
-                  cached.updatedAt >= row.updated_at)
-              ) {
+              const decision = resolveAgentMerge(row.updated_at, cached);
+              if (cached && decision.source === "local") {
+                if (decision.needsPush) agentIdsToPush.push(row.id);
                 hydratedAgentIdsRef.current.add(row.id);
+                // Cache local >= nuvem: o local manda (nunca sobrescrever nex/nome com valor antigo da nuvem)
                 return {
                   ...cached,
-                  name: row.name || cached.name,
-                  nex: typeof row.nex === "number" ? row.nex : cached.nex,
-                  avatar: row.avatar_url ?? cached.avatar,
+                  avatar: cached.avatar || row.avatar_url || "",
                 };
               }
               return buildAgentStubFromSummary(row);
@@ -402,14 +399,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 cached &&
                 (!row.updated_at ||
                   !cached.updatedAt ||
-                  cached.updatedAt >= row.updated_at)
+                  toEpoch(cached.updatedAt) >= toEpoch(row.updated_at))
               ) {
                 hydratedCampaignIdsRef.current.add(row.id);
-                return {
-                  ...cached,
-                  name: row.name || cached.name,
-                  description: row.description ?? cached.description,
-                };
+                return cached;
               }
               return buildCampaignStubFromSummary(row);
             })
@@ -422,6 +415,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         homebrew: cloudHomebrews,
       });
       suppressAutoSyncRef.current = false;
+
+      // Cache local mais novo que a nuvem (reload dentro do debounce, escrita que
+      // falhou antes) ou ficha local inexistente na nuvem: reenvia em background.
+      if (agentSummaries !== null) {
+        const cloudIds = new Set(agentSummaries.map((r) => r.id));
+        for (const a of useAppStore.getState().agents) {
+          if (!cloudIds.has(a.id) && isFullAgentCached(a)) {
+            agentIdsToPush.push(a.id);
+          }
+        }
+        for (const id of new Set(agentIdsToPush)) {
+          scheduleAgentUpsert(nextUser.id, id);
+        }
+      }
 
       // Detecta dados locais de visitante para oferecer importação segura sem duplicatas
       const guestData = readScopedStorage(null);
@@ -455,7 +462,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setLoading(false);
     },
-    [clearAllPendingTimers]
+    [clearAllPendingTimers, scheduleAgentUpsert]
   );
 
   // Sessão inicial e listener do Supabase Auth
@@ -599,7 +606,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
+    // F5 / fechar aba dentro do debounce: dispara agora os upserts pendentes
+    // (o cache local mais novo ainda é reenviado no próximo load como garantia).
+    const flushPendingAgents = () => {
+      const ids = Array.from(agentTimersRef.current.keys());
+      if (ids.length === 0) return;
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return;
+      for (const id of ids) {
+        const t = agentTimersRef.current.get(id);
+        if (t !== undefined) window.clearTimeout(t);
+        agentTimersRef.current.delete(id);
+        const latest = useAppStore.getState().agents.find((a) => a.id === id);
+        if (!latest || !isFullAgentCached(latest)) continue;
+        void upsertAgentRecord(supabase, user.id, latest);
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushPendingAgents();
+    };
+    window.addEventListener("pagehide", flushPendingAgents);
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
+      window.removeEventListener("pagehide", flushPendingAgents);
+      document.removeEventListener("visibilitychange", onVisibility);
       unsubscribe();
       clearAllPendingTimers();
     };
