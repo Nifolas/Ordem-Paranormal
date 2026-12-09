@@ -47,24 +47,30 @@ export function computeKnownModEffects(
     if (k.includes("certeira")) {
       res.attackBonus += 2;
       res.labels.push("Certeira (+2 Ataque)");
+    } else if (k.includes("alongada")) {
+      res.attackBonus += 2;
+      res.labels.push("Alongada (+2 Ataque)");
     } else if (k.includes("cruel")) {
       res.damageBonus += 2;
       res.labels.push("Cruel (+2 Dano)");
     } else if (k.includes("perigosa")) {
       res.threatRangeReduction += 2;
       res.labels.push("Perigosa (+2 Margem)");
+    } else if (k.includes("mira laser")) {
+      res.threatRangeReduction += 2;
+      res.labels.push("Mira Laser (+2 Margem)");
     } else if (k.includes("calibre grosso")) {
       res.extraDiceStep += 1;
       res.labels.push("Calibre Grosso (+1 dado)");
     } else if (k.includes("reforcada")) {
       res.defenseBonus += 2;
       res.labels.push("Reforçada (+2 Defesa)");
-    } else if (k.includes("discreta")) {
+    } else if (k.includes("discreta") || k.includes("discreto")) {
       res.spaceDelta -= 1;
       res.labels.push("Discreta (-1 espaço)");
     } else if (k.includes("aprimorada") || k.includes("aprimorado")) {
       res.accessorySkillUpgrade = true;
-      res.labels.push("Aprimorada (+5 Perícia)");
+      res.labels.push("Aprimorado (+5 Perícia)");
     }
   }
 

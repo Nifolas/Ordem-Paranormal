@@ -8,6 +8,7 @@ import type {
   ItemCategory,
   ItemCategoryType,
   ModificationDefinition,
+  ModificationTarget,
   OptionalRuleDefinition,
   OptionalRuleId,
   ParanormalElement,
@@ -198,10 +199,21 @@ export const ENTREGA5_PROTECTIONS: InventoryItem[] = rawEntrega5.protecoes.map(
   (p) => {
     const rd = "rd" in p && typeof p.rd === "string" ? p.rd : undefined;
     const isShield = p.id.startsWith("gdc_escudo_");
+    const isHeavy =
+      !isShield &&
+      (/prote[cç][aã]o\s+pesada/i.test(p.descricao) ||
+        p.id === "gdc_prot_cota_malha" ||
+        p.id === "gdc_prot_armadura_medieval");
+    const protectionClass: "Leve" | "Pesada" | "Escudo" = isShield
+      ? "Escudo"
+      : isHeavy
+      ? "Pesada"
+      : "Leve";
     return {
       id: p.id,
       name: p.nome,
       type: "protecao",
+      protectionClass,
       category: p.categoria as ItemCategory,
       spaces: p.espacos,
       quantity: 1,
@@ -253,6 +265,27 @@ export const ENTREGA5_ITEMS: InventoryItem[] = [
 /* ============================================================================
  * 5. MODIFICAÇÕES (23 modificações — gdc_mod_*)
  * ============================================================================ */
+function mapEntrega5Targets(alvo: string): ModificationTarget[] {
+  switch (alvo) {
+    case "arma_cac":
+      return ["arma_corpo_a_corpo"];
+    case "arma_fogo":
+      return ["arma_fogo"];
+    case "municao":
+      return ["municao"];
+    case "explosivo":
+      return ["explosivo"];
+    case "protecao":
+      return ["protecao"];
+    case "acessorio":
+      return ["acessorio"];
+    case "arma":
+      return ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"];
+    default:
+      return ["arma_corpo_a_corpo"];
+  }
+}
+
 export const ENTREGA5_MODIFICATIONS: ModificationDefinition[] =
   rawEntrega5.modificacoes.map((m) => {
     const targetLabel = MOD_TARGET_LABELS[m.alvo] ?? m.alvo;
@@ -273,6 +306,8 @@ export const ENTREGA5_MODIFICATIONS: ModificationDefinition[] =
       id: m.id,
       name: m.nome,
       appliesTo: targetLabel,
+      aplicaEm: mapEntrega5Targets(m.alvo),
+      restriction: restricao,
       categoryIncrease: m.categoriaBonus,
       description: `${m.descricao}${extra}`,
       source: m.source as ContentSource,

@@ -8,6 +8,7 @@ import type {
   ItemCategory,
   ItemCategoryType,
   ModificationDefinition,
+  ModificationTarget,
   OrganizationId,
   ParanormalElement,
   ParanormalFoodId,
@@ -208,6 +209,23 @@ export const ENTREGA2_PARANORMAL_FOODS: ParanormalFoodEntry[] =
 /* ============================================================================
  * 4. MODIFICAÇÕES (3 modificações — mol_mod_*)
  * ============================================================================ */
+function mapEntrega2Targets(alvo: string): ModificationTarget[] {
+  switch (alvo) {
+    case "municao":
+      return ["municao"];
+    case "arma_fogo":
+      return ["arma_fogo"];
+    case "protecao":
+      return ["protecao"];
+    case "arma":
+      return ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"];
+    case "acessorio":
+      return ["acessorio"];
+    default:
+      return ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"];
+  }
+}
+
 export const ENTREGA2_MODIFICATIONS: ModificationDefinition[] =
   rawEntrega2.modificacoes.map((m) => {
     const targetLabel = MOD_TARGET_LABELS[m.alvo] ?? m.alvo;
@@ -221,6 +239,8 @@ export const ENTREGA2_MODIFICATIONS: ModificationDefinition[] =
       id: m.id,
       name: m.nome,
       appliesTo: targetLabel,
+      aplicaEm: mapEntrega2Targets(m.alvo),
+      restriction: restricao,
       categoryIncrease: m.categoriaBonus,
       description: `${m.descricao}${extra}`,
       source: m.source as ContentSource,
@@ -236,6 +256,7 @@ export const ENTREGA2_CURSES: CurseDefinition[] = rawEntrega2.maldicoes.map(
     name: c.nome,
     element: parseElement(c.elemento),
     appliesTo: MOD_TARGET_LABELS[c.alvo] ?? c.alvo,
+    aplicaEm: mapEntrega2Targets(c.alvo),
     description: c.descricao,
     source: c.source as ContentSource,
   })

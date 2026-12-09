@@ -205,6 +205,7 @@ export const BASE_WEAPONS: InventoryItem[] = RAW_WEAPONS.map((w) => {
     weaponSubtype: w.subtipo,
     weaponGrip: w.emp,
     weaponRange: inferRange(w.subtipo, w.emp),
+    isAutomatic: /autom[aá]tica/i.test(w.emp) || undefined,
     damageFormula: normalizePrimaryDamage(w.dano),
     damageType: w.danoTipo,
     threatRange,
@@ -220,6 +221,7 @@ export const BASE_PROTECTIONS: InventoryItem[] = [
     id: "protecao_leve",
     name: "Proteção Leve",
     type: "protecao",
+    protectionClass: "Leve",
     category: 1,
     spaces: 2,
     quantity: 1,
@@ -233,6 +235,7 @@ export const BASE_PROTECTIONS: InventoryItem[] = [
     id: "protecao_pesada",
     name: "Proteção Pesada",
     type: "protecao",
+    protectionClass: "Pesada",
     category: 2,
     spaces: 5,
     quantity: 1,
@@ -247,6 +250,7 @@ export const BASE_PROTECTIONS: InventoryItem[] = [
     id: "escudo",
     name: "Escudo",
     type: "protecao",
+    protectionClass: "Escudo",
     isShield: true,
     category: 0,
     spaces: 2,
@@ -389,62 +393,75 @@ export const BASE_ITEMS: InventoryItem[] = [
 ];
 
 export const BASE_MODIFICATIONS: ModificationDefinition[] = [
-  { id: "alongada", name: "Alongada", appliesTo: "Arma de Fogo", categoryIncrease: 1, description: "+2 em testes de ataque.", source: "livro_basico" },
-  { id: "calibre_grosso", name: "Calibre Grosso", appliesTo: "Arma de Fogo", categoryIncrease: 1, description: "Aumenta dano da arma em +1 dado do mesmo tipo (exige munição calibre grosso).", source: "livro_basico" },
-  { id: "certeira", name: "Certeira", appliesTo: "Arma Corpo a Corpo / Disparo", categoryIncrease: 1, description: "+2 em testes de ataque.", source: "livro_basico" },
-  { id: "compensador", name: "Compensador", appliesTo: "Arma Automática", categoryIncrease: 1, description: "Anula penalidade de -1d20 ao disparar rajadas com arma automática.", source: "livro_basico" },
-  { id: "cruel", name: "Cruel", appliesTo: "Arma", categoryIncrease: 1, description: "+2 em rolagens de dano.", source: "livro_basico" },
-  { id: "discreta", name: "Discreta", appliesTo: "Arma", categoryIncrease: 1, description: "-1 espaço de carga (mín. 1) e +5 em Crime para ocultar.", source: "livro_basico" },
-  { id: "dum_dum", name: "Dum Dum", appliesTo: "Munição", categoryIncrease: 1, description: "+1 no multiplicador de crítico.", source: "livro_basico" },
-  { id: "explosiva", name: "Explosiva", appliesTo: "Munição", categoryIncrease: 1, description: "+2d6 de dano (não multiplica no crítico).", source: "livro_basico" },
-  { id: "ferrolho_automatico", name: "Ferrolho Automático", appliesTo: "Arma de Fogo", categoryIncrease: 1, description: "Torna a arma automática (permite rajada).", source: "livro_basico" },
-  { id: "mira_laser", name: "Mira Laser", appliesTo: "Arma de Fogo", categoryIncrease: 1, description: "+2 na margem de ameaça.", source: "livro_basico" },
-  { id: "mira_telescopica", name: "Mira Telescópica", appliesTo: "Arma de Fogo", categoryIncrease: 1, description: "Aumenta alcance em 1 passo e permite Ataque Furtivo em qualquer alcance.", source: "livro_basico" },
-  { id: "perigosa", name: "Perigosa", appliesTo: "Arma Corpo a Corpo / Disparo", categoryIncrease: 1, description: "+2 na margem de ameaça.", source: "livro_basico" },
-  { id: "silenciador", name: "Silenciador", appliesTo: "Arma de Fogo", categoryIncrease: 1, description: "Reduz penalidade de Furtividade ao atirar para -1d20.", source: "livro_basico" },
-  { id: "tatica", name: "Tática", appliesTo: "Arma", categoryIncrease: 1, description: "Pode sacar como ação livre.", source: "livro_basico" },
-  { id: "visao_calor", name: "Visão de Calor", appliesTo: "Arma de Fogo", categoryIncrease: 1, description: "Ao mirar, ignora camuflagem.", source: "livro_basico" },
-  { id: "antibombas", name: "Antibombas", appliesTo: "Proteção Pesada", categoryIncrease: 1, description: "+5 em resistência contra efeitos de área (apenas Proteção Pesada).", source: "livro_basico" },
-  { id: "blindada", name: "Blindada", appliesTo: "Proteção Pesada", categoryIncrease: 1, description: "RD sobe para 5 e +1 espaço (apenas Proteção Pesada).", source: "livro_basico" },
-  { id: "discreta_prot", name: "Discreta (Proteção)", appliesTo: "Proteção Leve", categoryIncrease: 1, description: "-1 espaço e pode ser usada sob roupas comuns (+5 Crime para ocultar; apenas Proteção Leve).", source: "livro_basico" },
-  { id: "reforcada", name: "Reforçada", appliesTo: "Proteção", categoryIncrease: 1, description: "+2 Defesa e +1 espaço.", source: "livro_basico" },
-  { id: "aprimorado", name: "Aprimorado", appliesTo: "Acessório", categoryIncrease: 1, description: "Bônus de perícia do acessório sobe de +2 para +5.", source: "livro_basico" },
-  { id: "discreto_acess", name: "Discreto (Acessório)", appliesTo: "Acessório", categoryIncrease: 1, description: "-1 espaço e +5 em Crime para ocultar.", source: "livro_basico" },
-  { id: "funcao_adicional", name: "Função Adicional", appliesTo: "Acessório", categoryIncrease: 1, description: "+2 em uma segunda perícia (exceto Luta/Pontaria).", source: "livro_basico" },
-  { id: "instrumental", name: "Instrumental", appliesTo: "Acessório", categoryIncrease: 1, description: "Funciona como kit de uma perícia específica.", source: "livro_basico" },
-  { id: "lente_de_revelacao", name: "Lente de Revelação", appliesTo: "Item Paranormal", categoryIncrease: 1, description: "Para Câmera de Aura Paranormal: vê seres invisíveis/incorpóreos; padrão e 1 PE fotografa criatura para remover camuflagem/invisibilidade/incorpóreo na cena (Von DT Pre evita).", source: "arquivos_secretos" },
+  // Armas Corpo a Corpo e de Disparo
+  { id: "certeira", name: "Certeira", appliesTo: "Arma Corpo a Corpo / Disparo", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo"], categoryIncrease: 1, description: "+2 em testes de ataque.", source: "livro_basico" },
+  { id: "cruel", name: "Cruel", appliesTo: "Arma Corpo a Corpo / Disparo", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo"], categoryIncrease: 1, description: "+2 em rolagens de dano.", source: "livro_basico" },
+  { id: "perigosa", name: "Perigosa", appliesTo: "Arma Corpo a Corpo / Disparo", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo"], categoryIncrease: 1, description: "+2 na margem de ameaça.", source: "livro_basico" },
+
+  // Todas as Armas (Corpo a Corpo, Disparo e Fogo)
+  { id: "discreta", name: "Discreta", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], categoryIncrease: 1, description: "-1 espaço de carga (mín. 1) e +5 em Crime para ocultar.", source: "livro_basico" },
+  { id: "tatica", name: "Tática", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], categoryIncrease: 1, description: "Pode sacar como ação livre.", source: "livro_basico" },
+
+  // Armas de Fogo
+  { id: "alongada", name: "Alongada", appliesTo: "Arma de Fogo", aplicaEm: ["arma_fogo"], categoryIncrease: 1, description: "+2 em testes de ataque.", source: "livro_basico" },
+  { id: "calibre_grosso", name: "Calibre Grosso", appliesTo: "Arma de Fogo", aplicaEm: ["arma_fogo"], categoryIncrease: 1, description: "Aumenta dano da arma em +1 dado do mesmo tipo (exige munição calibre grosso).", source: "livro_basico" },
+  { id: "compensador", name: "Compensador", appliesTo: "Arma de Fogo (Automática)", aplicaEm: ["arma_fogo"], restriction: "Apenas armas automáticas ou com Ferrolho Automático", categoryIncrease: 1, description: "Anula penalidade de -1d20 ao disparar rajadas com arma automática.", source: "livro_basico" },
+  { id: "ferrolho_automatico", name: "Ferrolho Automático", appliesTo: "Arma de Fogo", aplicaEm: ["arma_fogo"], categoryIncrease: 1, description: "Torna a arma automática (permite rajada).", source: "livro_basico" },
+  { id: "mira_laser", name: "Mira Laser", appliesTo: "Arma de Fogo", aplicaEm: ["arma_fogo"], categoryIncrease: 1, description: "+2 na margem de ameaça.", source: "livro_basico" },
+  { id: "mira_telescopica", name: "Mira Telescópica", appliesTo: "Arma de Fogo", aplicaEm: ["arma_fogo"], categoryIncrease: 1, description: "Aumenta alcance em 1 passo e permite Ataque Furtivo em qualquer alcance.", source: "livro_basico" },
+  { id: "silenciador", name: "Silenciador", appliesTo: "Arma de Fogo", aplicaEm: ["arma_fogo"], categoryIncrease: 1, description: "Reduz penalidade de Furtividade ao atirar para -1d20.", source: "livro_basico" },
+  { id: "visao_calor", name: "Visão de Calor", appliesTo: "Arma de Fogo", aplicaEm: ["arma_fogo"], categoryIncrease: 1, description: "Ao mirar, ignora camuflagem.", source: "livro_basico" },
+
+  // Munições (Balas Curtas e Balas Longas)
+  { id: "dum_dum", name: "Dum Dum", appliesTo: "Munição (Balas)", aplicaEm: ["municao"], restriction: "Apenas Balas Curtas e Balas Longas", categoryIncrease: 1, description: "+1 no multiplicador de crítico.", source: "livro_basico" },
+  { id: "explosiva", name: "Explosiva", appliesTo: "Munição (Balas)", aplicaEm: ["municao"], restriction: "Apenas Balas Curtas e Balas Longas", categoryIncrease: 1, description: "+2d6 de dano (não multiplica no crítico).", source: "livro_basico" },
+
+  // Proteções
+  { id: "antibombas", name: "Antibombas", appliesTo: "Proteção Pesada", aplicaEm: ["protecao"], restriction: "Apenas Proteção Pesada", categoryIncrease: 1, description: "+5 em resistência contra efeitos de área (apenas Proteção Pesada).", source: "livro_basico" },
+  { id: "blindada", name: "Blindada", appliesTo: "Proteção Pesada", aplicaEm: ["protecao"], restriction: "Apenas Proteção Pesada", categoryIncrease: 1, description: "RD sobe para 5 e +1 espaço (apenas Proteção Pesada).", source: "livro_basico" },
+  { id: "discreta_prot", name: "Discreta", appliesTo: "Proteção Leve", aplicaEm: ["protecao"], restriction: "Apenas Proteção Leve · Incompatível com Reforçada", categoryIncrease: 1, description: "-1 espaço e pode ser usada sob roupas comuns (+5 Crime para ocultar; apenas Proteção Leve).", source: "livro_basico" },
+  { id: "reforcada", name: "Reforçada", appliesTo: "Proteção", aplicaEm: ["protecao"], restriction: "Incompatível com Discreta", categoryIncrease: 1, description: "+2 Defesa e +1 espaço.", source: "livro_basico" },
+
+  // Acessórios
+  { id: "aprimorado", name: "Aprimorado", appliesTo: "Acessório", aplicaEm: ["acessorio"], restriction: "Pode ser aplicado 2ª vez se possuir Função Adicional", categoryIncrease: 1, description: "Bônus de perícia do acessório sobe de +2 para +5.", source: "livro_basico" },
+  { id: "discreto_acess", name: "Discreto", appliesTo: "Acessório", aplicaEm: ["acessorio"], categoryIncrease: 1, description: "-1 espaço e +5 em Crime para ocultar.", source: "livro_basico" },
+  { id: "funcao_adicional", name: "Função Adicional", appliesTo: "Acessório", aplicaEm: ["acessorio"], categoryIncrease: 1, description: "+2 em uma segunda perícia (exceto Luta/Pontaria).", source: "livro_basico" },
+  { id: "instrumental", name: "Instrumental", appliesTo: "Acessório", aplicaEm: ["acessorio"], categoryIncrease: 1, description: "Funciona como kit de uma perícia específica.", source: "livro_basico" },
+
+  // Item Paranormal (Suplemento)
+  { id: "lente_de_revelacao", name: "Lente de Revelação", appliesTo: "Item Paranormal", aplicaEm: ["item_paranormal"], restriction: "Apenas Câmera de Aura Paranormal", categoryIncrease: 1, description: "Para Câmera de Aura Paranormal: vê seres invisíveis/incorpóreos; padrão e 1 PE fotografa criatura para remover camuflagem/invisibilidade/incorpóreo na cena (Von DT Pre evita).", source: "arquivos_secretos" },
 ];
 
 export const BASE_CURSES: CurseDefinition[] = [
   // SANGUE (7)
-  { id: "lancinante", name: "Lancinante", element: "Sangue", appliesTo: "Arma", description: "+1d8 Sangue (multiplica no crítico!).", source: "livro_basico" },
-  { id: "sanguinaria", name: "Sanguinária", element: "Sangue", appliesTo: "Arma", description: "Deixa alvo sangrando (cumulativo); crítico deixa fraco e dá 2d10 PV temporários.", source: "livro_basico" },
-  { id: "sadica", name: "Sádica", element: "Sangue", appliesTo: "Proteção", description: "+1 ataque e dano para cada 10 de dano sofrido desde o fim do último turno.", source: "livro_basico" },
-  { id: "regenerativa", name: "Regenerativa", element: "Sangue", appliesTo: "Proteção", description: "Movimento e 1 PE recupera 1d12 PV (1x/cena).", source: "livro_basico" },
-  { id: "disposicao", name: "Disposição", element: "Sangue", appliesTo: "Acessório", description: "+1 VIG.", source: "livro_basico" },
-  { id: "pujanca", name: "Pujança", element: "Sangue", appliesTo: "Acessório", description: "+1 FOR.", source: "livro_basico" },
-  { id: "vitalidade", name: "Vitalidade", element: "Sangue", appliesTo: "Acessório", description: "+15 PV máximos (ativa após 1 dia de uso).", source: "livro_basico" },
+  { id: "lancinante", name: "Lancinante", element: "Sangue", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "+1d8 Sangue (multiplica no crítico!).", source: "livro_basico" },
+  { id: "sanguinaria", name: "Sanguinária", element: "Sangue", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "Deixa alvo sangrando (cumulativo); crítico deixa fraco e dá 2d10 PV temporários.", source: "livro_basico" },
+  { id: "sadica", name: "Sádica", element: "Sangue", appliesTo: "Proteção", aplicaEm: ["protecao"], description: "+1 ataque e dano para cada 10 de dano sofrido desde o fim do último turno.", source: "livro_basico" },
+  { id: "regenerativa", name: "Regenerativa", element: "Sangue", appliesTo: "Proteção", aplicaEm: ["protecao"], description: "Movimento e 1 PE recupera 1d12 PV (1x/cena).", source: "livro_basico" },
+  { id: "disposicao", name: "Disposição", element: "Sangue", appliesTo: "Acessório", aplicaEm: ["acessorio"], description: "+1 VIG.", source: "livro_basico" },
+  { id: "pujanca", name: "Pujança", element: "Sangue", appliesTo: "Acessório", aplicaEm: ["acessorio"], description: "+1 FOR.", source: "livro_basico" },
+  { id: "vitalidade", name: "Vitalidade", element: "Sangue", appliesTo: "Acessório", aplicaEm: ["acessorio"], description: "+15 PV máximos (ativa após 1 dia de uso).", source: "livro_basico" },
 
   // MORTE (5)
-  { id: "consumidora", name: "Consumidora", element: "Morte", appliesTo: "Arma", description: "Ao acertar, 2 PE deixa alvo imóvel por 1 rodada.", source: "livro_basico" },
-  { id: "erosiva", name: "Erosiva", element: "Morte", appliesTo: "Arma", description: "+1d8 Morte; 2 PE causa +2d4 Morte no início dos próximos 2 turnos do alvo.", source: "livro_basico" },
-  { id: "repulsiva", name: "Repulsiva", element: "Morte", appliesTo: "Proteção", description: "Névoa dá +2 Defesa (e +5 contra disparos à distância).", source: "livro_basico" },
-  { id: "letargica", name: "Letárgica", element: "Morte", appliesTo: "Proteção", description: "+2 Defesa; reação e 2 PE impõe -1d20 no ataque inimigo.", source: "livro_basico" },
-  { id: "escudo_mental", name: "Escudo Mental", element: "Morte", appliesTo: "Acessório", description: "RD mental 10.", source: "livro_basico" },
+  { id: "consumidora", name: "Consumidora", element: "Morte", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "Ao acertar, 2 PE deixa alvo imóvel por 1 rodada.", source: "livro_basico" },
+  { id: "erosiva", name: "Erosiva", element: "Morte", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "+1d8 Morte; 2 PE causa +2d4 Morte no início dos próximos 2 turnos do alvo.", source: "livro_basico" },
+  { id: "repulsiva", name: "Repulsiva", element: "Morte", appliesTo: "Proteção", aplicaEm: ["protecao"], description: "Névoa dá +2 Defesa (e +5 contra disparos à distância).", source: "livro_basico" },
+  { id: "letargica", name: "Letárgica", element: "Morte", appliesTo: "Proteção", aplicaEm: ["protecao"], description: "+2 Defesa; reação e 2 PE impõe -1d20 no ataque inimigo.", source: "livro_basico" },
+  { id: "escudo_mental", name: "Escudo Mental", element: "Morte", appliesTo: "Acessório", aplicaEm: ["acessorio"], description: "RD mental 10.", source: "livro_basico" },
 
   // CONHECIMENTO (6)
-  { id: "antielemento", name: "Antielemento", element: "Conhecimento", appliesTo: "Arma", description: "+4d8 dano de Conhecimento contra criaturas de 1 elemento escolhido.", source: "livro_basico" },
-  { id: "ritualistica", name: "Ritualística", element: "Conhecimento", appliesTo: "Arma", description: "Armazena 1 ritual para descarregar junto com um ataque bem-sucedido.", source: "livro_basico" },
-  { id: "senciente", name: "Senciente", element: "Conhecimento", appliesTo: "Arma", description: "2 PE faz arma flutuar e atacar sozinha (1 PE/turno para sustentar).", source: "livro_basico" },
-  { id: "abjuracao", name: "Abjuração", element: "Conhecimento", appliesTo: "Proteção", description: "RD paranormal 5 (e +2 em testes contra efeitos paranormais).", source: "livro_basico" },
-  { id: "carisma", name: "Carisma", element: "Conhecimento", appliesTo: "Acessório", description: "+1 PRE (não dá PE extras).", source: "livro_basico" },
-  { id: "sagacidade", name: "Sagacidade", element: "Conhecimento", appliesTo: "Acessório", description: "+1 INT (não dá perícias extras).", source: "livro_basico" },
+  { id: "antielemento", name: "Antielemento", element: "Conhecimento", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "+4d8 dano de Conhecimento contra criaturas de 1 elemento escolhido.", source: "livro_basico" },
+  { id: "ritualistica", name: "Ritualística", element: "Conhecimento", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "Armazena 1 ritual para descarregar junto com um ataque bem-sucedido.", source: "livro_basico" },
+  { id: "senciente", name: "Senciente", element: "Conhecimento", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "2 PE faz arma flutuar e atacar sozinha (1 PE/turno para sustentar).", source: "livro_basico" },
+  { id: "abjuracao", name: "Abjuração", element: "Conhecimento", appliesTo: "Proteção", aplicaEm: ["protecao"], description: "RD paranormal 5 (e +2 em testes contra efeitos paranormais).", source: "livro_basico" },
+  { id: "carisma", name: "Carisma", element: "Conhecimento", appliesTo: "Acessório", aplicaEm: ["acessorio"], description: "+1 PRE (não dá PE extras).", source: "livro_basico" },
+  { id: "sagacidade", name: "Sagacidade", element: "Conhecimento", appliesTo: "Acessório", aplicaEm: ["acessorio"], description: "+1 INT (não dá perícias extras).", source: "livro_basico" },
 
   // ENERGIA (6)
-  { id: "empuxo", name: "Empuxo", element: "Energia", appliesTo: "Arma", description: "Arma ganha propriedade arremesso (+1 dado de dano) e volta à mão.", source: "livro_basico" },
-  { id: "energetica", name: "Energética", element: "Energia", appliesTo: "Arma", description: "2 PE converte todo dano em Energia, ignora RD e dá +2 ataque.", source: "livro_basico" },
-  { id: "vibrante", name: "Vibrante", element: "Energia", appliesTo: "Arma", description: "Recebe Ataque Extra (ou reduz custo em -1 PE se já possuir).", source: "livro_basico" },
-  { id: "cinetica", name: "Cinética", element: "Energia", appliesTo: "Proteção", description: "+2 Defesa, RD 2 geral e 2 PE para +5 Defesa/RD contra 1 ataque.", source: "livro_basico" },
-  { id: "destreza", name: "Destreza", element: "Energia", appliesTo: "Acessório", description: "+1 AGI.", source: "livro_basico" },
-  { id: "defesa_energia", name: "Defesa", element: "Energia", appliesTo: "Acessório", description: "+5 na Defesa (acumula com proteção e escudo).", source: "livro_basico" },
+  { id: "empuxo", name: "Empuxo", element: "Energia", appliesTo: "Arma Corpo a Corpo", aplicaEm: ["arma_corpo_a_corpo"], description: "Arma ganha propriedade arremesso (+1 dado de dano) e volta à mão.", source: "livro_basico" },
+  { id: "energetica", name: "Energética", element: "Energia", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "2 PE converte todo dano em Energia, ignora RD e dá +2 ataque.", source: "livro_basico" },
+  { id: "vibrante", name: "Vibrante", element: "Energia", appliesTo: "Arma", aplicaEm: ["arma_corpo_a_corpo", "arma_disparo", "arma_fogo"], description: "Recebe Ataque Extra (ou reduz custo em -1 PE se já possuir).", source: "livro_basico" },
+  { id: "cinetica", name: "Cinética", element: "Energia", appliesTo: "Proteção", aplicaEm: ["protecao"], description: "+2 Defesa, RD 2 geral e 2 PE para +5 Defesa/RD contra 1 ataque.", source: "livro_basico" },
+  { id: "destreza", name: "Destreza", element: "Energia", appliesTo: "Acessório", aplicaEm: ["acessorio"], description: "+1 AGI.", source: "livro_basico" },
+  { id: "defesa_energia", name: "Defesa", element: "Energia", appliesTo: "Acessório", aplicaEm: ["acessorio"], description: "+5 na Defesa (acumula com proteção e escudo).", source: "livro_basico" },
 ];

@@ -443,10 +443,23 @@ export type InventoryItemType =
   | "Acessório Paranormal"
   | "Munição";
 
+export type ModificationTarget =
+  | "arma_corpo_a_corpo"
+  | "arma_disparo"
+  | "arma_fogo"
+  | "municao"
+  | "protecao"
+  | "acessorio"
+  | "explosivo"
+  | "medicamento"
+  | "item_paranormal";
+
 export interface ModificationDefinition {
   id: string;
   name: string;
   appliesTo: string;
+  aplicaEm?: ModificationTarget[];
+  restriction?: string;
   categoryIncrease: number;
   description: string;
   source: ContentSource;
@@ -457,6 +470,7 @@ export interface CurseDefinition {
   name: string;
   element: ParanormalElement;
   appliesTo: string;
+  aplicaEm?: ModificationTarget[];
   description: string;
   source: ContentSource;
 }
@@ -533,6 +547,8 @@ export interface InventoryItem {
   weaponSubtype?: "Corpo a corpo" | "Disparo" | "Fogo" | "Arremesso";
   weaponGrip?: string;
   weaponRange?: "Corpo a Corpo" | "Curto" | "Médio" | "Longo" | "Extremo" | "3 m" | "4,5 m";
+  /** Indica se a arma de fogo é automática de fábrica (permite rajada e Compensador). */
+  isAutomatic?: boolean;
   /** Vestimenta / Utensílio: perícia principal e função adicional */
   accessorySkill?: SkillKey;
   accessorySkillBonus?: number;

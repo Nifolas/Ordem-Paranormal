@@ -13,17 +13,29 @@ import type {
   AppliedCurse,
   AppliedModification,
   AttributeKey,
+  ContentSource,
+  CurseDefinition,
   InventoryItem,
   ItemCategory,
   ItemCategoryType,
   ItemSheetBonus,
   ItemSheetBonusTarget,
+  ModificationDefinition,
   ParanormalElement,
   SkillKey,
 } from "@/types/ordem";
 import { BASE_CURSES, BASE_MODIFICATIONS } from "@/data/equipment";
 import { COMMUNITY_CURSES, COMMUNITY_MODIFICATIONS } from "@/data/supplements";
 import { SKILLS_LIST } from "@/data/skills";
+import { filterByEnabledSources } from "@/lib/sources";
+import {
+  buildAppliedModificationEntry,
+  detectItemModContext,
+  getCompatibleCurses,
+  getCompatibleModifications,
+  getLegacyIncompatibleCurses,
+  getLegacyIncompatibleModifications,
+} from "@/lib/equipment-mods";
 import {
   calculateItemFinalCategory,
   normalizeItemCategoryType,
@@ -40,7 +52,7 @@ import {
 } from "@/components/sheet/edit/item-editor-helpers";
 import { Badge, Button, Input, Modal, Textarea } from "@/components/ui/primitives";
 
-type EditorTab = "geral" | "atributos" | "mods" | "bonus";
+export type ItemEditorTab = "geral" | "atributos" | "mods" | "bonus";
 type LogicalItemKind =
   | "arma"
   | "protecao"
@@ -48,6 +60,7 @@ type LogicalItemKind =
   | "utensilio"
   | "municao"
   | "explosivo"
+  | "medicamento"
   | "operacional"
   | "amaldicoado";
 
@@ -60,7 +73,8 @@ const LOGICAL_KIND_OPTIONS: { value: LogicalItemKind; label: string }[] = [
   { value: "vestimenta", label: "Vestimenta" },
   { value: "utensilio", label: "Utensílio" },
   { value: "municao", label: "Munição" },
-  { value: "explosivo", label: "Explosivo / Consumível" },
+  { value: "explosivo", label: "Explosivo" },
+  { value: "medicamento", label: "Medicamento" },
   { value: "operacional", label: "Equipamento Geral" },
   { value: "amaldicoado", label: "Item Amaldiçoado / Paranormal" },
 ];
@@ -70,7 +84,8 @@ function inferLogicalKind(item: InventoryItem): LogicalItemKind {
   if (cat === "arma") return "arma";
   if (cat === "protecao") return "protecao";
   if (cat === "municao") return "municao";
-  if (cat === "explosivo" || cat === "medicamento") return "explosivo";
+  if (cat === "explosivo") return "explosivo";
+  if (cat === "medicamento") return "medicamento";
   if (cat === "amaldicoado" || cat === "paranormal") return "amaldicoado";
   if (cat === "acessorio") {
     if (/vestimenta|traje|jaqueta|roupa|colete|luva|bota|capa|anel|colar/i.test(item.name)) {
@@ -88,6 +103,10 @@ function logicalKindToStorageType(kind: LogicalItemKind): ItemCategoryType {
 
 interface EditInventoryItemModalProps {
   item: InventoryItem | null;
+  initialTab?: ItemEditorTab;
+  enabledSources?: ContentSource[];
+  homebrewModifications?: ModificationDefinition[];
+  homebrewCurses?: CurseDefinition[];
   onClose: () => void;
   onSave: (
     updated: InventoryItem,
@@ -97,10 +116,14 @@ interface EditInventoryItemModalProps {
 
 export function EditInventoryItemModal({
   item,
+  initialTab = "geral",
+  enabledSources,
+  homebrewModifications,
+  homebrewCurses,
   onClose,
   onSave,
 }: EditInventoryItemModalProps) {
-  const [activeTab, setActiveTab] = useState<EditorTab>("geral");
+  const [activeTab, setActiveTab] = useState<ItemEditorTab>(initialTab);
 
   // Aba 1: Geral
   const [name, setName] = useState("");
@@ -122,6 +145,7 @@ export function EditInventoryItemModal({
   const [weaponGrip, setWeaponGrip] = useState("Uma mão");
   const [weaponSubtype, setWeaponSubtype] = useState<"Corpo a corpo" | "Disparo" | "Fogo" | "Arremesso">("Corpo a corpo");
   const [weaponRange, setWeaponRange] = useState<NonNullable<InventoryItem["weaponRange"]>>("Corpo a Corpo");
+  const [isAutomatic, setIsAutomatic] = useState(false);
   const [attackSkill, setAttackSkill] = useState<SkillKey>("luta");
   const [attackAttr, setAttackAttr] = useState<string>("");
   const [attackBonus, setAttackBonus] = useState("0");
@@ -162,8 +186,9 @@ export function EditInventoryItemModal({
 
   useEffect(() => {
     if (!item) return;
-    setActiveTab("geral");
+    setActiveTab(initialTab);
     const detected = inferLogicalKind(item);
+    const detectedCtx = detectItemModContext(item);
     setName(item.name);
     setSubtitle(item.subtitle ?? "");
     setKind(detected);
@@ -184,8 +209,16 @@ export function EditInventoryItemModal({
 
     setWeaponCategory(item.weaponCategory ?? "Simples");
     setWeaponGrip(item.weaponGrip ?? "Uma mão");
-    setWeaponSubtype(item.weaponSubtype ?? "Corpo a corpo");
+    setWeaponSubtype(
+      item.weaponSubtype ??
+        (detectedCtx.target === "arma_fogo"
+          ? "Fogo"
+          : detectedCtx.target === "arma_disparo"
+          ? "Disparo"
+          : "Corpo a corpo")
+    );
     setWeaponRange(item.weaponRange ?? "Corpo a Corpo");
+    setIsAutomatic(Boolean(item.isAutomatic ?? detectedCtx.isNativelyAutomatic));
     setAttackSkill(item.skill ?? "luta");
     setAttackAttr(item.attackAttribute ?? "");
     setAttackBonus(String(item.attackBonus ?? 0));
@@ -197,7 +230,12 @@ export function EditInventoryItemModal({
     setSyncCombat(detected === "arma");
 
     setProtectionClass(
-      item.protectionClass ?? (item.isShield ? "Escudo" : "Leve")
+      item.protectionClass ??
+        (detectedCtx.protectionSubtype === "escudo"
+          ? "Escudo"
+          : detectedCtx.protectionSubtype === "protecao_pesada"
+          ? "Pesada"
+          : "Leve")
     );
     setDefenseBonus(String(item.defenseBonus ?? 0));
     setRdBonus(String(item.rdBonus ?? 0));
@@ -216,39 +254,123 @@ export function EditInventoryItemModal({
     setCurses(item.curses ?? []);
     setModSearch("");
     setSheetBonuses(item.sheetBonuses ?? []);
-  }, [item]);
+  }, [item, initialTab]);
 
   const allCompendiumMods = useMemo(
-    () => [...BASE_MODIFICATIONS, ...COMMUNITY_MODIFICATIONS],
-    []
+    () => [
+      ...(homebrewModifications ?? []),
+      ...BASE_MODIFICATIONS,
+      ...filterByEnabledSources(COMMUNITY_MODIFICATIONS, enabledSources),
+    ],
+    [homebrewModifications, enabledSources]
   );
 
   const allCompendiumCurses = useMemo(
-    () => sortByElementThenName([...BASE_CURSES, ...COMMUNITY_CURSES]),
-    []
+    () =>
+      sortByElementThenName([
+        ...(homebrewCurses ?? []),
+        ...BASE_CURSES,
+        ...filterByEnabledSources(COMMUNITY_CURSES, enabledSources),
+      ]),
+    [homebrewCurses, enabledSources]
   );
+
+  const draftItemForMods = useMemo<InventoryItem | null>(() => {
+    if (!item) return null;
+    const storageType = logicalKindToStorageType(kind);
+    return {
+      ...item,
+      name: name.trim() || item.name,
+      type:
+        kind === "amaldicoado" && normalizeItemCategoryType(item) === "paranormal"
+          ? "paranormal"
+          : storageType,
+      description,
+      weaponSubtype: kind === "arma" ? weaponSubtype : item.weaponSubtype,
+      weaponGrip: kind === "arma" ? weaponGrip : item.weaponGrip,
+      weaponRange: kind === "arma" ? weaponRange : item.weaponRange,
+      isAutomatic: kind === "arma" ? isAutomatic : item.isAutomatic,
+      damageType: kind === "arma" ? damageType : item.damageType,
+      protectionClass: kind === "protecao" ? protectionClass : item.protectionClass,
+      isShield: kind === "protecao" ? protectionClass === "Escudo" : item.isShield,
+      modifications,
+      curses,
+    };
+  }, [
+    item,
+    name,
+    kind,
+    description,
+    weaponSubtype,
+    weaponGrip,
+    weaponRange,
+    isAutomatic,
+    damageType,
+    protectionClass,
+    modifications,
+    curses,
+  ]);
+
+  const draftModContext = useMemo(
+    () => (draftItemForMods ? detectItemModContext(draftItemForMods) : null),
+    [draftItemForMods]
+  );
+
+  const compatibleMods = useMemo(
+    () =>
+      draftItemForMods
+        ? getCompatibleModifications(draftItemForMods, allCompendiumMods)
+        : [],
+    [draftItemForMods, allCompendiumMods]
+  );
+
+  const legacyIncompatibleModIds = useMemo(() => {
+    if (!draftItemForMods) return new Set<string>();
+    return new Set(
+      getLegacyIncompatibleModifications(draftItemForMods, allCompendiumMods).map(
+        (m) => m.id
+      )
+    );
+  }, [draftItemForMods, allCompendiumMods]);
+
+  const compatibleCurses = useMemo(
+    () =>
+      draftItemForMods
+        ? getCompatibleCurses(draftItemForMods, allCompendiumCurses)
+        : [],
+    [draftItemForMods, allCompendiumCurses]
+  );
+
+  const legacyIncompatibleCurseIds = useMemo(() => {
+    if (!draftItemForMods) return new Set<string>();
+    return new Set(
+      getLegacyIncompatibleCurses(draftItemForMods, allCompendiumCurses).map(
+        (c) => c.id
+      )
+    );
+  }, [draftItemForMods, allCompendiumCurses]);
 
   const filteredMods = useMemo(() => {
     const q = modSearch.trim().toLowerCase();
-    return allCompendiumMods.filter(
-      (m) =>
+    return compatibleMods.filter(
+      ({ mod }) =>
         !q ||
-        m.name.toLowerCase().includes(q) ||
-        m.appliesTo.toLowerCase().includes(q) ||
-        m.description.toLowerCase().includes(q)
+        mod.name.toLowerCase().includes(q) ||
+        mod.appliesTo.toLowerCase().includes(q) ||
+        mod.description.toLowerCase().includes(q)
     );
-  }, [allCompendiumMods, modSearch]);
+  }, [compatibleMods, modSearch]);
 
   const filteredCurses = useMemo(() => {
     const q = modSearch.trim().toLowerCase();
-    return allCompendiumCurses.filter(
-      (c) =>
+    return compatibleCurses.filter(
+      ({ curse }) =>
         !q ||
-        c.name.toLowerCase().includes(q) ||
-        c.element.toLowerCase().includes(q) ||
-        c.description.toLowerCase().includes(q)
+        curse.name.toLowerCase().includes(q) ||
+        curse.element.toLowerCase().includes(q) ||
+        curse.description.toLowerCase().includes(q)
     );
-  }, [allCompendiumCurses, modSearch]);
+  }, [compatibleCurses, modSearch]);
 
   const knownModEffects = useMemo(
     () => computeKnownModEffects(modifications),
@@ -362,6 +484,12 @@ export function EditInventoryItemModal({
       weaponGrip: kind === "arma" ? weaponGrip : item.weaponGrip,
       weaponSubtype: kind === "arma" ? weaponSubtype : item.weaponSubtype,
       weaponRange: kind === "arma" ? weaponRange : item.weaponRange,
+      isAutomatic:
+        kind === "arma" && weaponSubtype === "Fogo"
+          ? isAutomatic
+          : kind === "arma"
+          ? false
+          : item.isAutomatic,
       skill: kind === "arma" ? attackSkill : item.skill,
       attackAttribute:
         kind === "arma" && attackAttr
@@ -710,10 +838,10 @@ export function EditInventoryItemModal({
                       onChange={(e) =>
                         setWeaponSubtype(
                           e.target.value as
-                            | "Corpo a corpo"
-                            | "Disparo"
-                            | "Fogo"
-                            | "Arremesso"
+                          | "Corpo a corpo"
+                          | "Disparo"
+                          | "Fogo"
+                          | "Arremesso"
                         )
                       }
                       className={fieldCls}
@@ -860,6 +988,18 @@ export function EditInventoryItemModal({
                     />
                   </div>
                 </div>
+
+                {weaponSubtype === "Fogo" && (
+                  <label className="flex items-center gap-2 rounded-[3px] border border-[#292932] bg-[#0D0D10] px-3 py-2 text-xs text-[#ECECEF]">
+                    <input
+                      type="checkbox"
+                      checked={isAutomatic}
+                      onChange={(e) => setIsAutomatic(e.target.checked)}
+                      className="rounded-[2px]"
+                    />
+                    Arma Automática de fábrica (permite rajada e modificação Compensador)
+                  </label>
+                )}
 
                 <div className="rounded-[3px] border border-[#292932] bg-[#0D0D10] p-3 space-y-1.5">
                   <label className="flex items-center gap-2 text-xs font-medium text-[#ECECEF]">
@@ -1063,50 +1203,62 @@ export function EditInventoryItemModal({
 
             {(kind === "operacional" ||
               kind === "municao" ||
-              kind === "explosivo") && (
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1.5">
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
-                    Bônus Carga (+)
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    value={carryBonus}
-                    onChange={(e) => setCarryBonus(e.target.value)}
-                    placeholder="Ex.: 2 (Mochila)"
-                  />
+              kind === "explosivo" ||
+              kind === "medicamento") && (
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="block font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
+                      Bônus Carga (+)
+                    </label>
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      value={carryBonus}
+                      onChange={(e) => setCarryBonus(e.target.value)}
+                      placeholder="Ex.: 2 (Mochila)"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
+                      Bônus Defesa
+                    </label>
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      value={defenseBonus}
+                      onChange={(e) => setDefenseBonus(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
+                      Bônus RD
+                    </label>
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      value={rdBonus}
+                      onChange={(e) => setRdBonus(e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
-                    Bônus Defesa
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    value={defenseBonus}
-                    onChange={(e) => setDefenseBonus(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
-                    Bônus RD
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    value={rdBonus}
-                    onChange={(e) => setRdBonus(e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
+              )}
           </div>
         )}
 
         {/* ================= ABA 3: MODIFICAÇÕES & MALDIÇÕES ================= */}
         {activeTab === "mods" && (
           <div className="space-y-3.5">
+            {draftModContext && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-[#292932] bg-[#0D0D10] px-3 py-2">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#ECECEF]">
+                  Modificações para {draftModContext.label}
+                </span>
+                <span className="font-mono text-[10px] text-[#9A9AA6]">
+                  {compatibleMods.length} mod(s) · {compatibleCurses.length} maldição(ões) compatíveis
+                </span>
+              </div>
+            )}
+
             {/* Aplicadas atualmente */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1126,64 +1278,90 @@ export function EditInventoryItemModal({
                 </p>
               ) : (
                 <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                  {modifications.map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex items-center justify-between gap-2 rounded-[2px] border border-[#292932] bg-[#0D0D10] px-2.5 py-1.5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-semibold text-[#ECECEF]">
-                          {m.name}
-                        </span>
-                        <span className="ml-2 font-mono text-[10px] text-[#9A9AA6]">
-                          (+{m.categoryIncrease ?? 1} Cat.)
-                        </span>
-                        <p className="truncate text-[11px] text-[#6E6E7A]">
-                          {m.description}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setModifications((prev) =>
-                            prev.filter((x) => x.id !== m.id)
-                          )
-                        }
-                        className="rounded-[2px] p-1 text-[#6E6E7A] hover:text-red-400"
-                        title="Remover modificação"
+                  {modifications.map((m) => {
+                    const isLegacyIncompatible = legacyIncompatibleModIds.has(m.id);
+                    return (
+                      <div
+                        key={m.id}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-[2px] border bg-[#0D0D10] px-2.5 py-1.5 text-xs",
+                          isLegacyIncompatible
+                            ? "border-amber-500/40"
+                            : "border-[#292932]"
+                        )}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                  {curses.map((c) => (
-                    <div
-                      key={c.id}
-                      className="flex items-center justify-between gap-2 rounded-[2px] border border-[#292932] bg-[#0D0D10] px-2.5 py-1.5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-semibold text-[#ECECEF]">
-                          {c.name}
-                        </span>
-                        <span className="ml-2 font-mono text-[10px] text-amber-300">
-                          {c.element}
-                        </span>
-                        <p className="truncate text-[11px] text-[#6E6E7A]">
-                          {c.description}
-                        </p>
+                        <div className="min-w-0">
+                          <span className="font-semibold text-[#ECECEF]">
+                            {m.name}
+                          </span>
+                          <span className="ml-2 font-mono text-[10px] text-[#9A9AA6]">
+                            (+{m.categoryIncrease ?? 1} Cat.)
+                          </span>
+                          {isLegacyIncompatible && (
+                            <span className="ml-2 rounded-[2px] border border-amber-500/40 bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] uppercase text-amber-300">
+                              Incompatível
+                            </span>
+                          )}
+                          <p className="truncate text-[11px] text-[#6E6E7A]">
+                            {m.description}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModifications((prev) =>
+                              prev.filter((x) => x.id !== m.id)
+                            )
+                          }
+                          className="rounded-[2px] p-1 text-[#6E6E7A] hover:text-red-400"
+                          title="Remover modificação"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCurses((prev) => prev.filter((x) => x.id !== c.id))
-                        }
-                        className="rounded-[2px] p-1 text-[#6E6E7A] hover:text-red-400"
-                        title="Remover maldição"
+                    );
+                  })}
+                  {curses.map((c) => {
+                    const isLegacyIncompatible = legacyIncompatibleCurseIds.has(c.id);
+                    return (
+                      <div
+                        key={c.id}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-[2px] border bg-[#0D0D10] px-2.5 py-1.5 text-xs",
+                          isLegacyIncompatible
+                            ? "border-amber-500/40"
+                            : "border-[#292932]"
+                        )}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        <div className="min-w-0">
+                          <span className="font-semibold text-[#ECECEF]">
+                            {c.name}
+                          </span>
+                          <span className="ml-2 font-mono text-[10px] text-amber-300">
+                            {c.element}
+                          </span>
+                          {isLegacyIncompatible && (
+                            <span className="ml-2 rounded-[2px] border border-amber-500/40 bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] uppercase text-amber-300">
+                              Incompatível
+                            </span>
+                          )}
+                          <p className="truncate text-[11px] text-[#6E6E7A]">
+                            {c.description}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCurses((prev) => prev.filter((x) => x.id !== c.id))
+                          }
+                          className="rounded-[2px] p-1 text-[#6E6E7A] hover:text-red-400"
+                          title="Remover maldição"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1193,8 +1371,8 @@ export function EditInventoryItemModal({
               <div className="flex items-center gap-1">
                 {(
                   [
-                    { id: "mods", label: "Modificações" },
-                    { id: "curses", label: "Maldições" },
+                    { id: "mods", label: `Modificações (${compatibleMods.length})` },
+                    { id: "curses", label: `Maldições (${compatibleCurses.length})` },
                     { id: "custom", label: "+ Customizada" },
                   ] as const
                 ).map((m) => (
@@ -1229,91 +1407,142 @@ export function EditInventoryItemModal({
 
             {modCatalogMode === "mods" && (
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                {filteredMods.map((mod) => {
-                  const applied = modifications.some((m) => m.id === mod.id);
-                  return (
-                    <div
-                      key={mod.id}
-                      className="flex items-center justify-between gap-2 rounded-[2px] border border-[#292932] bg-[#141418] px-2.5 py-1.5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-semibold text-[#ECECEF]">
-                          {mod.name}
-                        </span>
-                        <span className="ml-2 font-mono text-[10px] text-[#6E6E7A]">
-                          {mod.appliesTo}
-                        </span>
-                        <p className="line-clamp-1 text-[11px] text-[#9A9AA6]">
-                          {mod.description}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant={applied ? "outline" : "secondary"}
-                        disabled={applied}
-                        onClick={() =>
-                          setModifications((prev) => [
-                            ...prev,
-                            {
-                              id: mod.id,
-                              name: mod.name,
-                              description: mod.description,
-                              categoryIncrease: mod.categoryIncrease,
-                            },
-                          ])
-                        }
+                {compatibleMods.length === 0 ? (
+                  <p className="rounded-[3px] border border-dashed border-[#292932] p-4 text-center text-xs text-[#6E6E7A]">
+                    Este tipo de item não possui modificações aplicáveis.
+                  </p>
+                ) : filteredMods.length === 0 ? (
+                  <p className="rounded-[3px] border border-dashed border-[#292932] p-4 text-center text-xs text-[#6E6E7A]">
+                    Nenhuma modificação compatível encontrada para &ldquo;{modSearch}&rdquo;.
+                  </p>
+                ) : (
+                  filteredMods.map((entry) => {
+                    const { mod, appliedCount, canApply, blockedReason, maxApplications } = entry;
+                    const fullyApplied = appliedCount >= maxApplications;
+                    return (
+                      <div
+                        key={mod.id}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-[2px] border px-2.5 py-1.5 text-xs",
+                          !canApply && appliedCount === 0
+                            ? "border-[#22222A] bg-[#101014] opacity-65"
+                            : "border-[#292932] bg-[#141418]"
+                        )}
                       >
-                        {applied ? "Aplicada" : "Adicionar"}
-                      </Button>
-                    </div>
-                  );
-                })}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-[#ECECEF]">
+                              {mod.name}
+                            </span>
+                            <span className="font-mono text-[10px] text-[#6E6E7A]">
+                              {mod.appliesTo}
+                            </span>
+                            {appliedCount > 0 && maxApplications > 1 && (
+                              <span className="font-mono text-[10px] text-emerald-400">
+                                ({appliedCount}/{maxApplications})
+                              </span>
+                            )}
+                          </div>
+                          <p className="line-clamp-1 text-[11px] text-[#9A9AA6]">
+                            {mod.description}
+                          </p>
+                          {blockedReason && (
+                            <p className="font-mono text-[10px] text-amber-300/90 mt-0.5">
+                              {blockedReason}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant={fullyApplied ? "outline" : "secondary"}
+                          disabled={!canApply}
+                          title={blockedReason}
+                          onClick={() =>
+                            setModifications((prev) => [
+                              ...prev,
+                              buildAppliedModificationEntry(mod, prev),
+                            ])
+                          }
+                        >
+                          {fullyApplied
+                            ? "Aplicada"
+                            : appliedCount > 0
+                            ? "+ 2ª Função"
+                            : !canApply
+                            ? "Bloqueada"
+                            : "Adicionar"}
+                        </Button>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             )}
 
             {modCatalogMode === "curses" && (
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                {filteredCurses.map((curse) => {
-                  const applied = curses.some((c) => c.id === curse.id);
-                  return (
-                    <div
-                      key={curse.id}
-                      className="flex items-center justify-between gap-2 rounded-[2px] border border-[#292932] bg-[#141418] px-2.5 py-1.5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-semibold text-[#ECECEF]">
-                          {curse.name}
-                        </span>
-                        <span className="ml-2 font-mono text-[10px] text-amber-300">
-                          {curse.element}
-                        </span>
-                        <p className="line-clamp-1 text-[11px] text-[#9A9AA6]">
-                          {curse.description}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant={applied ? "outline" : "secondary"}
-                        disabled={applied}
-                        onClick={() =>
-                          setCurses((prev) => [
-                            ...prev,
-                            {
-                              id: curse.id,
-                              name: curse.name,
-                              element: curse.element,
-                              description: curse.description,
-                            },
-                          ])
-                        }
+                {compatibleCurses.length === 0 ? (
+                  <p className="rounded-[3px] border border-dashed border-[#292932] p-4 text-center text-xs text-[#6E6E7A]">
+                    Este tipo de item não possui maldições aplicáveis.
+                  </p>
+                ) : filteredCurses.length === 0 ? (
+                  <p className="rounded-[3px] border border-dashed border-[#292932] p-4 text-center text-xs text-[#6E6E7A]">
+                    Nenhuma maldição compatível encontrada para &ldquo;{modSearch}&rdquo;.
+                  </p>
+                ) : (
+                  filteredCurses.map((entry) => {
+                    const { curse, applied, canApply, blockedReason } = entry;
+                    return (
+                      <div
+                        key={curse.id}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-[2px] border px-2.5 py-1.5 text-xs",
+                          !canApply && !applied
+                            ? "border-[#22222A] bg-[#101014] opacity-65"
+                            : "border-[#292932] bg-[#141418]"
+                        )}
                       >
-                        {applied ? "Aplicada" : "Adicionar"}
-                      </Button>
-                    </div>
-                  );
-                })}
+                        <div className="min-w-0">
+                          <span className="font-semibold text-[#ECECEF]">
+                            {curse.name}
+                          </span>
+                          <span className="ml-2 font-mono text-[10px] text-amber-300">
+                            {curse.element}
+                          </span>
+                          <p className="line-clamp-1 text-[11px] text-[#9A9AA6]">
+                            {curse.description}
+                          </p>
+                          {blockedReason && (
+                            <p className="font-mono text-[10px] text-red-300/90 mt-0.5">
+                              {blockedReason}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant={applied ? "outline" : "secondary"}
+                          disabled={!canApply}
+                          title={blockedReason}
+                          onClick={() =>
+                            setCurses((prev) => [
+                              ...prev,
+                              {
+                                id: curse.id,
+                                name: curse.name,
+                                element: curse.element,
+                                description: curse.description,
+                              },
+                            ])
+                          }
+                        >
+                          {applied ? "Aplicada" : !canApply ? "Opressor" : "Adicionar"}
+                        </Button>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             )}
 

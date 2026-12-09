@@ -18,6 +18,7 @@ import {
   Swords,
   Trash2,
   Users,
+  Wrench,
   Zap,
 } from "lucide-react";
 import type {
@@ -35,6 +36,8 @@ import type {
 import { BASE_RITUALS } from "@/data/rituals";
 import { BASE_ITEMS } from "@/data/equipment";
 import { EditAttackModal } from "@/components/sheet/edit/EditAttackModal";
+import { EditInventoryItemModal } from "@/components/sheet/edit/EditInventoryItemModal";
+import { buildSyncedAttackFromWeapon } from "@/components/sheet/edit/item-editor-helpers";
 import { EditRitualModal } from "@/components/sheet/edit/EditRitualModal";
 import {
   applyDamageBonusToFormula,
@@ -227,6 +230,7 @@ export function RightTabsColumn({
   );
   const [ritModalOpen, setRitModalOpen] = useState(false);
   const [editingAttack, setEditingAttack] = useState<AgentAttack | null>(null);
+  const [editingWeaponItem, setEditingWeaponItem] = useState<InventoryItem | null>(null);
   const [editingRitual, setEditingRitual] = useState<AgentRitual | null>(null);
   const [costPrompt, setCostPrompt] = useState<ParanormalCostPrompt | null>(
     null
@@ -1241,6 +1245,12 @@ export function RightTabsColumn({
                   const attrKey = atk.attributeOverride ?? sk?.attribute ?? "FOR";
                   const totalAtkBonus =
                     (sk?.training ?? 0) + (sk?.bonus ?? 0) + atk.attackBonus;
+                  const linkedWeapon = agent.inventory.find(
+                    (it) =>
+                      it.linkedAttackId === atk.id ||
+                      (normalizeItemCategoryType(it) === "arma" &&
+                        it.name.toLowerCase() === atk.name.toLowerCase())
+                  );
 
                   return (
                     <div
@@ -1315,6 +1325,17 @@ export function RightTabsColumn({
                             <Crosshair className="h-3 w-3" />
                             {atk.ammoEnabled ? "Munição ON" : "Munição"}
                           </button>
+                          {linkedWeapon && (
+                            <button
+                              type="button"
+                              onClick={() => setEditingWeaponItem(linkedWeapon)}
+                              className="rounded-sm p-1.5 text-[#6E6E7E] hover:bg-[#16161C] hover:text-[#ECECEF] transition-colors"
+                              title="Modificações & Maldições da arma"
+                              aria-label={`Modificar arma ${atk.name}`}
+                            >
+                              <Wrench className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setEditingAttack(atk)}
@@ -2651,6 +2672,58 @@ export function RightTabsColumn({
               a.id === updated.id ? updated : a
             ),
           }))
+        }
+      />
+
+      <EditInventoryItemModal
+        item={editingWeaponItem}
+        initialTab="mods"
+        enabledSources={agent.enabledSources}
+        homebrewModifications={homebrew.modifications}
+        homebrewCurses={homebrew.curses}
+        onClose={() => setEditingWeaponItem(null)}
+        onSave={(updated, { syncCombat }) =>
+          onUpdate((prev) => {
+            if (!syncCombat) {
+              return {
+                ...prev,
+                inventory: prev.inventory.map((i) =>
+                  i.id === updated.id ? updated : i
+                ),
+              };
+            }
+            const prevItem = prev.inventory.find((i) => i.id === updated.id);
+            const existingAttack =
+              prev.attacks.find(
+                (a) =>
+                  (updated.linkedAttackId && a.id === updated.linkedAttackId) ||
+                  (prevItem?.linkedAttackId &&
+                    a.id === prevItem.linkedAttackId) ||
+                  (prevItem &&
+                    a.name.toLowerCase() === prevItem.name.toLowerCase())
+              ) ?? undefined;
+
+            const syncedAttack = buildSyncedAttackFromWeapon(
+              updated,
+              existingAttack
+            );
+            const itemWithLink: InventoryItem = {
+              ...updated,
+              linkedAttackId: syncedAttack.id,
+            };
+            const nextAttacks = existingAttack
+              ? prev.attacks.map((a) =>
+                  a.id === existingAttack.id ? syncedAttack : a
+                )
+              : [syncedAttack, ...prev.attacks];
+            return {
+              ...prev,
+              inventory: prev.inventory.map((i) =>
+                i.id === itemWithLink.id ? itemWithLink : i
+              ),
+              attacks: nextAttacks,
+            };
+          })
         }
       />
 

@@ -74,6 +74,7 @@ import {
 import {
   normalizeItemCategoryType,
 } from "@/lib/ordem-rules";
+import { groupModificationsByCategory } from "@/lib/equipment-mods";
 import {
   CLASS_VISUALS,
   ELEMENT_VISUALS,
@@ -308,63 +309,63 @@ export default function CompendioHubPage() {
     icon: React.ComponentType<{ className?: string }>;
     iconBoxCls: string;
   }[] = [
-    {
-      id: "guia",
-      title: "Guia do Iniciante",
-      subtitle: "O que é NEX, testes de dados, elementos e como jogar",
-      countLabel: "4 passos + Glossário",
-      icon: Compass,
-      iconBoxCls: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-    },
-    {
-      id: "origens",
-      title: "Origens",
-      subtitle: "O que seu personagem fazia antes de entrar na Ordem",
-      countLabel: `${allOrigins.length} origens`,
-      icon: Briefcase,
-      iconBoxCls: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-    },
-    {
-      id: "classes",
-      title: "Classes & Trilhas",
-      subtitle: "Combatente, Especialista, Ocultista e especializações",
-      countLabel: `${allClasses.length} classes · ${allTrails.length} trilhas`,
-      icon: Shield,
-      iconBoxCls: "border-indigo-500/40 bg-indigo-500/10 text-indigo-300",
-    },
-    {
-      id: "poderes",
-      title: "Poderes",
-      subtitle: "Habilidades de classe, poderes gerais e paranormais",
-      countLabel: `${allPowers.length} poderes`,
-      icon: Zap,
-      iconBoxCls: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-    },
-    {
-      id: "rituais",
-      title: "Rituais",
-      subtitle: "Magias e manifestações paranormais do 1º ao 4º círculo",
-      countLabel: `${allRituals.length} rituais`,
-      icon: Flame,
-      iconBoxCls: "border-purple-500/40 bg-purple-500/10 text-purple-300",
-    },
-    {
-      id: "equipamentos",
-      title: "Equipamentos",
-      subtitle: "Armas, proteções, itens táticos, modificações e maldições",
-      countLabel: `${allItems.length + allMods.length + allCurses.length} itens`,
-      icon: Backpack,
-      iconBoxCls: "border-orange-500/40 bg-orange-500/10 text-orange-300",
-    },
-    {
-      id: "bestiario",
-      title: "Bestiário",
-      subtitle: "Criaturas paranormais, Relíquias e ameaças da Realidade",
-      countLabel: `${groupedThreats.length} ameaças`,
-      icon: Skull,
-      iconBoxCls: "border-rose-500/40 bg-rose-500/10 text-rose-300",
-    },
-  ];
+      {
+        id: "guia",
+        title: "Guia do Iniciante",
+        subtitle: "O que é NEX, testes de dados, elementos e como jogar",
+        countLabel: "4 passos + Glossário",
+        icon: Compass,
+        iconBoxCls: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+      },
+      {
+        id: "origens",
+        title: "Origens",
+        subtitle: "O que seu personagem fazia antes de entrar na Ordem",
+        countLabel: `${allOrigins.length} origens`,
+        icon: Briefcase,
+        iconBoxCls: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+      },
+      {
+        id: "classes",
+        title: "Classes & Trilhas",
+        subtitle: "Combatente, Especialista, Ocultista e especializações",
+        countLabel: `${allClasses.length} classes · ${allTrails.length} trilhas`,
+        icon: Shield,
+        iconBoxCls: "border-indigo-500/40 bg-indigo-500/10 text-indigo-300",
+      },
+      {
+        id: "poderes",
+        title: "Poderes",
+        subtitle: "Habilidades de classe, poderes gerais e paranormais",
+        countLabel: `${allPowers.length} poderes`,
+        icon: Zap,
+        iconBoxCls: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+      },
+      {
+        id: "rituais",
+        title: "Rituais",
+        subtitle: "Magias e manifestações paranormais do 1º ao 4º círculo",
+        countLabel: `${allRituals.length} rituais`,
+        icon: Flame,
+        iconBoxCls: "border-purple-500/40 bg-purple-500/10 text-purple-300",
+      },
+      {
+        id: "equipamentos",
+        title: "Equipamentos",
+        subtitle: "Armas, proteções, itens táticos, modificações e maldições",
+        countLabel: `${allItems.length + allMods.length + allCurses.length} itens`,
+        icon: Backpack,
+        iconBoxCls: "border-orange-500/40 bg-orange-500/10 text-orange-300",
+      },
+      {
+        id: "bestiario",
+        title: "Bestiário",
+        subtitle: "Criaturas paranormais, Relíquias e ameaças da Realidade",
+        countLabel: `${groupedThreats.length} ameaças`,
+        icon: Skull,
+        iconBoxCls: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+      },
+    ];
 
   // Breadcrumb trail generator
   const breadcrumbs = useMemo(() => {
@@ -656,11 +657,11 @@ export default function CompendioHubPage() {
               .map((origin) => {
                 const skillsText = (
                   origin.trainedSkillNotes &&
-                  origin.trainedSkillNotes.length > 0
+                    origin.trainedSkillNotes.length > 0
                     ? origin.trainedSkillNotes
                     : origin.trainedSkills.map(
-                        (k) => SKILLS_BY_KEY[k]?.name ?? k
-                      )
+                      (k) => SKILLS_BY_KEY[k]?.name ?? k
+                    )
                 ).join(" · ");
 
                 return (
@@ -682,7 +683,7 @@ export default function CompendioHubPage() {
                             </h3>
                             <SourceBadge source={origin.source} />
                           </div>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
                             <Badge variant="success" className="text-[10px]">
                               {skillsText}
                             </Badge>
@@ -819,9 +820,8 @@ export default function CompendioHubPage() {
               <h2 className="font-display text-sm font-bold text-zinc-100">
                 Trilhas de Especialização{" "}
                 {selectedClassFilter !== "todas"
-                  ? `— ${
-                      allClasses.find((c) => c.id === selectedClassFilter)?.name
-                    }`
+                  ? `— ${allClasses.find((c) => c.id === selectedClassFilter)?.name
+                  }`
                   : `(${allTrails.length})`}
               </h2>
               {selectedClassFilter !== "todas" && (
@@ -1278,50 +1278,83 @@ export default function CompendioHubPage() {
           </div>
 
           {equipSubmenu === "modificacoes" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {allMods
-                .filter(
-                  (m) =>
-                    !q ||
-                    m.name.toLowerCase().includes(q) ||
-                    m.description.toLowerCase().includes(q)
-                )
-                .map((mod) => (
-                  <button
-                    key={mod.id}
-                    type="button"
-                    onClick={() => setDetailMod(mod)}
-                    className="group text-left"
-                  >
-                    <Card className="h-full p-4 space-y-3 transition-all hover:border-white/30 hover:bg-[#14141C]">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-cyan-500/35 bg-cyan-500/10 text-cyan-300">
-                          <Wrench className="h-5 w-5" />
+            (() => {
+              const matchedMods = allMods.filter(
+                (m) =>
+                  !q ||
+                  m.name.toLowerCase().includes(q) ||
+                  m.appliesTo.toLowerCase().includes(q) ||
+                  m.description.toLowerCase().includes(q)
+              );
+              const groupedMods = groupModificationsByCategory(matchedMods);
+
+              if (groupedMods.length === 0) {
+                return (
+                  <Card className="p-8 text-center border-dashed text-xs text-zinc-400">
+                    Nenhuma modificação encontrada para &ldquo;{search}&rdquo;.
+                  </Card>
+                );
+              }
+
+              return (
+                <div className="space-y-6">
+                  {groupedMods.map((group) => (
+                    <div key={group.key} className="space-y-3">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-2">
+                        <div className="flex items-center gap-2">
+                          <h2 className="font-display text-sm font-bold text-zinc-100">
+                            {group.label}
+                          </h2>
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300 tabular-nums">
+                            {group.mods.length}
+                          </span>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="font-display text-sm font-bold text-zinc-100 truncate">
-                              {mod.name}
-                            </h3>
-                            <SourceBadge source={mod.source} />
-                          </div>
-                          <div className="flex items-center gap-1.5 mt-1">
-                            <Badge variant="default" className="text-[10px]">
-                              {mod.appliesTo}
-                            </Badge>
-                            <Badge variant="outline" className="text-[10px]">
-                              +{mod.categoryIncrease} Cat.
-                            </Badge>
-                          </div>
-                        </div>
+                        <span className="text-[11px] text-zinc-400">
+                          {group.description}
+                        </span>
                       </div>
-                      <p className="text-xs text-zinc-400 line-clamp-2">
-                        {mod.description}
-                      </p>
-                    </Card>
-                  </button>
-                ))}
-            </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                        {group.mods.map((mod) => (
+                          <button
+                            key={mod.id}
+                            type="button"
+                            onClick={() => setDetailMod(mod)}
+                            className="group text-left"
+                          >
+                            <Card className="h-full p-4 space-y-3 transition-all hover:border-white/30 hover:bg-[#14141C]">
+                              <div className="flex items-start gap-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-cyan-500/35 bg-cyan-500/10 text-cyan-300">
+                                  <Wrench className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <h3 className="font-display text-sm font-bold text-zinc-100 truncate">
+                                      {mod.name}
+                                    </h3>
+                                    <SourceBadge source={mod.source} />
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                    <Badge variant="default" className="text-[10px]">
+                                      {mod.appliesTo}
+                                    </Badge>
+                                    <Badge variant="outline" className="text-[10px]">
+                                      +{mod.categoryIncrease} Cat.
+                                    </Badge>
+                                  </div>
+                                </div>
+                              </div>
+                              <p className="text-xs text-zinc-400 line-clamp-2">
+                                {mod.description}
+                              </p>
+                            </Card>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()
           ) : equipSubmenu === "maldicoes" ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {allCurses

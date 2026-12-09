@@ -9,6 +9,7 @@ import type {
   ItemCategory,
   ItemCategoryType,
   ModificationDefinition,
+  ModificationTarget,
   OptionalRuleDefinition,
   OptionalRuleId,
   OriginDefinition,
@@ -299,6 +300,7 @@ export const ENTREGA8_MODIFICATIONS: ModificationDefinition[] =
       id: m.id,
       name: m.nome,
       appliesTo: MOD_TARGET_LABELS[m.alvo] ?? m.alvo,
+      aplicaEm: ["medicamento"] as ModificationTarget[],
       categoryIncrease:
         "categoriaBonus" in m && typeof m.categoriaBonus === "number"
           ? m.categoriaBonus
@@ -315,6 +317,7 @@ export const ENTREGA8_CURSES: CurseDefinition[] =
       name: c.nome,
       element: parseElement("elemento" in c ? c.elemento : "Morte"),
       appliesTo: MOD_TARGET_LABELS[c.alvo] ?? c.alvo,
+      aplicaEm: ["medicamento"] as ModificationTarget[],
       description: c.descricao,
       source: c.source as ContentSource,
     }));

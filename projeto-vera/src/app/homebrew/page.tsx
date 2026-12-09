@@ -125,6 +125,9 @@ export default function HomebrewPage() {
 
   // Weapon state
   const [wName, setWName] = useState("");
+  const [wSubtype, setWSubtype] = useState<"Corpo a corpo" | "Disparo" | "Fogo" | "Arremesso">("Corpo a corpo");
+  const [wGrip, setWGrip] = useState("Uma mão");
+  const [wAutomatic, setWAutomatic] = useState(false);
   const [wDamage, setWDamage] = useState("2d8");
   const [wType, setWType] = useState("Corte");
   const [wCat, setWCat] = useState<ItemCategory>(1);
@@ -134,6 +137,8 @@ export default function HomebrewPage() {
   // Item state
   const [iName, setIName] = useState("");
   const [iType, setIType] = useState<ItemCategoryType>("operacional");
+  const [iProtClass, setIProtClass] = useState<"Leve" | "Pesada" | "Escudo">("Leve");
+  const [iAmmoSubtype, setIAmmoSubtype] = useState("Balas Curtas");
   const [iCat, setICat] = useState<ItemCategory>(1);
   const [iSpaces, setISpaces] = useState(1);
   const [iDef, setIDef] = useState(0);
@@ -227,8 +232,8 @@ export default function HomebrewPage() {
     setRHalfOnResist(
       Boolean(
         r.damageByVersion?.normal?.halfOnResist ??
-          r.damageByVersion?.discente?.halfOnResist ??
-          r.damageByVersion?.verdadeiro?.halfOnResist
+        r.damageByVersion?.discente?.halfOnResist ??
+        r.damageByVersion?.verdadeiro?.halfOnResist
       )
     );
     scrollToForm();
@@ -237,6 +242,9 @@ export default function HomebrewPage() {
   const resetWeaponForm = () => {
     setEditingId(null);
     setWName("");
+    setWSubtype("Corpo a corpo");
+    setWGrip("Uma mão");
+    setWAutomatic(false);
     setWDamage("2d8");
     setWType("Corte");
     setWCat(1);
@@ -247,6 +255,9 @@ export default function HomebrewPage() {
   const startEditWeapon = (w: InventoryItem) => {
     setEditingId(w.id);
     setWName(w.name);
+    setWSubtype(w.weaponSubtype ?? "Corpo a corpo");
+    setWGrip(w.weaponGrip ?? "Uma mão");
+    setWAutomatic(Boolean(w.isAutomatic));
     setWDamage(w.damageFormula ?? "2d8");
     setWType(w.damageType ?? "Corte");
     setWCat(w.category);
@@ -259,6 +270,8 @@ export default function HomebrewPage() {
     setEditingId(null);
     setIName("");
     setIType("operacional");
+    setIProtClass("Leve");
+    setIAmmoSubtype("Balas Curtas");
     setICat(1);
     setISpaces(1);
     setIDef(0);
@@ -274,6 +287,8 @@ export default function HomebrewPage() {
         ? (item.type as ItemCategoryType)
         : "operacional"
     );
+    setIProtClass(item.protectionClass ?? (item.isShield ? "Escudo" : "Leve"));
+    setIAmmoSubtype(item.subtype ?? "Balas Curtas");
     setICat(item.category);
     setISpaces(item.spaces);
     setIDef(item.defenseBonus ?? 0);
@@ -818,6 +833,15 @@ export default function HomebrewPage() {
                   spaces: wSpaces,
                   quantity: existing?.quantity ?? 1,
                   equipped: existing?.equipped ?? false,
+                  weaponSubtype: wSubtype,
+                  weaponGrip: wGrip,
+                  weaponRange:
+                    wSubtype === "Corpo a corpo" ? "Corpo a Corpo" : "Curto",
+                  skill:
+                    wSubtype === "Fogo" || wSubtype === "Disparo"
+                      ? "pontaria"
+                      : "luta",
+                  isAutomatic: wSubtype === "Fogo" ? wAutomatic : false,
                   damageFormula: wDamage,
                   damageType: wType,
                   description: wDesc.trim() || `Dano ${wDamage} (${wType})`,
@@ -841,6 +865,46 @@ export default function HomebrewPage() {
                 value={wName}
                 onChange={(e) => setWName(e.target.value)}
               />
+              <div className="grid grid-cols-2 gap-3">
+                <Select
+                  aria-label="Subtipo da arma"
+                  value={wSubtype}
+                  onChange={(e) => {
+                    const next = e.target.value as
+                      | "Corpo a corpo"
+                      | "Disparo"
+                      | "Fogo"
+                      | "Arremesso";
+                    setWSubtype(next);
+                    if (next !== "Fogo") setWAutomatic(false);
+                  }}
+                >
+                  <option value="Corpo a corpo">Subtipo: Corpo a Corpo</option>
+                  <option value="Disparo">Subtipo: Disparo (Arco/Besta)</option>
+                  <option value="Fogo">Subtipo: Arma de Fogo</option>
+                  <option value="Arremesso">Subtipo: Arremesso</option>
+                </Select>
+                <Select
+                  aria-label="Empunhadura da arma"
+                  value={wGrip}
+                  onChange={(e) => setWGrip(e.target.value)}
+                >
+                  <option value="Leve">Empunhadura: Leve</option>
+                  <option value="Uma mão">Empunhadura: Uma mão</option>
+                  <option value="Duas mãos">Empunhadura: Duas mãos</option>
+                </Select>
+              </div>
+              {wSubtype === "Fogo" && (
+                <label className="flex items-center gap-2 rounded-[3px] border border-[#292932] bg-[#101014] px-3 py-2 text-xs text-zinc-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={wAutomatic}
+                    onChange={(e) => setWAutomatic(e.target.checked)}
+                    className="rounded-[2px]"
+                  />
+                  Arma Automática (permite rajada e modificação Compensador)
+                </label>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Input
                   placeholder="Dano (ex: 2d8)"
@@ -915,7 +979,8 @@ export default function HomebrewPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-zinc-100">{w.name}</p>
                     <p className="font-mono text-xs text-purple-300 mt-0.5">
-                      {w.damageFormula} ({w.damageType}) • Cat {w.category} • {w.spaces} esp.
+                      {w.weaponSubtype ?? "Corpo a corpo"}
+                      {w.isAutomatic ? " (Automática)" : ""} • {w.damageFormula} ({w.damageType}) • Cat {w.category} • {w.spaces} esp.
                     </p>
                     <p className="text-xs text-zinc-400 mt-1">{w.description}</p>
                   </div>
@@ -985,6 +1050,9 @@ export default function HomebrewPage() {
                   spaces: iSpaces,
                   quantity: existing?.quantity ?? 1,
                   equipped: existing?.equipped ?? false,
+                  protectionClass: iType === "protecao" ? iProtClass : undefined,
+                  isShield: iType === "protecao" ? iProtClass === "Escudo" : undefined,
+                  subtype: iType === "municao" ? iAmmoSubtype : existing?.subtype,
                   defenseBonus: iDef || undefined,
                   carryBonus: iCarry || undefined,
                   description: iDesc.trim(),
@@ -1018,6 +1086,34 @@ export default function HomebrewPage() {
                   </option>
                 ))}
               </Select>
+              {iType === "protecao" && (
+                <Select
+                  aria-label="Subtipo da proteção"
+                  value={iProtClass}
+                  onChange={(e) =>
+                    setIProtClass(e.target.value as "Leve" | "Pesada" | "Escudo")
+                  }
+                >
+                  <option value="Leve">Subtipo: Proteção Leve</option>
+                  <option value="Pesada">Subtipo: Proteção Pesada</option>
+                  <option value="Escudo">Subtipo: Escudo</option>
+                </Select>
+              )}
+              {iType === "municao" && (
+                <Select
+                  aria-label="Subtipo de munição"
+                  value={iAmmoSubtype}
+                  onChange={(e) => setIAmmoSubtype(e.target.value)}
+                >
+                  <option value="Balas Curtas">Munição: Balas Curtas</option>
+                  <option value="Balas Longas">Munição: Balas Longas</option>
+                  <option value="Cartuchos">Munição: Cartuchos</option>
+                  <option value="Flechas">Munição: Flechas / Virotes</option>
+                  <option value="Combustível">Munição: Combustível</option>
+                  <option value="Foguete">Munição: Foguete</option>
+                  <option value="Outro">Munição: Outro</option>
+                </Select>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Select
                   value={iCat}
