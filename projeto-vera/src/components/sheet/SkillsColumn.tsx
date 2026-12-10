@@ -36,6 +36,11 @@ import {
   getPassiveSkillModifiers,
   getTrailCarryBonus,
 } from "@/lib/ordem-rules";
+import {
+  sortSkillsAlphabetically,
+  sortSkillsByTraining,
+  type SkillSortMode,
+} from "@/lib/skills";
 import { cn, formatSigned, generateId } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import {
@@ -120,6 +125,7 @@ export const SkillsColumn = React.memo(function SkillsColumn({
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [filterMode, setFilterMode] = useState<"todas" | "treinadas">("todas");
+  const [sortMode, setSortMode] = useState<SkillSortMode>("treinamento");
   const [isEditingSkills, setIsEditingSkills] = useState(false);
   const [expandedDescIds, setExpandedDescIds] = useState<
     Record<string, boolean>
@@ -153,7 +159,7 @@ export const SkillsColumn = React.memo(function SkillsColumn({
 
   const filteredSkills = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
-    return skillList.filter((sk) => {
+    const matched = skillList.filter((sk) => {
       if (filterMode === "treinadas" && sk.treinamento === 0) return false;
       if (!q) return true;
       return (
@@ -163,7 +169,13 @@ export const SkillsColumn = React.memo(function SkillsColumn({
         sk.atributoBase.toLowerCase().includes(q)
       );
     });
-  }, [deferredSearch, filterMode, skillList]);
+
+    // Mantém ordem alfabética fixa enquanto edita graus de treino para a linha não "pular" no clique
+    if (isEditingSkills || sortMode === "alfabetica") {
+      return sortSkillsAlphabetically(matched);
+    }
+    return sortSkillsByTraining(matched);
+  }, [deferredSearch, filterMode, isEditingSkills, skillList, sortMode]);
 
   const updateSkillById = (skillId: string, patch: Partial<AgentSkill>) => {
     onUpdate((prev) => {
@@ -323,9 +335,9 @@ export const SkillsColumn = React.memo(function SkillsColumn({
           </div>
         </div>
 
-        {/* Search + Filter Pills */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-          <div className="relative flex-1">
+        {/* Search + Filter & Sort Pills */}
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
             <Input
               value={search}
@@ -335,31 +347,70 @@ export const SkillsColumn = React.memo(function SkillsColumn({
             />
           </div>
 
-          <div className="inline-flex rounded-md border border-white/10 bg-zinc-950 p-0.5 text-xs shrink-0">
-            <button
-              type="button"
-              onClick={() => setFilterMode("todas")}
-              className={cn(
-                "rounded px-3 py-1.5 transition-colors tabular-nums",
-                filterMode === "todas"
-                  ? "bg-[#1C1C24] text-zinc-100 font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200"
-              )}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex rounded-md border border-white/10 bg-zinc-950 p-0.5 text-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => setFilterMode("todas")}
+                className={cn(
+                  "rounded px-2.5 sm:px-3 py-1.5 transition-colors tabular-nums whitespace-nowrap",
+                  filterMode === "todas"
+                    ? "bg-[#1C1C24] text-zinc-100 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                Todas ({skillList.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterMode("treinadas")}
+                className={cn(
+                  "rounded px-2.5 sm:px-3 py-1.5 transition-colors tabular-nums whitespace-nowrap",
+                  filterMode === "treinadas"
+                    ? "bg-[#1C1C24] text-zinc-100 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                Treinadas ({trainedCount})
+              </button>
+            </div>
+
+            <div
+              className="inline-flex rounded-md border border-white/10 bg-zinc-950 p-0.5 text-xs shrink-0"
+              role="group"
+              aria-label="Ordenação das perícias"
             >
-              Todas ({skillList.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterMode("treinadas")}
-              className={cn(
-                "rounded px-3 py-1.5 transition-colors tabular-nums",
-                filterMode === "treinadas"
-                  ? "bg-[#1C1C24] text-zinc-100 font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              Treinadas ({trainedCount})
-            </button>
+              <button
+                type="button"
+                onClick={() => setSortMode("treinamento")}
+                title={
+                  isEditingSkills
+                    ? "Ordenação por treino pausada (A–Z) durante a edição para manter as linhas estáveis"
+                    : "Ordenar por grau de treinamento (Expert → Veterano → Treinado → Destreinado)"
+                }
+                className={cn(
+                  "rounded px-2.5 py-1.5 transition-colors whitespace-nowrap",
+                  sortMode === "treinamento"
+                    ? "bg-[#1C1C24] text-zinc-100 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                Por Treino
+              </button>
+              <button
+                type="button"
+                onClick={() => setSortMode("alfabetica")}
+                title="Ordenar todas as perícias em ordem alfabética (A–Z)"
+                className={cn(
+                  "rounded px-2.5 py-1.5 transition-colors whitespace-nowrap",
+                  sortMode === "alfabetica"
+                    ? "bg-[#1C1C24] text-zinc-100 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                A–Z
+              </button>
+            </div>
           </div>
         </div>
 
