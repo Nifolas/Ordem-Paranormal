@@ -66,6 +66,15 @@ function StudioAtmosphereBase({ spotlightColor }: { spotlightColor: string }) {
             "radial-gradient(ellipse 80% 70% at 50% 25%, #000 18%, transparent 82%)",
         }}
       />
+
+      {/* Vinheta radial suave no centro para legibilidade de títulos e botões */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 66% 64% at 50% 40%, color-mix(in srgb, var(--bg-base) 52%, transparent) 0%, transparent 100%)",
+        }}
+      />
     </>
   );
 }
@@ -194,8 +203,10 @@ function ElementalCanvas({
     const dpr = isMobileDevice
       ? Math.min(window.devicePixelRatio || 1, 1.5)
       : 1;
-    let w = window.innerWidth;
-    let h = isMobileDevice ? Math.max(window.innerHeight, window.screen?.height || window.innerHeight) : window.innerHeight;
+    let w = document.documentElement.clientWidth || window.innerWidth;
+    let h = isMobileDevice
+      ? Math.max(window.innerHeight, window.screen?.height || window.innerHeight)
+      : window.innerHeight;
     let lastWidth = w;
 
     const applyCanvasSize = (nextW: number, nextH: number) => {
@@ -210,7 +221,7 @@ function ElementalCanvas({
     applyCanvasSize(w, h);
 
     const handleResize = () => {
-      const nextW = window.innerWidth;
+      const nextW = document.documentElement.clientWidth || window.innerWidth;
       // No mobile, ignora resize apenas de altura causado pela barra de URL do navegador
       if (isMobileDevice && Math.abs(nextW - lastWidth) < 8) return;
       lastWidth = nextW;
@@ -539,7 +550,7 @@ function ElementalCanvas({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 w-screen h-[100lvh] z-0 pointer-events-none select-none vera-no-print"
+      className="fixed inset-0 w-full h-[100lvh] z-0 pointer-events-none select-none vera-no-print"
     />
   );
 }
@@ -554,65 +565,65 @@ function SangueScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-full h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(220, 38, 38, 0.22)" />
 
-      {/* Pulso carmesim orgânico nas bordas */}
+      {/* Pulso carmesim orgânico nas bordas (apenas tablet/desktop) */}
       <div
-        className="vera-anim-blood-heartbeat absolute -top-24 -left-24 h-[560px] w-[560px] rounded-full blur-3xl"
+        className="hidden md:block vera-anim-blood-heartbeat absolute -top-24 -left-24 h-[520px] w-[520px] rounded-full blur-3xl"
         style={{
           background:
-            "radial-gradient(circle, rgba(220,38,38,0.34) 0%, rgba(127,29,29,0.14) 50%, transparent 74%)",
+            "radial-gradient(circle, rgba(220,38,38,0.3) 0%, rgba(127,29,29,0.12) 50%, transparent 74%)",
         }}
       />
       <div
-        className="vera-anim-blood-heartbeat absolute -bottom-28 -right-24 h-[600px] w-[600px] rounded-full blur-3xl"
+        className="hidden md:block vera-anim-blood-heartbeat absolute -bottom-28 -right-24 h-[540px] w-[540px] rounded-full blur-3xl"
         style={{
           animationDelay: "-1.9s",
           background:
-            "radial-gradient(circle, rgba(239,68,68,0.3) 0%, rgba(127,29,29,0.12) 50%, transparent 74%)",
+            "radial-gradient(circle, rgba(239,68,68,0.26) 0%, rgba(127,29,29,0.1) 50%, transparent 74%)",
         }}
       />
 
       <ElementalCanvas element="sangue" animated={animated} />
 
-      {/* Símbolo oficial real de Sangue com duplo drop-shadow no wrapper externo */}
+      {/* Símbolo principal: no mobile apenas este símbolo discreto no canto superior direito */}
       <div
-        className="vera-bg-symbol vera-anim-blood-heartbeat absolute top-14 -right-6 md:-top-8 md:-right-8 h-48 w-48 sm:h-56 sm:w-56 md:h-[420px] md:w-[420px]"
+        className="vera-bg-symbol vera-anim-blood-heartbeat absolute top-[72px] -right-11 md:-top-6 md:-right-8 aspect-square max-w-none h-44 w-44 md:h-[clamp(220px,24vw,360px)] md:w-[clamp(220px,24vw,360px)]"
         style={{
           filter:
-            "drop-shadow(0 0 18px rgba(239,68,68,0.70)) drop-shadow(0 0 44px rgba(220,38,38,0.38))",
+            "drop-shadow(0 0 18px rgba(239,68,68,0.65)) drop-shadow(0 0 40px rgba(220,38,38,0.34))",
         }}
       >
-        <div className="h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
+        <div className="h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
           <MaskedSymbol
             url="/symbols/geral/sangue.png"
             color="#EF4444"
-            className="h-full w-full"
+            className="h-full w-full aspect-square"
             style={{
-              opacity: 0.36,
+              opacity: 0.34,
               transform: "rotate(12deg)",
             }}
           />
         </div>
       </div>
 
-      {/* Renderiza símbolo secundário somente se existir PNG oficial real */}
+      {/* Símbolo secundário: apenas em Tablet/Desktop (oculto no mobile para zero colisão) */}
       <div
-        className="vera-bg-symbol vera-anim-blood-heartbeat absolute bottom-4 -left-4 md:-bottom-8 md:left-4 h-44 w-44 sm:h-52 sm:w-52 md:h-[290px] md:w-[290px]"
+        className="hidden md:block vera-bg-symbol vera-anim-blood-heartbeat absolute -bottom-6 -left-6 aspect-square max-w-none md:h-[clamp(170px,18vw,260px)] md:w-[clamp(170px,18vw,260px)]"
         style={{
           animationDelay: "-1.9s",
           filter:
-            "drop-shadow(0 0 18px rgba(239,68,68,0.65)) drop-shadow(0 0 40px rgba(220,38,38,0.35))",
+            "drop-shadow(0 0 18px rgba(239,68,68,0.6)) drop-shadow(0 0 36px rgba(220,38,38,0.3))",
         }}
       >
-        <div className="h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
+        <div className="h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
           <ThemeIconicSymbol
             entity="sangue"
             color="#EF4444"
-            className="h-full w-full"
-            style={{ opacity: 0.32 }}
+            className="h-full w-full aspect-square"
+            style={{ opacity: 0.3 }}
           />
         </div>
       </div>
@@ -624,39 +635,39 @@ function MorteScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-full h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(244, 244, 245, 0.11)" />
       <ElementalCanvas element="morte" animated={animated} />
 
-      {/* Símbolo oficial real de Morte integrado com vinheta suave */}
+      {/* Símbolo principal: no mobile apenas este símbolo discreto no canto superior direito */}
       <div
-        className="vera-bg-symbol absolute top-16 right-4 md:top-10 md:left-8 md:right-auto h-44 w-44 sm:h-52 sm:w-52 md:h-[250px] md:w-[250px]"
+        className="vera-bg-symbol absolute top-[72px] -right-11 md:top-10 md:left-6 md:right-auto aspect-square max-w-none h-44 w-44 md:h-[clamp(190px,20vw,260px)] md:w-[clamp(190px,20vw,260px)]"
         style={VIGNETTE_WRAPPER_STYLE}
       >
         <MaskedSymbol
           url="/symbols/geral/morte.png"
           color="#F4F4F5"
-          className="h-full w-full"
+          className="h-full w-full aspect-square"
           style={{
-            opacity: 0.22,
-            filter: "drop-shadow(0 0 22px rgba(244,244,245,0.24))",
+            opacity: 0.24,
+            filter: "drop-shadow(0 0 22px rgba(244,244,245,0.22))",
           }}
         />
       </div>
 
-      {/* Símbolo oficial real de Santo Berço (/symbols/geral/santo-berco.webp) */}
+      {/* Símbolo secundário Santo Berço: apenas em Tablet/Desktop */}
       <div
-        className="vera-bg-symbol vera-anim-death-spiral-ccw absolute bottom-6 left-4 md:left-auto md:right-8 h-44 w-44 sm:h-52 sm:w-52 md:h-[270px] md:w-[270px]"
+        className="hidden md:block vera-bg-symbol vera-anim-death-spiral-ccw absolute bottom-6 right-6 aspect-square max-w-none md:h-[clamp(180px,19vw,260px)] md:w-[clamp(180px,19vw,260px)]"
         style={{
-          filter: "drop-shadow(0 0 20px rgba(244,244,245,0.26))",
+          filter: "drop-shadow(0 0 20px rgba(244,244,245,0.24))",
         }}
       >
-        <div className="h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
+        <div className="h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
           <ThemeIconicSymbol
             entity="morte"
             color="#F4F4F5"
-            className="h-full w-full"
+            className="h-full w-full aspect-square"
             style={{ opacity: 0.22 }}
           />
         </div>
@@ -669,55 +680,56 @@ function ConhecimentoScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-full h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(250, 204, 21, 0.16)" />
 
-      {/* Auras douradas sutis sobre preto obsidiana puro (#070709) */}
+      {/* Aura dourada sutil (apenas tablet/desktop) */}
       <div
-        className="absolute -top-24 right-[-6%] h-[540px] w-[540px] rounded-full blur-3xl opacity-[0.2]"
+        className="hidden md:block absolute -top-24 right-[-6%] h-[500px] w-[500px] rounded-full blur-3xl opacity-[0.18]"
         style={{
           background:
-            "radial-gradient(circle, rgba(250,204,21,0.3) 0%, rgba(234,179,8,0.1) 48%, transparent 74%)",
+            "radial-gradient(circle, rgba(250,204,21,0.28) 0%, rgba(234,179,8,0.09) 48%, transparent 74%)",
         }}
       />
 
       <ElementalCanvas element="conhecimento" animated={animated} />
 
-      {/* Símbolo oficial real de Conhecimento com duplo drop-shadow dourado */}
+      {/* Símbolo principal: no mobile apenas este símbolo discreto no canto superior direito */}
       <div
-        className="vera-bg-symbol vera-anim-knowledge-sigil absolute top-16 -right-4 md:top-8 md:right-8 h-48 w-48 sm:h-56 sm:w-56 md:h-[350px] md:w-[350px]"
+        className="vera-bg-symbol vera-anim-knowledge-sigil absolute top-[72px] -right-11 md:top-8 md:right-6 aspect-square max-w-none h-44 w-44 md:h-[clamp(210px,23vw,340px)] md:w-[clamp(210px,23vw,340px)]"
         style={{
           animationDuration: "11s",
           filter:
-            "drop-shadow(0 0 18px rgba(250,204,21,0.70)) drop-shadow(0 0 46px rgba(234,179,8,0.38))",
+            "drop-shadow(0 0 18px rgba(250,204,21,0.65)) drop-shadow(0 0 42px rgba(234,179,8,0.34))",
         }}
       >
-        <div className="h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
+        <div className="h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
           <MaskedSymbol
             url="/symbols/geral/conhecimento.png"
             color="#FACC15"
-            className="h-full w-full"
-            style={{ opacity: 0.36 }}
+            className="h-full w-full aspect-square"
+            style={{ opacity: 0.34 }}
           />
         </div>
       </div>
 
+      {/* Símbolo secundário: apenas em Tablet/Desktop */}
       <div
-        className="vera-bg-symbol vera-anim-knowledge-sigil absolute bottom-6 -left-4 md:left-8 h-44 w-44 sm:h-52 sm:w-52 md:h-[280px] md:w-[280px]"
+        className="hidden md:block vera-bg-symbol vera-anim-knowledge-sigil absolute bottom-6 left-6 aspect-square max-w-none md:h-[clamp(170px,18vw,260px)] md:w-[clamp(170px,18vw,260px)]"
         style={{
           animationDuration: "13s",
           animationDelay: "-5s",
           filter:
-            "drop-shadow(0 0 18px rgba(250,204,21,0.65)) drop-shadow(0 0 44px rgba(234,179,8,0.35))",
+            "drop-shadow(0 0 18px rgba(250,204,21,0.6)) drop-shadow(0 0 40px rgba(234,179,8,0.3))",
         }}
       >
-        <div className="h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
+        <div className="h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
           <ThemeIconicSymbol
             entity="conhecimento"
             color="#FDE047"
-            className="h-full w-full"
-            style={{ opacity: 0.34 }}
+            className="h-full w-full aspect-square"
+            style={{ opacity: 0.3 }}
           />
         </div>
       </div>
@@ -729,62 +741,62 @@ function EnergiaScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-full h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(168, 85, 247, 0.2)" />
 
       {/* Scanlines tecnológicas ultra-discretas */}
       <div
-        className="absolute inset-0 opacity-[0.04]"
+        className="hidden md:block absolute inset-0 opacity-[0.035]"
         style={{
           backgroundImage:
             "repeating-linear-gradient(0deg, rgba(168,85,247,0.75) 0px, rgba(168,85,247,0.75) 1px, transparent 1px, transparent 4px)",
         }}
       />
 
-      {/* Aurora neon mutável nas bordas */}
+      {/* Aurora neon mutável nas bordas (apenas tablet/desktop) */}
       <div
-        className="vera-anim-energy-hue absolute -top-24 -left-16 h-[540px] w-[540px] rounded-full blur-3xl"
+        className="hidden md:block vera-anim-energy-hue absolute -top-24 -left-16 h-[500px] w-[500px] rounded-full blur-3xl"
         style={{
           background:
-            "radial-gradient(circle, rgba(168,85,247,0.38) 0%, rgba(236,72,153,0.2) 50%, transparent 74%)",
+            "radial-gradient(circle, rgba(168,85,247,0.34) 0%, rgba(236,72,153,0.18) 50%, transparent 74%)",
         }}
       />
       <div
-        className="vera-anim-energy-hue absolute -bottom-24 -right-16 h-[560px] w-[560px] rounded-full blur-3xl"
+        className="hidden md:block vera-anim-energy-hue absolute -bottom-24 -right-16 h-[520px] w-[520px] rounded-full blur-3xl"
         style={{
           animationDelay: "-9s",
           background:
-            "radial-gradient(circle, rgba(34,211,238,0.32) 0%, rgba(16,185,129,0.18) 50%, transparent 74%)",
+            "radial-gradient(circle, rgba(34,211,238,0.28) 0%, rgba(16,185,129,0.16) 50%, transparent 74%)",
         }}
       />
 
       <ElementalCanvas element="energia" animated={animated} />
 
-      {/* Símbolo oficial real de Energia com micro-glitch RGB + duplo drop-shadow */}
+      {/* Símbolo principal: no mobile apenas este símbolo discreto no canto superior direito */}
       <div
-        className="vera-bg-symbol absolute top-16 -right-4 md:top-12 md:right-6 h-48 w-48 sm:h-56 sm:w-56 md:h-[360px] md:w-[360px]"
+        className="vera-bg-symbol absolute top-[72px] -right-11 md:top-10 md:right-6 aspect-square max-w-none h-44 w-44 md:h-[clamp(210px,23vw,340px)] md:w-[clamp(210px,23vw,340px)]"
         style={{
           filter:
-            "drop-shadow(0 0 18px rgba(168,85,247,0.75)) drop-shadow(0 0 46px rgba(34,211,238,0.40))",
+            "drop-shadow(0 0 18px rgba(168,85,247,0.7)) drop-shadow(0 0 42px rgba(34,211,238,0.36))",
         }}
       >
-        <div className="relative h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
-          <div className="vera-anim-energy-glitch-cyan absolute inset-0">
+        <div className="relative h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
+          <div className="hidden md:block vera-anim-energy-glitch-cyan absolute inset-0">
             <MaskedSymbol
               url="/symbols/geral/energia.png"
               color="#22D3EE"
-              className="h-full w-full"
-              style={{ opacity: 0.36, transform: "rotate(-12deg)" }}
+              className="h-full w-full aspect-square"
+              style={{ opacity: 0.34, transform: "rotate(-12deg)" }}
             />
           </div>
           <div className="vera-anim-energy-glitch absolute inset-0">
             <MaskedSymbol
               url="/symbols/geral/energia.png"
               color="#C084FC"
-              className="h-full w-full"
+              className="h-full w-full aspect-square"
               style={{
-                opacity: 0.38,
+                opacity: 0.36,
                 transform: "rotate(-12deg)",
               }}
             />
@@ -792,19 +804,20 @@ function EnergiaScene({ animated }: { animated: boolean }) {
         </div>
       </div>
 
+      {/* Símbolo secundário: apenas em Tablet/Desktop */}
       <div
-        className="vera-bg-symbol absolute bottom-6 -left-4 md:left-8 h-44 w-44 sm:h-52 sm:w-52 md:h-[270px] md:w-[270px]"
+        className="hidden md:block vera-bg-symbol absolute bottom-6 left-6 aspect-square max-w-none md:h-[clamp(170px,18vw,250px)] md:w-[clamp(170px,18vw,250px)]"
         style={{
           filter:
-            "drop-shadow(0 0 18px rgba(168,85,247,0.70)) drop-shadow(0 0 42px rgba(34,211,238,0.38))",
+            "drop-shadow(0 0 18px rgba(168,85,247,0.65)) drop-shadow(0 0 38px rgba(34,211,238,0.34))",
         }}
       >
-        <div className="h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
+        <div className="h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
           <ThemeIconicSymbol
             entity="energia"
             color="#22D3EE"
-            className="h-full w-full"
-            style={{ opacity: 0.34 }}
+            className="h-full w-full aspect-square"
+            style={{ opacity: 0.3 }}
           />
         </div>
       </div>
@@ -816,54 +829,54 @@ function MedoScene({ animated }: { animated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="vera-background-symbols fixed inset-0 w-screen h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
+      className="vera-background-symbols fixed inset-0 w-full h-[100lvh] z-0 overflow-hidden pointer-events-none select-none vera-no-print"
     >
       <StudioAtmosphereBase spotlightColor="rgba(103, 232, 249, 0.16)" />
 
-      {/* Névoa Cinerária irradiando suavemente da base */}
+      {/* Névoa Cinerária irradiando suavemente da base (apenas tablet/desktop) */}
       <div
-        className="vera-anim-fear-cineraria absolute bottom-[-12%] inset-x-[-10%] h-[54%] blur-3xl opacity-[0.28]"
+        className="hidden md:block vera-anim-fear-cineraria absolute bottom-[-12%] inset-x-[-10%] h-[50%] blur-3xl opacity-[0.24]"
         style={{
           background:
-            "radial-gradient(ellipse 68% 60% at 50% 90%, rgba(103,232,249,0.32) 0%, rgba(148,163,184,0.18) 52%, transparent 78%)",
+            "radial-gradient(ellipse 68% 60% at 50% 90%, rgba(103,232,249,0.28) 0%, rgba(148,163,184,0.16) 52%, transparent 78%)",
         }}
       />
 
       <ElementalCanvas element="medo" animated={animated} />
 
-      {/* Símbolo oficial real de Medo com duplo drop-shadow ciano-gelo */}
+      {/* Símbolo principal: no mobile apenas este símbolo discreto no canto superior direito */}
       <div
-        className="vera-bg-symbol vera-anim-fear-breathe absolute top-16 -right-4 md:right-10 md:top-1/2 md:-translate-y-1/2 h-48 w-48 sm:h-56 sm:w-56 md:h-[380px] md:w-[380px]"
+        className="vera-bg-symbol vera-anim-fear-breathe absolute top-[72px] -right-11 md:right-8 md:top-1/2 md:-translate-y-1/2 aspect-square max-w-none h-44 w-44 md:h-[clamp(210px,23vw,350px)] md:w-[clamp(210px,23vw,350px)]"
         style={{
-          filter:
-            "drop-shadow(0 0 18px rgba(103,232,249,0.68)) drop-shadow(0 0 46px rgba(34,211,238,0.35))",
-        }}
-      >
-        <div className="h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
-          <MaskedSymbol
-            url="/symbols/geral/medo.png"
-            color="#67E8F9"
-            className="h-full w-full"
-            style={{ opacity: 0.36 }}
-          />
-        </div>
-      </div>
-
-      {/* Símbolo oficial real de Transcender (/symbols/geral/transcendencia.png) */}
-      <div
-        className="vera-bg-symbol vera-anim-fear-breathe absolute bottom-6 -left-4 md:left-8 h-44 w-44 sm:h-52 sm:w-52 md:h-[280px] md:w-[280px]"
-        style={{
-          animationDelay: "-8s",
           filter:
             "drop-shadow(0 0 18px rgba(103,232,249,0.62)) drop-shadow(0 0 42px rgba(34,211,238,0.32))",
         }}
       >
-        <div className="h-full w-full" style={VIGNETTE_WRAPPER_STYLE}>
+        <div className="h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
+          <MaskedSymbol
+            url="/symbols/geral/medo.png"
+            color="#67E8F9"
+            className="h-full w-full aspect-square"
+            style={{ opacity: 0.34 }}
+          />
+        </div>
+      </div>
+
+      {/* Símbolo secundário Transcender: apenas em Tablet/Desktop */}
+      <div
+        className="hidden md:block vera-bg-symbol vera-anim-fear-breathe absolute bottom-6 left-6 aspect-square max-w-none md:h-[clamp(170px,18vw,250px)] md:w-[clamp(170px,18vw,250px)]"
+        style={{
+          animationDelay: "-8s",
+          filter:
+            "drop-shadow(0 0 18px rgba(103,232,249,0.58)) drop-shadow(0 0 38px rgba(34,211,238,0.28))",
+        }}
+      >
+        <div className="h-full w-full aspect-square" style={VIGNETTE_WRAPPER_STYLE}>
           <ThemeIconicSymbol
             entity="medo"
             color="#E0F2FE"
-            className="h-full w-full"
-            style={{ opacity: 0.34 }}
+            className="h-full w-full aspect-square"
+            style={{ opacity: 0.3 }}
           />
         </div>
       </div>

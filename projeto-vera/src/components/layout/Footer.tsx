@@ -37,7 +37,7 @@ export function Footer() {
       : { dot: "bg-emerald-500", label: "Nuvem Operacional" };
 
   return (
-    <footer className="vera-no-print mt-8 sm:mt-12 border-t border-[#292932] bg-[#0D0D10]/95">
+    <footer className="vera-no-print relative z-10 mt-8 sm:mt-12 border-t border-[#292932] bg-[#0D0D10]">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:py-10 sm:px-6">
         <div className="grid grid-cols-2 gap-6 sm:gap-8 lg:grid-cols-12">
           {/* Coluna 1: Identidade */}

@@ -1521,23 +1521,23 @@ input,
   /* Substitui vidro translúcido pesado por superfície quase opaca na cor do tema */
   html[data-theme="sangue"],
   html[data-theme="sangue"] body {
-    --bg-panel-glass: rgba(23, 9, 12, 0.94);
+    --bg-panel-glass: rgba(23, 9, 12, 0.95);
   }
   html[data-theme="morte"],
   html[data-theme="morte"] body {
-    --bg-panel-glass: rgba(11, 11, 13, 0.94);
+    --bg-panel-glass: rgba(11, 11, 13, 0.95);
   }
   html[data-theme="conhecimento"],
   html[data-theme="conhecimento"] body {
-    --bg-panel-glass: rgba(16, 16, 20, 0.94);
+    --bg-panel-glass: rgba(16, 16, 20, 0.95);
   }
   html[data-theme="energia"],
   html[data-theme="energia"] body {
-    --bg-panel-glass: rgba(18, 12, 30, 0.94);
+    --bg-panel-glass: rgba(18, 12, 30, 0.95);
   }
   html[data-theme="medo"],
   html[data-theme="medo"] body {
-    --bg-panel-glass: rgba(14, 22, 29, 0.94);
+    --bg-panel-glass: rgba(14, 22, 29, 0.95);
   }
 
   /* Desabilita backdrop-filter em cards, painéis, navbar e modais no mobile */
@@ -1578,7 +1578,7 @@ input,
   }
 
   .vera-background-symbols .vera-bg-symbol {
-    opacity: 0.55 !important;
+    opacity: 0.48 !important;
   }
 }
 
