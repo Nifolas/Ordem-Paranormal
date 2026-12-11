@@ -23,6 +23,7 @@ import {
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { ElementSymbol } from "@/components/ui/ElementSymbol";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { AffinityPickerModal } from "./AffinityPickerModal";
 import type {
   Agent,
   AgentClassId,
@@ -109,7 +110,22 @@ export function SheetTacticalHeader({
   const { homebrew, quickDiceMod, setQuickDiceMod, pushRoll } = useAppStore();
   const [configOpen, setConfigOpen] = useState(false);
   const [interludeOpen, setInterludeOpen] = useState(false);
+  const [affinityPickerOpen, setAffinityPickerOpen] = useState(false);
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
+
+  const handleSelectAffinity = (next: ParanormalElement | undefined) => {
+    onUpdate((prev) => ({
+      ...prev,
+      affinityElement: next,
+    }));
+    pushAppToast({
+      variant: "success",
+      title: next ? `Afinidade definida: ${next}` : "Afinidade removida",
+      description: next
+        ? `Poderes paranormais de ${next} agora ativam bônus de Afinidade automaticamente.`
+        : "O agente não possui mais elemento de afinidade vinculado.",
+    });
+  };
   const [optionsCoords, setOptionsCoords] = useState<{
     top: number;
     left: number;
@@ -424,11 +440,19 @@ export function SheetTacticalHeader({
 
               {/* Selo compacto de Afinidade ancorado no canto inferior direito do retrato */}
               {agent.affinityElement && elemStyle && (
-                <span
-                  title={`Afinidade com ${agent.affinityElement}`}
+                <button
+                  type="button"
+                  onClick={() => affinityUnlocked && setAffinityPickerOpen(true)}
+                  disabled={!affinityUnlocked}
+                  title={
+                    affinityUnlocked
+                      ? `Afinidade com ${agent.affinityElement} — clique para alterar`
+                      : `Afinidade com ${agent.affinityElement}`
+                  }
                   className={cn(
-                    "pointer-events-none absolute -bottom-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border bg-[var(--bg-base)] shadow-md",
-                    elemStyle.border
+                    "absolute -bottom-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border bg-[var(--bg-base)] shadow-md transition-transform",
+                    elemStyle.border,
+                    affinityUnlocked && "cursor-pointer hover:scale-110"
                   )}
                 >
                   <ElementSymbol
@@ -436,7 +460,7 @@ export function SheetTacticalHeader({
                     colored
                     className="h-3.5 w-3.5"
                   />
-                </span>
+                </button>
               )}
             </div>
 
@@ -455,16 +479,37 @@ export function SheetTacticalHeader({
                     · {agent.player}
                   </span>
                 )}
-                {agent.affinityElement && elemStyle && (
-                  <span
+                {agent.affinityElement && elemStyle ? (
+                  <button
+                    type="button"
+                    onClick={() => affinityUnlocked && setAffinityPickerOpen(true)}
+                    disabled={!affinityUnlocked}
+                    title={
+                      affinityUnlocked
+                        ? "Clique para alterar o Elemento de Afinidade"
+                        : `Afinidade com ${agent.affinityElement}`
+                    }
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider",
-                      elemStyle.badge
+                      "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider transition-opacity",
+                      elemStyle.badge,
+                      affinityUnlocked && "cursor-pointer hover:opacity-85"
                     )}
                   >
                     <span className={cn("h-1.5 w-1.5 rounded-full", elemStyle.dot)} />
                     Afinidade {agent.affinityElement}
-                  </span>
+                  </button>
+                ) : (
+                  affinityUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() => setAffinityPickerOpen(true)}
+                      title="NEX 50%+ desbloqueado: clique para escolher seu Elemento de Afinidade"
+                      className="inline-flex items-center gap-1.5 rounded-sm border border-amber-400/50 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300 transition-colors hover:bg-amber-400/20"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      + Escolher Afinidade
+                    </button>
+                  )
                 )}
                 {quickDiceMod !== 0 && (
                   <span
@@ -732,6 +777,37 @@ export function SheetTacticalHeader({
             </div>
           </div>
         </div>
+
+        {/* Banner de Marco NEX 50%+: escolha rápida em 1 clique quando ainda sem afinidade */}
+        {affinityUnlocked && !agent.affinityElement && (
+          <div className="border-t border-amber-500/25 bg-[var(--bg-base)]/80 px-4 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <span className="font-mono text-[11px] text-[var(--text-primary)]">
+                <strong className="uppercase tracking-wider text-amber-300">
+                  NEX 50%+
+                </strong>{" "}
+                — Escolha seu Elemento de Afinidade:
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {ELEMENTS.map((el) => (
+                <button
+                  key={el}
+                  type="button"
+                  onClick={() => handleSelectAffinity(el)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-[3px] border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-all hover:scale-[1.02]",
+                    ELEMENT_STYLES[el].badge
+                  )}
+                >
+                  <ElementSymbol element={el} colored className="h-3.5 w-3.5" />
+                  {el}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Active Interlude Bonus Dice & Mission PE Penalty Strip (only shown when active) */}
         {((agent.interludeBonusDice?.length ?? 0) > 0 ||
@@ -1080,6 +1156,12 @@ export function SheetTacticalHeader({
           </div>
         </div>
       </Modal>
+      <AffinityPickerModal
+        open={affinityPickerOpen}
+        onClose={() => setAffinityPickerOpen(false)}
+        currentElement={agent.affinityElement}
+        onSelect={handleSelectAffinity}
+      />
     </>
   );
 }

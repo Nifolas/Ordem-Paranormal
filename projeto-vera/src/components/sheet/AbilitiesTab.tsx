@@ -29,6 +29,7 @@ import type {
   Agent,
   AgentAbility,
   ContentSource,
+  ParanormalElement,
 } from "@/types/ordem";
 import { getOriginById } from "@/data/origins";
 import { getClassById } from "@/data/classes";
@@ -52,7 +53,9 @@ const AbilitiesCatalogModal = dynamic(
   { ssr: false }
 );
 import { Badge, Button, Input, Textarea } from "@/components/ui/primitives";
-import { GeneralSymbol } from "@/components/ui/ElementSymbol";
+import { ElementSymbol, GeneralSymbol } from "@/components/ui/ElementSymbol";
+import { AffinityPickerModal } from "./AffinityPickerModal";
+import { pushAppToast } from "@/lib/toast";
 
 type SubFilter =
   | "todas"
@@ -233,6 +236,22 @@ export function AbilitiesTab({
     [agent.abilities]
   );
   const nexPowersChosen = chosenClassPowers.length + generalPowers.length + paranormalPowers.length;
+  const affinityUnlocked = agent.classId !== "sobrevivente" && agent.nex >= 50;
+  const [affinityPickerOpen, setAffinityPickerOpen] = useState(false);
+
+  const handleSelectAffinity = (next: ParanormalElement | undefined) => {
+    onUpdate((prev) => ({
+      ...prev,
+      affinityElement: next,
+    }));
+    pushAppToast({
+      variant: "success",
+      title: next ? `Afinidade definida: ${next}` : "Afinidade removida",
+      description: next
+        ? `Poderes paranormais de ${next} agora ativam bônus de Afinidade automaticamente.`
+        : "O agente não possui mais elemento de afinidade vinculado.",
+    });
+  };
 
   const trailMilestones = useMemo(() => {
     if (!trailDef) return [];
@@ -661,6 +680,38 @@ export function AbilitiesTab({
 
           <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
             <Badge variant="outline" className="inline-flex font-mono text-[10px]">Poderes de NEX: {nexPowersChosen} / {nexPowerQuota}</Badge>
+            {affinityUnlocked && (
+              <button
+                type="button"
+                onClick={() => setAffinityPickerOpen(true)}
+                title={
+                  agent.affinityElement
+                    ? `Afinidade com ${agent.affinityElement} — clique para alterar`
+                    : "NEX 50%+: clique para escolher seu Elemento de Afinidade"
+                }
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors",
+                  agent.affinityElement
+                    ? cn(ELEMENT_STYLES[agent.affinityElement].badge, "hover:opacity-85")
+                    : "border-amber-400/50 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20"
+                )}
+              >
+                {agent.affinityElement ? (
+                  <>
+                    <ElementSymbol
+                      element={agent.affinityElement}
+                      colored
+                      className="h-3.5 w-3.5"
+                    />
+                    Afinidade: {agent.affinityElement}
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-3 w-3" />+ Afinidade
+                  </>
+                )}
+              </button>
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -1085,15 +1136,39 @@ export function AbilitiesTab({
               title="Poderes Paranormais"
               count={paranormalPowers.length}
               rightSlot={
-                agent.affinityElement && (
-                  <span
+                agent.affinityElement ? (
+                  <button
+                    type="button"
+                    onClick={() => affinityUnlocked && setAffinityPickerOpen(true)}
+                    disabled={!affinityUnlocked}
+                    title={
+                      affinityUnlocked
+                        ? "Clique para alterar o Elemento de Afinidade"
+                        : `Afinidade: ${agent.affinityElement}`
+                    }
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] uppercase",
-                      ELEMENT_STYLES[agent.affinityElement].badge
+                      "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] uppercase transition-opacity",
+                      ELEMENT_STYLES[agent.affinityElement].badge,
+                      affinityUnlocked && "cursor-pointer hover:opacity-85"
                     )}
                   >
+                    <ElementSymbol
+                      element={agent.affinityElement}
+                      colored
+                      className="h-3 w-3"
+                    />
                     Afinidade: {agent.affinityElement}
-                  </span>
+                  </button>
+                ) : (
+                  affinityUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() => setAffinityPickerOpen(true)}
+                      className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-300 hover:bg-amber-400/20"
+                    >
+                      <Sparkles className="h-3 w-3" />+ Escolher Afinidade
+                    </button>
+                  )
                 )
               }
             />
@@ -1155,6 +1230,14 @@ export function AbilitiesTab({
               ),
             }))
           }
+        />
+      )}
+      {affinityPickerOpen && (
+        <AffinityPickerModal
+          open={affinityPickerOpen}
+          onClose={() => setAffinityPickerOpen(false)}
+          currentElement={agent.affinityElement}
+          onSelect={handleSelectAffinity}
         />
       )}
     </div>
