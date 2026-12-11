@@ -859,6 +859,7 @@ export interface ThreatAbility {
   id: string;
   name: string;
   actionType?: string;
+  dtOrCost?: string;
   description: string;
 }
 
@@ -868,10 +869,12 @@ export interface Threat {
   vd: number;
   element: ParanormalElement;
   secondaryElements?: ParanormalElement[];
+  secondaryTags?: string;
   size: string;
   type: string;
   threatKind?: ThreatKind;
   pv: number;
+  pvAtual?: number;
   defense: number;
   displacement: string;
   senses?: {
@@ -904,6 +907,8 @@ export interface Threat {
   attacks: ThreatAttack[];
   abilities: ThreatAbility[];
   description: string;
+  gmNotes?: string;
+  imageUrl?: string;
   isVariant?: boolean;
   baseCreatureName?: string;
   variantAlterations?: string;

@@ -77,9 +77,11 @@ export function Navbar() {
     top: number;
     left: number;
   } | null>(null);
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(
-    null
-  );
+  const [menuPos, setMenuPos] = useState<{
+    top: number;
+    right: number;
+    isMobile: boolean;
+  } | null>(null);
   const accountBtnRef = useRef<HTMLButtonElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const syncDotRef = useRef<HTMLButtonElement>(null);
@@ -103,9 +105,11 @@ export function Navbar() {
     const updateDotPos = () => {
       const rect = syncDotRef.current?.getBoundingClientRect();
       if (!rect) return;
+      const vw = window.innerWidth;
+      const halfPad = Math.min(132, Math.floor(vw / 2) - 12);
       const clampedLeft = Math.min(
-        Math.max(96, rect.left + rect.width / 2),
-        window.innerWidth - 96
+        Math.max(halfPad, rect.left + rect.width / 2),
+        vw - halfPad
       );
       setSyncTooltipPos({
         top: rect.bottom + 8,
@@ -134,9 +138,15 @@ export function Navbar() {
     const updatePosition = () => {
       const rect = accountBtnRef.current?.getBoundingClientRect();
       if (!rect) return;
+      const vw = window.innerWidth;
+      const isMobile = vw < 640;
+      const menuWidth = 240;
+      const rawRight = Math.max(12, vw - rect.right);
+      const safeRight = Math.min(rawRight, Math.max(12, vw - menuWidth - 12));
       setMenuPos({
         top: rect.bottom + 6,
-        right: Math.max(12, window.innerWidth - rect.right),
+        right: safeRight,
+        isMobile,
       });
     };
 
@@ -457,7 +467,7 @@ export function Navbar() {
               borderColor: "var(--border-hairline)",
               color: "var(--text-primary)",
             }}
-            className="pointer-events-none z-[100] rounded-[3px] border px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap shadow-xl animate-in fade-in duration-150"
+            className="pointer-events-none z-[100] max-w-[calc(100vw-24px)] truncate rounded-[3px] border px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap shadow-xl animate-in fade-in duration-150"
           >
             <span
               aria-hidden="true"
@@ -472,22 +482,39 @@ export function Navbar() {
           document.body
         )}
 
-      {/* Menu Dropdown da Conta via Portal (z-[100]) */}
+      {/* Menu Dropdown da Conta via Portal (z-[90]/z-[100]) */}
       {accountMenuOpen &&
         user &&
         menuPos &&
         typeof document !== "undefined" &&
         createPortal(
-          <div
-            ref={accountMenuRef}
-            role="menu"
-            style={{
-              position: "fixed",
-              top: `${menuPos.top}px`,
-              right: `${menuPos.right}px`,
-            }}
-            className="z-[100] w-60 rounded-[3px] border border-[#292932] bg-[#141418] p-1.5 shadow-2xl shadow-black/60"
-          >
+          <>
+            {menuPos.isMobile && (
+              <div
+                aria-hidden="true"
+                onClick={() => setAccountMenuOpen(false)}
+                className="fixed inset-0 z-[85] bg-black/45"
+              />
+            )}
+            <div
+              ref={accountMenuRef}
+              role="menu"
+              style={
+                menuPos.isMobile
+                  ? undefined
+                  : {
+                      position: "fixed",
+                      top: `${menuPos.top}px`,
+                      right: `${menuPos.right}px`,
+                    }
+              }
+              className={cn(
+                "rounded-[3px] border border-[#292932] bg-[#141418] p-1.5 shadow-2xl shadow-black/60",
+                menuPos.isMobile
+                  ? "fixed inset-x-3 top-[60px] z-[90] w-auto max-w-[calc(100vw-24px)] max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain"
+                  : "z-[100] w-60 max-h-[calc(100dvh-76px)] overflow-y-auto"
+              )}
+            >
             <div className="flex items-center gap-2.5 border-b border-[#292932] px-2.5 py-2">
               <UserAvatar
                 src={avatarUrl}
@@ -550,7 +577,8 @@ export function Navbar() {
                 <span>Sair</span>
               </button>
             </div>
-          </div>,
+          </div>
+          </>,
           document.body
         )}
 

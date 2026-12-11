@@ -41,6 +41,14 @@ import type {
 } from "@/types/ordem";
 import { ITEM_CATEGORY_META } from "@/data/equipment";
 import { SigilText } from "@/components/ui/SigilText";
+import { HomebrewCreatureWorkspace } from "@/components/homebrew/HomebrewCreatureWorkspace";
+import {
+  buildTrailAbilitiesByNex,
+  createEmptyTrailMilestones,
+  extractTrailMilestoneMap,
+  getTrailMilestoneSpecs,
+  type TrailMilestoneMap,
+} from "@/lib/homebrew-helpers";
 import {
   Badge,
   Button,
@@ -49,6 +57,13 @@ import {
   Select,
   Textarea,
 } from "@/components/ui/primitives";
+
+const HB_LABEL_CLS =
+  "text-[11px] font-mono uppercase tracking-wider text-[var(--text-body)] mb-1 block";
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return <label className={HB_LABEL_CLS}>{children}</label>;
+}
 
 type HomebrewTab =
   | "rituais"
@@ -90,9 +105,6 @@ export default function HomebrewPage() {
     updateHomebrewPower,
     deleteHomebrewPower,
     importHomebrewPackage,
-    addThreat,
-    updateThreat,
-    deleteThreat,
   } = useAppStore();
 
   const importRef = useRef<HTMLInputElement>(null);
@@ -109,12 +121,13 @@ export default function HomebrewPage() {
     formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Trail state
+  // Trail state (todos os 4 marcos de NEX ou estágios de Sobrevivente)
   const [trName, setTrName] = useState("");
   const [trClass, setTrClass] = useState<AgentClassId>("combatente");
   const [trDesc, setTrDesc] = useState("");
-  const [trAbName, setTrAbName] = useState("");
-  const [trAbDesc, setTrAbDesc] = useState("");
+  const [trMilestones, setTrMilestones] = useState<TrailMilestoneMap>(() =>
+    createEmptyTrailMilestones("combatente")
+  );
 
   // Power state
   const [pName, setPName] = useState("");
@@ -176,15 +189,9 @@ export default function HomebrewPage() {
   const [oPowerDesc, setOPowerDesc] = useState("");
   const [oDesc, setODesc] = useState("");
 
-  // Threat state
-  const [tName, setTName] = useState("");
-  const [tElement, setTElement] = useState<ParanormalElement>("Sangue");
-  const [tVd, setTVd] = useState(40);
-  const [tPv, setTPv] = useState(75);
-  const [tDef, setTDef] = useState(19);
-  const [tDesc, setTDesc] = useState("");
-
-  const homebrewThreats = threats.filter((t) => t.isHomebrew);
+  const homebrewThreats = threats.filter(
+    (t) => t.isHomebrew || t.source === "homebrew"
+  );
   const homebrewTrails = homebrew.trails ?? [];
   const homebrewPowers = homebrew.powers ?? [];
 
@@ -327,8 +334,7 @@ export default function HomebrewPage() {
     setTrName("");
     setTrClass("combatente");
     setTrDesc("");
-    setTrAbName("");
-    setTrAbDesc("");
+    setTrMilestones(createEmptyTrailMilestones("combatente"));
   };
 
   const startEditTrail = (tr: TrailDefinition) => {
@@ -336,9 +342,7 @@ export default function HomebrewPage() {
     setTrName(tr.name);
     setTrClass(tr.classId);
     setTrDesc(tr.description);
-    const firstAb = tr.abilitiesByNex?.[0];
-    setTrAbName(firstAb?.name ?? "");
-    setTrAbDesc(firstAb?.description ?? "");
+    setTrMilestones(extractTrailMilestoneMap(tr));
     scrollToForm();
   };
 
@@ -360,27 +364,6 @@ export default function HomebrewPage() {
     setOPowerName(o.powerName);
     setOPowerDesc(o.powerDescription);
     setODesc(o.description);
-    scrollToForm();
-  };
-
-  const resetThreatForm = () => {
-    setEditingId(null);
-    setTName("");
-    setTElement("Sangue");
-    setTVd(40);
-    setTPv(75);
-    setTDef(19);
-    setTDesc("");
-  };
-
-  const startEditThreat = (t: Threat) => {
-    setEditingId(t.id);
-    setTName(t.name);
-    setTElement(t.element);
-    setTVd(t.vd);
-    setTPv(t.pv);
-    setTDef(t.defense);
-    setTDesc(t.description);
     scrollToForm();
   };
 
@@ -580,89 +563,125 @@ export default function HomebrewPage() {
               className="space-y-3"
             >
               <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <FieldLabel>Nome do Ritual *</FieldLabel>
+                  <Input
+                    required
+                    placeholder="Ex.: Descarga de Éter"
+                    value={rName}
+                    onChange={(e) => setRName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Elemento</FieldLabel>
+                  <Select
+                    value={rElement}
+                    onChange={(e) =>
+                      setRElement(e.target.value as ParanormalElement)
+                    }
+                  >
+                    {ELEMENTS.map((el) => (
+                      <option key={el} value={el}>
+                        {el}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <FieldLabel>Círculo</FieldLabel>
+                  <Select
+                    value={rCircle}
+                    onChange={(e) =>
+                      setRCircle(Number(e.target.value) as 1 | 2 | 3 | 4)
+                    }
+                  >
+                    {[1, 2, 3, 4].map((c) => (
+                      <option key={c} value={c}>
+                        {c}º Círculo
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <FieldLabel>Custo em PE</FieldLabel>
+                  <Input
+                    type="number"
+                    min={1}
+                    placeholder="Ex.: 1"
+                    value={rPe}
+                    onChange={(e) => setRPe(Number(e.target.value) || 1)}
+                    className="font-mono"
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Execução</FieldLabel>
+                  <Input
+                    placeholder="Padrão, Movimento, Completa..."
+                    value={rExec}
+                    onChange={(e) => setRExec(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Alcance</FieldLabel>
+                  <Input
+                    placeholder="Toque, Curto, Médio, Longo..."
+                    value={rRange}
+                    onChange={(e) => setRRange(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Alvo</FieldLabel>
+                  <Input
+                    placeholder="1 ser, área, objeto..."
+                    value={rTarget}
+                    onChange={(e) => setRTarget(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Duração</FieldLabel>
+                  <Input
+                    placeholder="Instantânea, Cena, Sustentada..."
+                    value={rDuration}
+                    onChange={(e) => setRDuration(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div>
+                <FieldLabel>Resistência</FieldLabel>
                 <Input
-                  required
-                  placeholder="Nome do ritual *"
-                  value={rName}
-                  onChange={(e) => setRName(e.target.value)}
-                />
-                <Select
-                  value={rElement}
-                  onChange={(e) =>
-                    setRElement(e.target.value as ParanormalElement)
-                  }
-                >
-                  {ELEMENTS.map((el) => (
-                    <option key={el} value={el}>
-                      {el}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  value={rCircle}
-                  onChange={(e) =>
-                    setRCircle(Number(e.target.value) as 1 | 2 | 3 | 4)
-                  }
-                >
-                  {[1, 2, 3, 4].map((c) => (
-                    <option key={c} value={c}>
-                      {c}º Círculo
-                    </option>
-                  ))}
-                </Select>
-                <Input
-                  type="number"
-                  min={1}
-                  placeholder="Custo PE"
-                  value={rPe}
-                  onChange={(e) => setRPe(Number(e.target.value) || 1)}
-                  className="font-mono"
-                />
-                <Input
-                  placeholder="Execução"
-                  value={rExec}
-                  onChange={(e) => setRExec(e.target.value)}
-                />
-                <Input
-                  placeholder="Alcance"
-                  value={rRange}
-                  onChange={(e) => setRRange(e.target.value)}
-                />
-                <Input
-                  placeholder="Alvo"
-                  value={rTarget}
-                  onChange={(e) => setRTarget(e.target.value)}
-                />
-                <Input
-                  placeholder="Duração"
-                  value={rDuration}
-                  onChange={(e) => setRDuration(e.target.value)}
+                  placeholder="Ex.: Fortitude parcial, Vontade reduz à metade..."
+                  value={rResist}
+                  onChange={(e) => setRResist(e.target.value)}
                 />
               </div>
-              <Input
-                placeholder="Resistência"
-                value={rResist}
-                onChange={(e) => setRResist(e.target.value)}
-              />
-              <Textarea
-                rows={3}
-                placeholder="Efeito Normal *"
-                value={rDesc}
-                onChange={(e) => setRDesc(e.target.value)}
-              />
-              <Textarea
-                rows={2}
-                placeholder="Versão Discente (opcional)"
-                value={rDiscente}
-                onChange={(e) => setRDiscente(e.target.value)}
-              />
-              <Textarea
-                rows={2}
-                placeholder="Versão Verdadeira (opcional)"
-                value={rVerdadeira}
-                onChange={(e) => setRVerdadeira(e.target.value)}
-              />
-              <div className="rounded-[3px] border border-[#292932] bg-[#101014] p-3 space-y-2">
+              <div>
+                <FieldLabel>Efeito Normal *</FieldLabel>
+                <Textarea
+                  rows={3}
+                  placeholder="Descreva o efeito base do ritual..."
+                  value={rDesc}
+                  onChange={(e) => setRDesc(e.target.value)}
+                />
+              </div>
+              <div>
+                <FieldLabel>Versão Discente (opcional)</FieldLabel>
+                <Textarea
+                  rows={2}
+                  placeholder="Alterações ao gastar PE extra na versão Discente..."
+                  value={rDiscente}
+                  onChange={(e) => setRDiscente(e.target.value)}
+                />
+              </div>
+              <div>
+                <FieldLabel>Versão Verdadeira (opcional)</FieldLabel>
+                <Textarea
+                  rows={2}
+                  placeholder="Alterações ao gastar PE extra na versão Verdadeira..."
+                  value={rVerdadeira}
+                  onChange={(e) => setRVerdadeira(e.target.value)}
+                />
+              </div>
+              <div className="rounded-[3px] border border-[#292932] bg-[#101014] p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[10px] uppercase tracking-wider text-[#9A9AA6]">
                     Dano por Versão (opcional)
@@ -676,43 +695,61 @@ export default function HomebrewPage() {
                     <span>Metade se resistir</span>
                   </label>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Input
-                    placeholder="Normal: fórmula (ex.: 2d8+2)"
-                    value={rNormalDmg}
-                    onChange={(e) => setRNormalDmg(e.target.value)}
-                    className="h-8 font-mono text-xs"
-                  />
-                  <Input
-                    placeholder={`Normal: tipo (padrão ${rElement})`}
-                    value={rNormalDmgType}
-                    onChange={(e) => setRNormalDmgType(e.target.value)}
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    placeholder="Discente: fórmula (ex.: 4d8+4)"
-                    value={rDiscenteDmg}
-                    onChange={(e) => setRDiscenteDmg(e.target.value)}
-                    className="h-8 font-mono text-xs"
-                  />
-                  <Input
-                    placeholder={`Discente: tipo (padrão ${rElement})`}
-                    value={rDiscenteDmgType}
-                    onChange={(e) => setRDiscenteDmgType(e.target.value)}
-                    className="h-8 text-xs"
-                  />
-                  <Input
-                    placeholder="Verdadeiro: fórmula (ex.: 8d8+8)"
-                    value={rVerdadeiroDmg}
-                    onChange={(e) => setRVerdadeiroDmg(e.target.value)}
-                    className="h-8 font-mono text-xs"
-                  />
-                  <Input
-                    placeholder={`Verdadeiro: tipo (padrão ${rElement})`}
-                    value={rVerdadeiroDmgType}
-                    onChange={(e) => setRVerdadeiroDmgType(e.target.value)}
-                    className="h-8 text-xs"
-                  />
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <FieldLabel>Dano Normal (Fórmula)</FieldLabel>
+                    <Input
+                      placeholder="Ex.: 2d8+2"
+                      value={rNormalDmg}
+                      onChange={(e) => setRNormalDmg(e.target.value)}
+                      className="h-8 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel>Dano Normal (Tipo)</FieldLabel>
+                    <Input
+                      placeholder={`Padrão: ${rElement}`}
+                      value={rNormalDmgType}
+                      onChange={(e) => setRNormalDmgType(e.target.value)}
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel>Dano Discente (Fórmula)</FieldLabel>
+                    <Input
+                      placeholder="Ex.: 4d8+4"
+                      value={rDiscenteDmg}
+                      onChange={(e) => setRDiscenteDmg(e.target.value)}
+                      className="h-8 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel>Dano Discente (Tipo)</FieldLabel>
+                    <Input
+                      placeholder={`Padrão: ${rElement}`}
+                      value={rDiscenteDmgType}
+                      onChange={(e) => setRDiscenteDmgType(e.target.value)}
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel>Dano Verdadeiro (Fórmula)</FieldLabel>
+                    <Input
+                      placeholder="Ex.: 8d8+8"
+                      value={rVerdadeiroDmg}
+                      onChange={(e) => setRVerdadeiroDmg(e.target.value)}
+                      className="h-8 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel>Dano Verdadeiro (Tipo)</FieldLabel>
+                    <Input
+                      placeholder={`Padrão: ${rElement}`}
+                      value={rVerdadeiroDmgType}
+                      onChange={(e) => setRVerdadeiroDmgType(e.target.value)}
+                      className="h-8 text-xs"
+                    />
+                  </div>
                 </div>
               </div>
               <Button type="submit" variant="primary" className="w-full">
@@ -906,40 +943,49 @@ export default function HomebrewPage() {
               }}
               className="space-y-3"
             >
-              <Input
-                required
-                placeholder="Nome da arma *"
-                value={wName}
-                onChange={(e) => setWName(e.target.value)}
-              />
+              <div>
+                <FieldLabel>Nome da Arma *</FieldLabel>
+                <Input
+                  required
+                  placeholder="Ex.: Katana Amaldiçoada"
+                  value={wName}
+                  onChange={(e) => setWName(e.target.value)}
+                />
+              </div>
               <div className="grid grid-cols-2 gap-3">
-                <Select
-                  aria-label="Subtipo da arma"
-                  value={wSubtype}
-                  onChange={(e) => {
-                    const next = e.target.value as
-                      | "Corpo a corpo"
-                      | "Disparo"
-                      | "Fogo"
-                      | "Arremesso";
-                    setWSubtype(next);
-                    if (next !== "Fogo") setWAutomatic(false);
-                  }}
-                >
-                  <option value="Corpo a corpo">Subtipo: Corpo a Corpo</option>
-                  <option value="Disparo">Subtipo: Disparo (Arco/Besta)</option>
-                  <option value="Fogo">Subtipo: Arma de Fogo</option>
-                  <option value="Arremesso">Subtipo: Arremesso</option>
-                </Select>
-                <Select
-                  aria-label="Empunhadura da arma"
-                  value={wGrip}
-                  onChange={(e) => setWGrip(e.target.value)}
-                >
-                  <option value="Leve">Empunhadura: Leve</option>
-                  <option value="Uma mão">Empunhadura: Uma mão</option>
-                  <option value="Duas mãos">Empunhadura: Duas mãos</option>
-                </Select>
+                <div>
+                  <FieldLabel>Subtipo da Arma</FieldLabel>
+                  <Select
+                    aria-label="Subtipo da arma"
+                    value={wSubtype}
+                    onChange={(e) => {
+                      const next = e.target.value as
+                        | "Corpo a corpo"
+                        | "Disparo"
+                        | "Fogo"
+                        | "Arremesso";
+                      setWSubtype(next);
+                      if (next !== "Fogo") setWAutomatic(false);
+                    }}
+                  >
+                    <option value="Corpo a corpo">Corpo a Corpo</option>
+                    <option value="Disparo">Disparo (Arco/Besta)</option>
+                    <option value="Fogo">Arma de Fogo</option>
+                    <option value="Arremesso">Arremesso</option>
+                  </Select>
+                </div>
+                <div>
+                  <FieldLabel>Empunhadura</FieldLabel>
+                  <Select
+                    aria-label="Empunhadura da arma"
+                    value={wGrip}
+                    onChange={(e) => setWGrip(e.target.value)}
+                  >
+                    <option value="Leve">Leve</option>
+                    <option value="Uma mão">Uma mão</option>
+                    <option value="Duas mãos">Duas mãos</option>
+                  </Select>
+                </div>
               </div>
               {wSubtype === "Fogo" && (
                 <label className="flex items-center gap-2 rounded-[3px] border border-[#292932] bg-[#101014] px-3 py-2 text-xs text-zinc-200 cursor-pointer">
@@ -953,45 +999,60 @@ export default function HomebrewPage() {
                 </label>
               )}
               <div className="grid grid-cols-2 gap-3">
-                <Input
-                  placeholder="Dano (ex: 2d8)"
-                  value={wDamage}
-                  onChange={(e) => setWDamage(e.target.value)}
-                  className="font-mono"
-                />
-                <Input
-                  placeholder="Tipo de dano"
-                  value={wType}
-                  onChange={(e) => setWType(e.target.value)}
-                />
-                <Select
-                  value={wCat}
-                  onChange={(e) =>
-                    setWCat(Number(e.target.value) as ItemCategory)
-                  }
-                >
-                  {[0, 1, 2, 3, 4].map((c) => (
-                    <option key={c} value={c}>
-                      Categoria {c}
-                    </option>
-                  ))}
-                </Select>
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.5"
-                  placeholder="Espaços"
-                  value={wSpaces}
-                  onChange={(e) => setWSpaces(Number(e.target.value) || 0)}
-                  className="font-mono"
+                <div>
+                  <FieldLabel>Dano</FieldLabel>
+                  <Input
+                    placeholder="Ex.: 2d8"
+                    value={wDamage}
+                    onChange={(e) => setWDamage(e.target.value)}
+                    className="font-mono"
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Tipo de Dano</FieldLabel>
+                  <Input
+                    placeholder="Corte, Balístico, Impacto..."
+                    value={wType}
+                    onChange={(e) => setWType(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Categoria</FieldLabel>
+                  <Select
+                    value={wCat}
+                    onChange={(e) =>
+                      setWCat(Number(e.target.value) as ItemCategory)
+                    }
+                  >
+                    {[0, 1, 2, 3, 4].map((c) => (
+                      <option key={c} value={c}>
+                        Categoria {c}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <FieldLabel>Espaços</FieldLabel>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.5"
+                    placeholder="Ex.: 1"
+                    value={wSpaces}
+                    onChange={(e) => setWSpaces(Number(e.target.value) || 0)}
+                    className="font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <FieldLabel>Descrição e Propriedades</FieldLabel>
+                <Textarea
+                  rows={3}
+                  placeholder="Descrição, maldições e propriedades especiais..."
+                  value={wDesc}
+                  onChange={(e) => setWDesc(e.target.value)}
                 />
               </div>
-              <Textarea
-                rows={3}
-                placeholder="Descrição, maldições e propriedades..."
-                value={wDesc}
-                onChange={(e) => setWDesc(e.target.value)}
-              />
               <Button type="submit" variant="primary" className="w-full">
                 {editingId ? (
                   <>
@@ -1160,95 +1221,122 @@ export default function HomebrewPage() {
               }}
               className="space-y-3"
             >
-              <Input
-                required
-                placeholder="Nome do item *"
-                value={iName}
-                onChange={(e) => setIName(e.target.value)}
-              />
-              <Select
-                value={iType}
-                onChange={(e) => setIType(e.target.value as ItemCategoryType)}
-              >
-                {ITEM_CATEGORY_META.filter((c) => c.key !== "arma").map((cat) => (
-                  <option key={cat.key} value={cat.key}>
-                    Tipo: {cat.label}
-                  </option>
-                ))}
-              </Select>
-              {iType === "protecao" && (
+              <div>
+                <FieldLabel>Nome do Item *</FieldLabel>
+                <Input
+                  required
+                  placeholder="Ex.: Colete Tático Reforçado"
+                  value={iName}
+                  onChange={(e) => setIName(e.target.value)}
+                />
+              </div>
+              <div>
+                <FieldLabel>Tipo de Equipamento</FieldLabel>
                 <Select
-                  aria-label="Subtipo da proteção"
-                  value={iProtClass}
-                  onChange={(e) =>
-                    setIProtClass(e.target.value as "Leve" | "Pesada" | "Escudo")
-                  }
+                  value={iType}
+                  onChange={(e) => setIType(e.target.value as ItemCategoryType)}
                 >
-                  <option value="Leve">Subtipo: Proteção Leve</option>
-                  <option value="Pesada">Subtipo: Proteção Pesada</option>
-                  <option value="Escudo">Subtipo: Escudo</option>
-                </Select>
-              )}
-              {iType === "municao" && (
-                <Select
-                  aria-label="Subtipo de munição"
-                  value={iAmmoSubtype}
-                  onChange={(e) => setIAmmoSubtype(e.target.value)}
-                >
-                  <option value="Balas Curtas">Munição: Balas Curtas</option>
-                  <option value="Balas Longas">Munição: Balas Longas</option>
-                  <option value="Cartuchos">Munição: Cartuchos</option>
-                  <option value="Flechas">Munição: Flechas / Virotes</option>
-                  <option value="Combustível">Munição: Combustível</option>
-                  <option value="Foguete">Munição: Foguete</option>
-                  <option value="Outro">Munição: Outro</option>
-                </Select>
-              )}
-              <div className="grid grid-cols-2 gap-3">
-                <Select
-                  value={iCat}
-                  onChange={(e) =>
-                    setICat(Number(e.target.value) as ItemCategory)
-                  }
-                >
-                  {[0, 1, 2, 3, 4].map((c) => (
-                    <option key={c} value={c}>
-                      Categoria {c}
+                  {ITEM_CATEGORY_META.filter((c) => c.key !== "arma").map((cat) => (
+                    <option key={cat.key} value={cat.key}>
+                      {cat.label}
                     </option>
                   ))}
                 </Select>
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.5"
-                  placeholder="Espaços"
-                  value={iSpaces}
-                  onChange={(e) => setISpaces(Number(e.target.value) || 0)}
-                  className="font-mono"
-                />
-                <Input
-                  type="number"
-                  min={0}
-                  placeholder="Bônus Defesa"
-                  value={iDef}
-                  onChange={(e) => setIDef(Number(e.target.value) || 0)}
-                  className="font-mono"
-                />
-                <Input
-                  type="number"
-                  min={0}
-                  placeholder="Bônus Carga"
-                  value={iCarry}
-                  onChange={(e) => setICarry(Number(e.target.value) || 0)}
-                  className="font-mono"
+              </div>
+              {iType === "protecao" && (
+                <div>
+                  <FieldLabel>Subtipo da Proteção</FieldLabel>
+                  <Select
+                    aria-label="Subtipo da proteção"
+                    value={iProtClass}
+                    onChange={(e) =>
+                      setIProtClass(e.target.value as "Leve" | "Pesada" | "Escudo")
+                    }
+                  >
+                    <option value="Leve">Proteção Leve</option>
+                    <option value="Pesada">Proteção Pesada</option>
+                    <option value="Escudo">Escudo</option>
+                  </Select>
+                </div>
+              )}
+              {iType === "municao" && (
+                <div>
+                  <FieldLabel>Subtipo de Munição</FieldLabel>
+                  <Select
+                    aria-label="Subtipo de munição"
+                    value={iAmmoSubtype}
+                    onChange={(e) => setIAmmoSubtype(e.target.value)}
+                  >
+                    <option value="Balas Curtas">Balas Curtas</option>
+                    <option value="Balas Longas">Balas Longas</option>
+                    <option value="Cartuchos">Cartuchos</option>
+                    <option value="Flechas">Flechas / Virotes</option>
+                    <option value="Combustível">Combustível</option>
+                    <option value="Foguete">Foguete</option>
+                    <option value="Outro">Outro</option>
+                  </Select>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <FieldLabel>Categoria</FieldLabel>
+                  <Select
+                    value={iCat}
+                    onChange={(e) =>
+                      setICat(Number(e.target.value) as ItemCategory)
+                    }
+                  >
+                    {[0, 1, 2, 3, 4].map((c) => (
+                      <option key={c} value={c}>
+                        Categoria {c}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <FieldLabel>Espaços</FieldLabel>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.5"
+                    placeholder="Ex.: 1"
+                    value={iSpaces}
+                    onChange={(e) => setISpaces(Number(e.target.value) || 0)}
+                    className="font-mono"
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Bônus de Defesa</FieldLabel>
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="Ex.: 0"
+                    value={iDef}
+                    onChange={(e) => setIDef(Number(e.target.value) || 0)}
+                    className="font-mono"
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Bônus de Carga</FieldLabel>
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="Ex.: 0"
+                    value={iCarry}
+                    onChange={(e) => setICarry(Number(e.target.value) || 0)}
+                    className="font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <FieldLabel>Descrição e Efeito</FieldLabel>
+                <Textarea
+                  rows={3}
+                  placeholder="Descreva o efeito e regras do item..."
+                  value={iDesc}
+                  onChange={(e) => setIDesc(e.target.value)}
                 />
               </div>
-              <Textarea
-                rows={3}
-                placeholder="Descrição e efeito do item..."
-                value={iDesc}
-                onChange={(e) => setIDesc(e.target.value)}
-              />
               <Button type="submit" variant="primary" className="w-full">
                 {editingId ? (
                   <>
@@ -1410,73 +1498,97 @@ export default function HomebrewPage() {
               }}
               className="space-y-3"
             >
-              <Input
-                required
-                placeholder="Nome do poder *"
-                value={pName}
-                onChange={(e) => setPName(e.target.value)}
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <Select
-                  value={pCat}
-                  onChange={(e) => setPCat(e.target.value as PowerCategory)}
-                >
-                  <option value="paranormal">Paranormal</option>
-                  <option value="classe">Classe</option>
-                  <option value="geral">Geral</option>
-                </Select>
-                {pCat === "paranormal" ? (
-                  <Select
-                    value={pElement}
-                    onChange={(e) =>
-                      setPElement(e.target.value as "" | ParanormalElement)
-                    }
-                  >
-                    {ELEMENTS.map((el) => (
-                      <option key={el} value={el}>
-                        {el}
-                      </option>
-                    ))}
-                  </Select>
-                ) : pCat === "classe" ? (
-                  <Select
-                    value={pClass}
-                    onChange={(e) =>
-                      setPClass(e.target.value as "" | AgentClassId)
-                    }
-                  >
-                    <option value="combatente">Combatente</option>
-                    <option value="especialista">Especialista</option>
-                    <option value="ocultista">Ocultista</option>
-                    <option value="sobrevivente">Sobrevivente</option>
-                  </Select>
-                ) : (
-                  <div className="flex items-center justify-center rounded-lg border border-[#242432] bg-[#0D0D14] text-[11px] text-zinc-500">
-                    Qualquer Classe
-                  </div>
-                )}
+              <div>
+                <FieldLabel>Nome do Poder *</FieldLabel>
                 <Input
-                  type="number"
-                  min={0}
-                  placeholder="Custo PE"
-                  value={pPe}
-                  onChange={(e) => setPPe(Number(e.target.value) || 0)}
-                  className="font-mono"
+                  required
+                  placeholder="Ex.: Sangue Fervente"
+                  value={pName}
+                  onChange={(e) => setPName(e.target.value)}
                 />
               </div>
-              <Textarea
-                rows={3}
-                placeholder="Descrição do efeito *"
-                value={pDesc}
-                onChange={(e) => setPDesc(e.target.value)}
-              />
-              {pCat === "paranormal" && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <FieldLabel>Categoria</FieldLabel>
+                  <Select
+                    value={pCat}
+                    onChange={(e) => setPCat(e.target.value as PowerCategory)}
+                  >
+                    <option value="paranormal">Paranormal</option>
+                    <option value="classe">Classe</option>
+                    <option value="geral">Geral</option>
+                  </Select>
+                </div>
+                <div>
+                  <FieldLabel>
+                    {pCat === "paranormal"
+                      ? "Elemento"
+                      : pCat === "classe"
+                      ? "Classe"
+                      : "Restrição"}
+                  </FieldLabel>
+                  {pCat === "paranormal" ? (
+                    <Select
+                      value={pElement}
+                      onChange={(e) =>
+                        setPElement(e.target.value as "" | ParanormalElement)
+                      }
+                    >
+                      {ELEMENTS.map((el) => (
+                        <option key={el} value={el}>
+                          {el}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : pCat === "classe" ? (
+                    <Select
+                      value={pClass}
+                      onChange={(e) =>
+                        setPClass(e.target.value as "" | AgentClassId)
+                      }
+                    >
+                      <option value="combatente">Combatente</option>
+                      <option value="especialista">Especialista</option>
+                      <option value="ocultista">Ocultista</option>
+                      <option value="sobrevivente">Sobrevivente</option>
+                    </Select>
+                  ) : (
+                    <div className="flex h-9 items-center justify-center rounded-[3px] border border-[#242432] bg-[#0D0D14] text-[11px] text-zinc-400">
+                      Qualquer Classe
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <FieldLabel>Custo em PE</FieldLabel>
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="Ex.: 2"
+                    value={pPe}
+                    onChange={(e) => setPPe(Number(e.target.value) || 0)}
+                    className="font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <FieldLabel>Descrição do Efeito *</FieldLabel>
                 <Textarea
-                  rows={2}
-                  placeholder="Efeito de Afinidade (NEX 50%+, opcional)"
-                  value={pAffinity}
-                  onChange={(e) => setPAffinity(e.target.value)}
+                  rows={3}
+                  placeholder="Descreva o efeito mecânico do poder..."
+                  value={pDesc}
+                  onChange={(e) => setPDesc(e.target.value)}
                 />
+              </div>
+              {pCat === "paranormal" && (
+                <div>
+                  <FieldLabel>Efeito de Afinidade (NEX 50%+, opcional)</FieldLabel>
+                  <Textarea
+                    rows={2}
+                    placeholder="Benefício adicional quando o agente possui Afinidade..."
+                    value={pAffinity}
+                    onChange={(e) => setPAffinity(e.target.value)}
+                  />
+                </div>
               )}
               <Button type="submit" variant="primary" className="w-full">
                 {editingId ? (
@@ -1624,25 +1736,29 @@ export default function HomebrewPage() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!trName.trim()) return;
-                const existing = editingId
-                  ? homebrewTrails.find((t) => t.id === editingId)
-                  : undefined;
-                const restAbilities = existing?.abilitiesByNex?.slice(1) ?? [];
+                const specs = getTrailMilestoneSpecs(trClass);
+                const firstSpec = specs[0];
+                const builtAbilities = buildTrailAbilitiesByNex(
+                  trClass,
+                  trMilestones
+                );
+                const finalAbilities =
+                  builtAbilities.length > 0
+                    ? builtAbilities
+                    : [
+                        {
+                          nex: firstSpec.nex,
+                          name: `Habilidade (${firstSpec.label})`,
+                          description: trDesc.trim(),
+                        },
+                      ];
                 const payload: TrailDefinition = {
                   id: editingId ?? generateId("hb-trail"),
                   classId: trClass,
                   name: trName.trim(),
                   source: "homebrew",
                   description: trDesc.trim(),
-                  abilitiesByNex: [
-                    {
-                      nex: trClass === "sobrevivente" ? 2 : 10,
-                      name: trAbName.trim() || "Habilidade Inicial",
-                      peCost: existing?.abilitiesByNex?.[0]?.peCost ?? 0,
-                      description: trAbDesc.trim() || trDesc.trim(),
-                    },
-                    ...restAbilities,
-                  ],
+                  abilitiesByNex: finalAbilities,
                 };
                 if (editingId) {
                   updateHomebrewTrail(payload);
@@ -1654,42 +1770,116 @@ export default function HomebrewPage() {
                   notify("Trilha Homebrew salva e disponível no Wizard e na Ficha!");
                 }
               }}
-              className="space-y-3"
+              className="space-y-3.5"
             >
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  required
-                  placeholder="Nome da trilha *"
-                  value={trName}
-                  onChange={(e) => setTrName(e.target.value)}
-                />
-                <Select
-                  value={trClass}
-                  onChange={(e) => setTrClass(e.target.value as AgentClassId)}
-                >
-                  <option value="combatente">Combatente</option>
-                  <option value="especialista">Especialista</option>
-                  <option value="ocultista">Ocultista</option>
-                  <option value="sobrevivente">Sobrevivente</option>
-                </Select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <FieldLabel>Nome da Trilha *</FieldLabel>
+                  <Input
+                    required
+                    placeholder="Ex.: Caçador de Relíquias"
+                    value={trName}
+                    onChange={(e) => setTrName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Classe</FieldLabel>
+                  <Select
+                    value={trClass}
+                    onChange={(e) => {
+                      const nextClass = e.target.value as AgentClassId;
+                      setTrClass(nextClass);
+                      setTrMilestones((prev) => {
+                        const base = createEmptyTrailMilestones(nextClass);
+                        for (const spec of getTrailMilestoneSpecs(nextClass)) {
+                          if (prev[spec.nex]) base[spec.nex] = prev[spec.nex];
+                        }
+                        return base;
+                      });
+                    }}
+                  >
+                    <option value="combatente">Combatente</option>
+                    <option value="especialista">Especialista</option>
+                    <option value="ocultista">Ocultista</option>
+                    <option value="sobrevivente">Sobrevivente</option>
+                  </Select>
+                </div>
               </div>
-              <Textarea
-                rows={2}
-                placeholder="Descrição da trilha..."
-                value={trDesc}
-                onChange={(e) => setTrDesc(e.target.value)}
-              />
-              <Input
-                placeholder={`Habilidade inicial (${trClass === "sobrevivente" ? "Estágio 2" : "NEX 10%"})`}
-                value={trAbName}
-                onChange={(e) => setTrAbName(e.target.value)}
-              />
-              <Textarea
-                rows={2}
-                placeholder="Efeito da habilidade inicial..."
-                value={trAbDesc}
-                onChange={(e) => setTrAbDesc(e.target.value)}
-              />
+              <div>
+                <FieldLabel>Descrição da Trilha</FieldLabel>
+                <Textarea
+                  rows={2}
+                  placeholder="Conceito e papel tático da trilha..."
+                  value={trDesc}
+                  onChange={(e) => setTrDesc(e.target.value)}
+                />
+              </div>
+
+              {/* Todos os marcos de NEX (10%, 40%, 65%, 99% ou Estágio 2/4) */}
+              <div className="space-y-2.5 pt-1">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                  Habilidades por Marco ({trClass === "sobrevivente" ? "Estágios" : "NEX 10%, 40%, 65% e 99%"})
+                </p>
+                {getTrailMilestoneSpecs(trClass).map((spec) => {
+                  const entry = trMilestones[spec.nex] ?? {
+                    name: "",
+                    description: "",
+                  };
+                  return (
+                    <div
+                      key={spec.nex}
+                      className="rounded-[3px] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                          {spec.label}
+                        </span>
+                        <span className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                          {spec.required ? "Obrigatório" : "Opcional"}
+                        </span>
+                      </div>
+                      <div>
+                        <FieldLabel>
+                          Nome da Habilidade ({spec.label}){spec.required ? " *" : ""}
+                        </FieldLabel>
+                        <Input
+                          required={spec.required}
+                          placeholder={`Nome do poder de ${spec.label}...`}
+                          value={entry.name}
+                          onChange={(e) =>
+                            setTrMilestones((prev) => ({
+                              ...prev,
+                              [spec.nex]: {
+                                ...(prev[spec.nex] ?? { name: "", description: "" }),
+                                name: e.target.value,
+                              },
+                            }))
+                          }
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <FieldLabel>Descrição ({spec.label})</FieldLabel>
+                        <Textarea
+                          rows={2}
+                          placeholder={`Efeito mecânico obtido em ${spec.label}...`}
+                          value={entry.description}
+                          onChange={(e) =>
+                            setTrMilestones((prev) => ({
+                              ...prev,
+                              [spec.nex]: {
+                                ...(prev[spec.nex] ?? { name: "", description: "" }),
+                                description: e.target.value,
+                              },
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
               <Button type="submit" variant="primary" className="w-full">
                 {editingId ? (
                   <>
@@ -1717,7 +1907,7 @@ export default function HomebrewPage() {
                 </span>
               </button>
               <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
-                <Card className="p-4 space-y-1">
+                <Card className="p-4 space-y-2.5">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-display text-sm font-semibold text-zinc-100">
                       {trName.trim() || "Nome da Trilha"}
@@ -1729,6 +1919,34 @@ export default function HomebrewPage() {
                   <p className="text-xs text-zinc-400">
                     {trDesc.trim() || "Descrição da trilha aparecerá aqui..."}
                   </p>
+                  {(() => {
+                    const previewAbs = buildTrailAbilitiesByNex(
+                      trClass,
+                      trMilestones
+                    );
+                    if (previewAbs.length === 0) return null;
+                    return (
+                      <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
+                        {previewAbs.map((ab) => (
+                          <div key={ab.nex} className="text-xs">
+                            <span className="font-mono text-[10px] font-bold uppercase text-amber-300 mr-1.5">
+                              {trClass === "sobrevivente"
+                                ? `EST ${ab.nex}`
+                                : `NEX ${ab.nex}%`}
+                            </span>
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              {ab.name}
+                            </span>
+                            {ab.description && (
+                              <p className="text-[11px] text-[var(--text-muted)] line-clamp-2 mt-0.5">
+                                {ab.description}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </Card>
               </div>
             </div>
@@ -1749,14 +1967,34 @@ export default function HomebrewPage() {
                     editingId === tr.id && "ring-1 ring-[#ECECEF]"
                   )}
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-zinc-100">{tr.name}</p>
                       <Badge variant="outline" className="text-[10px] capitalize">
                         {tr.classId}
                       </Badge>
+                      <Badge variant="outline" className="font-mono text-[10px]">
+                        {tr.abilitiesByNex?.length ?? 0} marco(s)
+                      </Badge>
                     </div>
-                    <p className="text-xs text-zinc-400 mt-1">{tr.description}</p>
+                    {tr.description && (
+                      <p className="text-xs text-zinc-400">{tr.description}</p>
+                    )}
+                    {(tr.abilitiesByNex?.length ?? 0) > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {tr.abilitiesByNex.map((ab) => (
+                          <span
+                            key={ab.nex}
+                            className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-base)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-body)]"
+                          >
+                            {tr.classId === "sobrevivente"
+                              ? `Est. ${ab.nex}`
+                              : `${ab.nex}%`}
+                            : {ab.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -1849,52 +2087,70 @@ export default function HomebrewPage() {
               }}
               className="space-y-3"
             >
-              <Input
-                required
-                placeholder="Nome da origem *"
-                value={oName}
-                onChange={(e) => setOName(e.target.value)}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <Select
-                  value={oSkill1}
-                  onChange={(e) => setOSkill1(e.target.value as SkillKey)}
-                >
-                  {SKILLS_LIST.map((s) => (
-                    <option key={s.key} value={s.key}>
-                      Perícia 1: {s.name}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  value={oSkill2}
-                  onChange={(e) => setOSkill2(e.target.value as SkillKey)}
-                >
-                  {SKILLS_LIST.map((s) => (
-                    <option key={s.key} value={s.key}>
-                      Perícia 2: {s.name}
-                    </option>
-                  ))}
-                </Select>
+              <div>
+                <FieldLabel>Nome da Origem *</FieldLabel>
+                <Input
+                  required
+                  placeholder="Ex.: Investigador Particular"
+                  value={oName}
+                  onChange={(e) => setOName(e.target.value)}
+                />
               </div>
-              <Input
-                required
-                placeholder="Nome do Poder de Origem *"
-                value={oPowerName}
-                onChange={(e) => setOPowerName(e.target.value)}
-              />
-              <Textarea
-                rows={2}
-                placeholder="Efeito do Poder de Origem..."
-                value={oPowerDesc}
-                onChange={(e) => setOPowerDesc(e.target.value)}
-              />
-              <Textarea
-                rows={2}
-                placeholder="Descrição da origem..."
-                value={oDesc}
-                onChange={(e) => setODesc(e.target.value)}
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <FieldLabel>Perícia Treinada 1</FieldLabel>
+                  <Select
+                    value={oSkill1}
+                    onChange={(e) => setOSkill1(e.target.value as SkillKey)}
+                  >
+                    {SKILLS_LIST.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <FieldLabel>Perícia Treinada 2</FieldLabel>
+                  <Select
+                    value={oSkill2}
+                    onChange={(e) => setOSkill2(e.target.value as SkillKey)}
+                  >
+                    {SKILLS_LIST.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <FieldLabel>Nome do Poder de Origem *</FieldLabel>
+                <Input
+                  required
+                  placeholder="Ex.: Olho Clínico"
+                  value={oPowerName}
+                  onChange={(e) => setOPowerName(e.target.value)}
+                />
+              </div>
+              <div>
+                <FieldLabel>Efeito do Poder de Origem</FieldLabel>
+                <Textarea
+                  rows={2}
+                  placeholder="Benefício mecânico concedido pelo poder..."
+                  value={oPowerDesc}
+                  onChange={(e) => setOPowerDesc(e.target.value)}
+                />
+              </div>
+              <div>
+                <FieldLabel>Descrição da Origem</FieldLabel>
+                <Textarea
+                  rows={2}
+                  placeholder="Histórico e perfil do personagem..."
+                  value={oDesc}
+                  onChange={(e) => setODesc(e.target.value)}
+                />
+              </div>
               <Button type="submit" variant="primary" className="w-full">
                 {editingId ? (
                   <>
@@ -2005,243 +2261,8 @@ export default function HomebrewPage() {
         </div>
       )}
 
-      {/* AMEAÇAS HOMEBREW */}
-      {tab === "ameacas" && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card className="p-5">
-            <div className="flex items-center justify-between gap-2 mb-4">
-              <h2 className="text-sm font-semibold text-zinc-100">
-                {editingId
-                  ? "Editar Ameaça Homebrew"
-                  : "Criar Ameaça Homebrew Rápida"}
-              </h2>
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={resetThreatForm}
-                  className="inline-flex items-center gap-1 rounded-[3px] border border-[#292932] bg-[#1B1B21] px-2 py-1 text-[11px] text-[#9A9AA6] hover:text-[#ECECEF]"
-                >
-                  <X className="h-3 w-3" /> Cancelar
-                </button>
-              )}
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!tName.trim()) return;
-                if (editingId) {
-                  updateThreat(editingId, (prev) => ({
-                    ...prev,
-                    name: tName.trim(),
-                    vd: tVd,
-                    element: tElement,
-                    pv: tPv,
-                    defense: tDef,
-                    resistances: `${tElement} 10`,
-                    description: tDesc.trim(),
-                    isHomebrew: true,
-                  }));
-                  resetThreatForm();
-                  notify("Alterações salvas");
-                } else {
-                  addThreat({
-                    id: generateId("hb-threat"),
-                    name: tName.trim(),
-                    vd: tVd,
-                    element: tElement,
-                    size: "Médio",
-                    type: "Criatura",
-                    pv: tPv,
-                    defense: tDef,
-                    displacement: "9m / 6q",
-                    disturbingPresence: { dt: 16, damage: "2d6 mental" },
-                    attributes: { AGI: 2, FOR: 3, INT: 1, PRE: 2, VIG: 3 },
-                    saves: { fortitude: 5, reflexos: 5, vontade: 5 },
-                    skills: [{ name: "Iniciativa", dice: 2, bonus: 5 }],
-                    resistances: `${tElement} 10`,
-                    attacks: [
-                      {
-                        id: generateId("tatk"),
-                        name: "Ataque Paranormal",
-                        diceCount: 3,
-                        testBonus: 10,
-                        damageFormula: "2d8+5",
-                        damageType: tElement,
-                        threatRange: 20,
-                        critMultiplier: 2,
-                      },
-                    ],
-                    abilities: [],
-                    description: tDesc.trim(),
-                    isHomebrew: true,
-                  });
-                  resetThreatForm();
-                  notify("Ameaça Homebrew adicionada ao Bestiário!");
-                }
-              }}
-              className="space-y-3"
-            >
-              <Input
-                required
-                placeholder="Nome da criatura *"
-                value={tName}
-                onChange={(e) => setTName(e.target.value)}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <Select
-                  value={tElement}
-                  onChange={(e) =>
-                    setTElement(e.target.value as ParanormalElement)
-                  }
-                >
-                  {ELEMENTS.map((el) => (
-                    <option key={el} value={el}>
-                      {el}
-                    </option>
-                  ))}
-                </Select>
-                <Input
-                  type="number"
-                  placeholder="VD"
-                  value={tVd}
-                  onChange={(e) => setTVd(Number(e.target.value) || 20)}
-                  className="font-mono"
-                />
-                <Input
-                  type="number"
-                  placeholder="PV"
-                  value={tPv}
-                  onChange={(e) => setTPv(Number(e.target.value) || 40)}
-                  className="font-mono"
-                />
-                <Input
-                  type="number"
-                  placeholder="Defesa"
-                  value={tDef}
-                  onChange={(e) => setTDef(Number(e.target.value) || 15)}
-                  className="font-mono"
-                />
-              </div>
-              <Textarea
-                rows={3}
-                placeholder="Descrição da criatura..."
-                value={tDesc}
-                onChange={(e) => setTDesc(e.target.value)}
-              />
-              <Button type="submit" variant="primary" className="w-full">
-                {editingId ? (
-                  <>
-                    <Check className="h-4 w-4" /> Salvar Alterações
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4" /> Salvar Ameaça no Bestiário
-                  </>
-                )}
-              </Button>
-            </form>
-          </Card>
-
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <button
-                type="button"
-                onClick={() => setMobilePreviewOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-zinc-200 lg:pointer-events-none"
-              >
-                <Eye className="h-3 w-3" /> Prévia ao vivo
-                <span className="lg:hidden text-[10px] underline">
-                  ({mobilePreviewOpen ? "ocultar" : "mostrar"})
-                </span>
-              </button>
-              <div className={cn(!mobilePreviewOpen && "hidden lg:block")}>
-                <Card className={cn("p-4 space-y-1 border-l-[3px]", ELEMENT_STYLES[tElement].borderLeft)}>
-                  <p className="font-display text-sm font-semibold text-zinc-100">
-                    {tName.trim() || "Nome da Criatura"}{" "}
-                    <span className="font-mono text-xs text-zinc-400">
-                      (VD {tVd} • {tElement})
-                    </span>
-                  </p>
-                  <p className="font-mono text-xs text-zinc-400">
-                    PV {tPv} • Defesa {tDef}
-                  </p>
-                  <p className="text-xs text-zinc-400">
-                    {tDesc.trim() || "Descrição da criatura aparecerá aqui..."}
-                  </p>
-                </Card>
-              </div>
-            </div>
-
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Ameaças Homebrew ({homebrewThreats.length})
-            </h2>
-            {homebrewThreats.length === 0 ? (
-              <Card className="p-8 text-center border-dashed text-xs text-zinc-500">
-                Nenhuma ameaça homebrew criada ainda.
-              </Card>
-            ) : (
-              homebrewThreats.map((t) => (
-                <Card
-                  key={t.id}
-                  className={cn(
-                    "p-4 flex items-start justify-between gap-2",
-                    editingId === t.id && "ring-1 ring-[#ECECEF]"
-                  )}
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-zinc-100">
-                      {t.name}{" "}
-                      <span className="font-mono text-xs text-zinc-400">
-                        (VD {t.vd} • {t.element})
-                      </span>
-                    </p>
-                    <p className="text-xs text-zinc-400 mt-1">{t.description}</p>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        addThreat({
-                          ...t,
-                          id: generateId("hb-threat"),
-                          name: `${t.name} (Cópia)`,
-                        });
-                        notify(`Ameaça "${t.name}" duplicada`);
-                      }}
-                      title="Duplicar ameaça"
-                      aria-label={`Duplicar ameaça ${t.name}`}
-                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
-                    >
-                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => startEditThreat(t)}
-                      title="Editar ameaça"
-                      aria-label={`Editar ameaça ${t.name}`}
-                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-400 hover:bg-[#1B1B21] hover:text-zinc-100 transition-colors"
-                    >
-                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (editingId === t.id) resetThreatForm();
-                        deleteThreat(t.id);
-                      }}
-                      title="Excluir ameaça"
-                      aria-label={`Excluir ameaça ${t.name}`}
-                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-zinc-500 hover:bg-[#1B1B21] hover:text-red-400 transition-colors"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </Card>
-              ))
-            )}
-          </div>
-        </div>
-      )}
+      {/* AMEAÇAS HOMEBREW — Construtor e Ficha Interativa Completa em 4 Abas */}
+      {tab === "ameacas" && <HomebrewCreatureWorkspace />}
     </div>
   );
 }

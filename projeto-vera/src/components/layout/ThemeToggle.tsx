@@ -15,7 +15,11 @@ export function ThemeToggle() {
   const { theme, setTheme, bgAnimations, toggleBgAnimations, currentMeta } =
     useTheme();
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const [pos, setPos] = useState<{
+    top: number;
+    right: number;
+    isMobile: boolean;
+  } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -25,9 +29,15 @@ export function ThemeToggle() {
     const updatePosition = () => {
       const rect = triggerRef.current?.getBoundingClientRect();
       if (!rect) return;
+      const vw = window.innerWidth;
+      const isMobile = vw < 640;
+      const menuWidth = 256;
+      const rawRight = Math.max(12, vw - rect.right);
+      const safeRight = Math.min(rawRight, Math.max(12, vw - menuWidth - 12));
       setPos({
         top: rect.bottom + 6,
-        right: Math.max(12, window.innerWidth - rect.right),
+        right: safeRight,
+        isMobile,
       });
     };
 
@@ -107,16 +117,33 @@ export function ThemeToggle() {
         pos &&
         typeof document !== "undefined" &&
         createPortal(
-          <div
-            ref={menuRef}
-            role="menu"
-            style={{
-              position: "fixed",
-              top: `${pos.top}px`,
-              right: `${pos.right}px`,
-            }}
-            className="z-[100] w-64 rounded-[3px] border border-[#292932] bg-[#141418] p-1.5 shadow-2xl shadow-black/60"
-          >
+          <>
+            {pos.isMobile && (
+              <div
+                aria-hidden="true"
+                onClick={() => setOpen(false)}
+                className="fixed inset-0 z-[85] bg-black/45"
+              />
+            )}
+            <div
+              ref={menuRef}
+              role="menu"
+              style={
+                pos.isMobile
+                  ? undefined
+                  : {
+                      position: "fixed",
+                      top: `${pos.top}px`,
+                      right: `${pos.right}px`,
+                    }
+              }
+              className={cn(
+                "rounded-[3px] border border-[#292932] bg-[#141418] p-1.5 shadow-2xl shadow-black/60",
+                pos.isMobile
+                  ? "fixed inset-x-3 top-[60px] z-[90] w-auto max-w-[calc(100vw-24px)] max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain"
+                  : "z-[100] w-64 max-h-[calc(100dvh-76px)] overflow-y-auto"
+              )}
+            >
             <div className="border-b border-[#292932] px-2.5 py-1.5">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A9AA6]">
                 Tema Elemental
@@ -218,7 +245,8 @@ export function ThemeToggle() {
                 </span>
               </button>
             </div>
-          </div>,
+          </div>
+          </>,
           document.body
         )}
     </>
