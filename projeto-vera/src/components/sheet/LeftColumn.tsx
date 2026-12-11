@@ -1169,99 +1169,132 @@ export function LeftColumn({
         )}
       </Card>
 
-      {/* 4. Bloco de Defesa (estilo C.R.I.S.): Escudo com DEFESA grande + breakdown e ao lado BLOQUEIO (RD) e ESQUIVA */}
-      <Card className="p-3.5 space-y-2.5">
-        <div className="flex justify-end -mb-1">
+      {/* 4. Bloco de Defesa & Reações: DEFESA em largura total no topo + BLOQUEIO (RD) e ESQUIVA simétricos embaixo */}
+      <Card className="p-3.5">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <span className="text-[10px] font-mono font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            DEFESA &amp; REAÇÕES
+          </span>
           <button
             ref={defenseEditTriggerRef}
             type="button"
-            onClick={() => setSheetEditor((current) => current === "defense" ? null : "defense")}
+            onClick={() =>
+              setSheetEditor((current) =>
+                current === "defense" ? null : "defense"
+              )
+            }
             aria-label="Editar Defesa, Bloqueio e Esquiva"
             title="Editar bônus e valores defensivos"
-            className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[10px] text-zinc-500 transition-colors hover:bg-white/10 hover:text-zinc-100"
+            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-[3px] border border-transparent px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <Pencil className="h-3 w-3" />
             Editar
           </button>
         </div>
-        <div className="grid grid-cols-[1.15fr_1fr] gap-2.5 items-stretch">
-          {/* Escudo Principal da Defesa */}
-          <div className="flex flex-col items-center justify-center rounded-lg border border-white/15 bg-[#0C0C10] px-3 py-3 text-center">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-300">
-              <Shield className="h-3.5 w-3.5 text-zinc-200" />
+
+        {/* Bloco Superior — DEFESA (largura total) */}
+        <div className="flex items-center justify-between gap-3 rounded-[3px] border border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 font-display text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <Shield className="h-3.5 w-3.5 shrink-0 text-[var(--text-body)]" />
               <TermTooltip term="Defesa" label="DEFESA" showIcon={false} />
             </div>
-            <div className="mt-1 flex h-12 w-12 items-center justify-center rounded-xl border-2 border-zinc-200/80 bg-zinc-950 font-mono text-2xl font-extrabold text-white shadow-[0_0_16px_rgba(255,255,255,0.1)] tabular-nums">
-              {Number(combat.defense) + conditionDefensePenalty}
-            </div>
-            <p className="mt-1.5 font-mono text-[10px] text-zinc-400 leading-tight tabular-nums">
+            <p className="mt-1 font-mono text-xs leading-snug text-[var(--text-body)] tabular-nums break-words">
               10 + AGI ({Number(agent.attributes.AGI) || 0})
-              {combat.protectionBonus !== 0 && ` + Prot (${combat.protectionBonus})`}
-              {extraDefBonus !== 0 && ` + Outros (${extraDefBonus > 0 ? "+" : ""}${extraDefBonus})`}
-              {agent.defense.manualOverride != null && ` · Override (${Number(agent.defense.manualOverride) || 0})`}
-              {conditionDefensePenalty !== 0 && ` · Condições (${conditionDefensePenalty})`}
+              {combat.protectionBonus !== 0 &&
+                ` + Prot (${combat.protectionBonus})`}
+              {extraDefBonus !== 0 &&
+                ` + Outros (${extraDefBonus > 0 ? "+" : ""}${extraDefBonus})`}
+              {agent.defense.manualOverride != null &&
+                ` · Override (${Number(agent.defense.manualOverride) || 0})`}
+              {conditionDefensePenalty !== 0 &&
+                ` · Condições (${conditionDefensePenalty})`}
             </p>
           </div>
 
-          {/* Bloqueio (RD) e Esquiva ao lado */}
-          <div className="flex flex-col justify-between gap-2">
-            <div
-              className={cn(
-                "flex-1 flex items-center justify-between rounded-lg border border-white/10 bg-[#0C0C10] px-3 py-2",
-                !combat.canBlock && "opacity-55"
+          <div className="flex h-[52px] min-w-[60px] shrink-0 items-center justify-center rounded-[3px] border border-[var(--border-hover)] bg-[var(--bg-elevated)] px-3">
+            <span className="font-display text-3xl font-bold leading-none text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+              {Number(combat.defense) + conditionDefensePenalty}
+            </span>
+          </div>
+        </div>
+
+        {/* Linha Inferior — BLOQUEIO e ESQUIVA lado a lado */}
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+          <div
+            className={cn(
+              "min-w-0 flex flex-col justify-between rounded-[3px] border border-[var(--border-subtle)] border-t-2 border-t-amber-500/65 bg-[var(--bg-base)] p-3 transition-colors hover:border-amber-500/40",
+              !combat.canBlock && "opacity-60"
+            )}
+            title={
+              combat.canBlock
+                ? `Bloqueio: Reduz o dano de um ataque corpo a corpo em RD ${combat.blockRd} (igual ao seu bônus de Fortitude)`
+                : "Bloqueio: Requer ser treinado na perícia Fortitude"
+            }
+          >
+            <span className="inline-flex items-center gap-1.5 font-display text-[11px] font-bold uppercase tracking-wider text-amber-400">
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+              <TermTooltip
+                term="Bloqueio"
+                label="BLOQUEIO"
+                showIcon={false}
+              />
+            </span>
+
+            <div className="mt-2.5 flex items-baseline gap-1.5 whitespace-nowrap">
+              {combat.canBlock ? (
+                <>
+                  <span className="font-mono text-xs font-semibold uppercase text-amber-400 opacity-85">
+                    RD
+                  </span>
+                  <span className="font-display text-2xl font-bold leading-none text-[var(--text-primary)] tabular-nums">
+                    {Number(combat.blockRd)}
+                  </span>
+                </>
+              ) : (
+                <span className="font-display text-2xl font-bold leading-none text-[var(--text-muted)] tabular-nums">
+                  —
+                </span>
               )}
-              title={
-                combat.canBlock
-                  ? `Bloqueio: Reduz o dano de um ataque corpo a corpo em RD ${combat.blockRd} (igual ao seu bônus de Fortitude)`
-                  : "Bloqueio: Requer ser treinado na perícia Fortitude"
-              }
-            >
-              <div className="space-y-0.5">
-                <span className="inline-flex items-center gap-1 font-display text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                  <ShieldAlert className="h-3 w-3" />
-                  <TermTooltip
-                    term="Bloqueio"
-                    label="BLOQUEIO"
-                    showIcon={false}
-                  />
-                </span>
-                <span className="block font-mono text-[9px] text-zinc-500">
-                  {combat.canBlock ? "Fortitude (RD)" : "Req. Fortitude"}
-                </span>
-              </div>
-              <span className="font-mono text-lg font-bold text-zinc-100 tabular-nums">
-                {combat.canBlock ? `RD ${Number(combat.blockRd)}` : "—"}
-              </span>
             </div>
 
-            <div
-              className={cn(
-                "flex-1 flex items-center justify-between rounded-lg border border-white/10 bg-[#0C0C10] px-3 py-2",
-                !combat.canDodge && "opacity-55"
-              )}
-              title={
-                combat.canDodge
-                  ? `Esquiva = Defesa (${Number(combat.defense)}) + Reflexos (${Number(combat.dodge) - Number(combat.defense)}) = ${Number(combat.dodge)}`
-                  : "Esquiva: Requer ser treinado na perícia Reflexos"
-              }
-            >
-              <div className="space-y-0.5">
-                <span className="inline-flex items-center gap-1 font-display text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                  <Wind className="h-3 w-3" />
-                  <TermTooltip
-                    term="Esquiva"
-                    label="ESQUIVA"
-                    showIcon={false}
-                  />
-                </span>
-                <span className="block font-mono text-[9px] text-zinc-500">
-                  {combat.canDodge ? "Def + Reflexos" : "Req. Reflexos"}
-                </span>
-              </div>
-              <span className="font-mono text-lg font-bold text-zinc-100 tabular-nums">
+            <span className="mt-2 block truncate font-mono text-[11px] text-[var(--text-muted)]">
+              {combat.canBlock ? "Fortitude (RD)" : "Req. Fortitude"}
+            </span>
+          </div>
+
+          <div
+            className={cn(
+              "min-w-0 flex flex-col justify-between rounded-[3px] border border-[var(--border-subtle)] border-t-2 border-t-emerald-500/65 bg-[var(--bg-base)] p-3 transition-colors hover:border-emerald-500/40",
+              !combat.canDodge && "opacity-60"
+            )}
+            title={
+              combat.canDodge
+                ? `Esquiva = Defesa (${Number(combat.defense)}) + Reflexos (${Number(combat.dodge) - Number(combat.defense)}) = ${Number(combat.dodge)}`
+                : "Esquiva: Requer ser treinado na perícia Reflexos"
+            }
+          >
+            <span className="inline-flex items-center gap-1.5 font-display text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+              <Wind className="h-3.5 w-3.5 shrink-0" />
+              <TermTooltip term="Esquiva" label="ESQUIVA" showIcon={false} />
+            </span>
+
+            <div className="mt-2.5 flex items-baseline gap-1.5 whitespace-nowrap">
+              <span
+                className={cn(
+                  "font-display text-2xl font-bold leading-none tabular-nums",
+                  combat.canDodge
+                    ? "text-[var(--text-primary)]"
+                    : "text-[var(--text-muted)]"
+                )}
+              >
                 {combat.canDodge ? Number(combat.dodge) : "—"}
               </span>
             </div>
+
+            <span className="mt-2 block truncate font-mono text-[11px] text-[var(--text-muted)]">
+              {combat.canDodge ? "Def + Reflexos" : "Req. Reflexos"}
+            </span>
           </div>
         </div>
       </Card>
