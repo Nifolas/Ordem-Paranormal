@@ -12,6 +12,7 @@ import {
   ImageDown,
   Maximize2,
   MoreHorizontal,
+  Pencil,
   Printer,
   RotateCcw,
   Settings2,
@@ -111,7 +112,23 @@ export function SheetTacticalHeader({
   const [configOpen, setConfigOpen] = useState(false);
   const [interludeOpen, setInterludeOpen] = useState(false);
   const [affinityPickerOpen, setAffinityPickerOpen] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(agent.name);
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setNameDraft(agent.name);
+  }, [agent.name]);
+
+  const commitNameEdit = () => {
+    const trimmed = nameDraft.trim();
+    if (trimmed && trimmed !== agent.name) {
+      onUpdate((prev) => ({ ...prev, name: trimmed }));
+    } else {
+      setNameDraft(agent.name);
+    }
+    setEditingName(false);
+  };
 
   const handleSelectAffinity = (next: ParanormalElement | undefined) => {
     onUpdate((prev) => ({
@@ -464,18 +481,42 @@ export function SheetTacticalHeader({
               )}
             </div>
 
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  value={agent.name}
-                  onChange={(e) =>
-                    onUpdate((prev) => ({ ...prev, name: e.target.value }))
-                  }
-                  aria-label="Nome do agente"
-                  className="bg-transparent font-display text-lg sm:text-xl font-bold tracking-tight text-zinc-50 border-b border-transparent hover:border-white/20 focus:border-zinc-200 focus:outline-none max-w-full"
-                />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                {editingName ? (
+                  <input
+                    autoFocus
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    onBlur={commitNameEdit}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitNameEdit();
+                      if (e.key === "Escape") {
+                        setNameDraft(agent.name);
+                        setEditingName(false);
+                      }
+                    }}
+                    aria-label="Nome do agente"
+                    className="rounded-[3px] border border-[var(--border-hover)] bg-[var(--bg-base)] px-2 py-0.5 font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] max-w-[260px] sm:max-w-[360px]"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNameDraft(agent.name);
+                      setEditingName(true);
+                    }}
+                    title="Clique para renomear o agente"
+                    className="group/name inline-flex items-center gap-1.5 rounded-[3px] text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] max-w-full"
+                  >
+                    <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight truncate">
+                      {agent.name || "Agente sem nome"}
+                    </h1>
+                    <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100" />
+                  </button>
+                )}
                 {agent.player && (
-                  <span className="text-xs text-zinc-500">
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
                     · {agent.player}
                   </span>
                 )}
@@ -490,13 +531,17 @@ export function SheetTacticalHeader({
                         : `Afinidade com ${agent.affinityElement}`
                     }
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider transition-opacity",
+                      "inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider transition-opacity",
                       elemStyle.badge,
                       affinityUnlocked && "cursor-pointer hover:opacity-85"
                     )}
                   >
-                    <span className={cn("h-1.5 w-1.5 rounded-full", elemStyle.dot)} />
-                    Afinidade {agent.affinityElement}
+                    <ElementSymbol
+                      element={agent.affinityElement}
+                      colored
+                      className="h-3 w-3 shrink-0"
+                    />
+                    Afinidade · {agent.affinityElement}
                   </button>
                 ) : (
                   affinityUnlocked && (
@@ -504,7 +549,7 @@ export function SheetTacticalHeader({
                       type="button"
                       onClick={() => setAffinityPickerOpen(true)}
                       title="NEX 50%+ desbloqueado: clique para escolher seu Elemento de Afinidade"
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-amber-400/50 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300 transition-colors hover:bg-amber-400/20"
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-amber-400/50 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300 transition-colors hover:bg-amber-400/20"
                     >
                       <Sparkles className="h-3 w-3" />
                       + Escolher Afinidade
@@ -514,7 +559,7 @@ export function SheetTacticalHeader({
                 {quickDiceMod !== 0 && (
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-semibold",
+                      "inline-flex items-center gap-1 rounded-[3px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold",
                       quickDiceMod > 0
                         ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                         : "border-red-500/40 bg-red-500/10 text-red-300"
@@ -526,41 +571,33 @@ export function SheetTacticalHeader({
                 )}
               </div>
 
-              {/* 1 Clean Line of Subtitle: Origem · Classe · Trilha · Patente · Limite de PE */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-400">
-                <span className="text-zinc-200 font-medium">
+              {/* 1 Clean Line of Subtitle: Origem · Classe · Trilha · Patente */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-body)]">
+                <span className="font-medium text-[var(--text-primary)]">
                   {origin?.name ?? "Origem"}
                 </span>
                 {professionSpec && (
                   <>
-                    <span className="text-zinc-600">·</span>
-                    <span className="text-zinc-300">{professionSpec}</span>
+                    <span className="text-[var(--text-muted)]">·</span>
+                    <span>{professionSpec}</span>
                   </>
                 )}
-                <span className="text-zinc-600">·</span>
-                <span className="text-zinc-200 font-medium">{cls.name}</span>
+                <span className="text-[var(--text-muted)]">·</span>
+                <span className="font-medium text-[var(--text-primary)]">
+                  {cls.name}
+                </span>
                 {trail && (
                   <>
-                    <span className="text-zinc-600">·</span>
-                    <span className="text-zinc-300">{trail.name}</span>
+                    <span className="text-[var(--text-muted)]">·</span>
+                    <span>{trail.name}</span>
                   </>
                 )}
-                <span className="text-zinc-600">·</span>
+                <span className="text-[var(--text-muted)]">·</span>
                 <TermTooltip
                   term="Patente"
                   label={agent.patente}
                   showIcon={false}
                 />
-                <span className="text-zinc-600">·</span>
-                <span className="font-mono text-[11px] text-zinc-300">
-                  Limite de{" "}
-                  <TermTooltip
-                    term={vitals.usingPd ? "PD" : "PE"}
-                    label={vitals.usingPd ? "PD" : "PE"}
-                    showIcon={false}
-                  />
-                  : {vitals.peLimit}
-                </span>
               </div>
             </div>
           </div>
